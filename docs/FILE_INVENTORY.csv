@@ -4,8 +4,6 @@ path,category
 .gitignore,project_file
 LICENSE,project_file
 README.md,project_file
-agent_test/.gitignore,test_support
-agent_test/TEST_REPORT.md,test
 cmake/falcor/OptixDenoiser.cmake,build_support
 cmake/falcor/optix-denoiser.patch,build_support
 configs/base_runtime.yaml,configuration
@@ -61,6 +59,7 @@ docs/FALCOR_SETUP.md,documentation
 docs/FILE_INVENTORY.csv,documentation
 docs/REPRODUCTION.md,documentation
 docs/THIRD_PARTY_NOTICES.md,documentation
+pdf/05_Supplementary_materials.pdf,research_result
 pyproject.toml,project_file
 requirements-test.lock.txt,project_file
 requirements-test.txt,project_file
@@ -579,8 +578,8 @@ src/research_pipeline/experiments/scene_expansion_12/smoke.py,implementation
 src/research_pipeline/experiments/scene_expansion_12/validate_batch.py,implementation
 src/research_pipeline/experiments/six_scene/__init__.py,implementation
 src/research_pipeline/experiments/six_scene/confirmatory.py,implementation
-src/research_pipeline/experiments/six_scene/confirmatory_optix.py,implementation
-src/research_pipeline/experiments/six_scene/confirmatory_reporting.py,implementation
+src/research_pipeline/experiments/six_scene/optix.py,implementation
+src/research_pipeline/experiments/six_scene/reporting.py,implementation
 src/research_pipeline/experiments/streaming/__init__.py,implementation
 src/research_pipeline/experiments/streaming/final_validation.py,implementation
 src/research_pipeline/experiments/streaming/reporting.py,implementation
@@ -679,4 +678,3 @@ tests/test_results_provenance.py,test
 tests/test_round_robin_records.py,test
 tests/test_scene_source_integrity.py,test
 tests/test_scientific_core.py,test
-toolchain/.gitignore,project_file

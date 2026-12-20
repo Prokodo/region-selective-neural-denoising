@@ -25,7 +25,6 @@ from .confirmatory import (
     _write_csv,
     _write_state,
 )
-
 from ...denoising.native_runtime import nvidia_snapshot
 from ...data.generation import capture_one_seed, read_exr_rgb
 from ...denoising.hdr_flip import evaluate_hdr_flip
@@ -147,9 +146,11 @@ def run_optix_technical_pilot(*, force: bool = False) -> tuple[int, dict]:
     source_config_path = first_source.parents[1] / "capture_config.json"
     source_capture = json.loads(source_config_path.read_text(encoding="utf-8"))
 
-    if (int(source_capture.get("samples_per_pixel", -1)) != 1
+    if (
+        int(source_capture.get("samples_per_pixel", -1)) != 1
         or int(source_capture.get("width", 0)) != int(entry["resolution"][0])
-        or int(source_capture.get("height", 0)) != int(entry["resolution"][1])):
+        or int(source_capture.get("height", 0)) != int(entry["resolution"][1])
+    ):
         raise ValueError("Source capture configuration does not match the registered 1-SPP input sequence")
 
     scene_path = Path(source_capture["scene_path"]).resolve(strict=True)
@@ -190,8 +191,10 @@ def run_optix_technical_pilot(*, force: bool = False) -> tuple[int, dict]:
                 Path(item["path"]).is_file() and _sha256(Path(item["path"])) == item["sha256"]
                 for item in result.get("artifacts", [])
             )
-            capture_validation_valid = (capture_validation_path.is_file()
-                                        and _sha256(capture_validation_path) == result.get("capture_validation_sha256"))
+            capture_validation_valid = (
+                capture_validation_path.is_file()
+                and _sha256(capture_validation_path) == result.get("capture_validation_sha256")
+            )
 
             if artifacts_valid and capture_validation_valid:
                 return 0, {
@@ -221,9 +224,21 @@ def run_optix_technical_pilot(*, force: bool = False) -> tuple[int, dict]:
     }
 
     try:
-        capture = capture_one_seed(job, seed, True, source_capture, scene_path, runtime_bin, native_script,
-            frames, int(entry["resolution"][0]), int(entry["resolution"][1]),
-            capture_role="denoiser_input", capture_group="optix_pilot", optix_capture=True)
+        capture = capture_one_seed(
+            job,
+            seed,
+            True,
+            source_capture,
+            scene_path,
+            runtime_bin,
+            native_script,
+            frames,
+            int(entry["resolution"][0]),
+            int(entry["resolution"][1]),
+            capture_role="denoiser_input",
+            capture_group="optix_pilot",
+            optix_capture=True,
+        )
         capture_validation = json.loads(Path(capture["capture_validation"]).read_text(encoding="utf-8"))
         captured = {(int(row["frame"]), row["node"], row["output"]): row for row in capture_validation["files"]}
         quality_rows = []
@@ -241,10 +256,10 @@ def run_optix_technical_pilot(*, force: bool = False) -> tuple[int, dict]:
             parity = {}
 
             for key, graph_output in (
-                    ("color", ("PathTracer", "color")),
-                    ("albedo", ("GBufferRT", "diffuseOpacity")),
-                    ("normal", ("GBufferRT", "guideNormalW")),
-                    ("motion", ("GBufferRT", "mvec"))
+                ("color", ("PathTracer", "color")),
+                ("albedo", ("GBufferRT", "diffuseOpacity")),
+                ("normal", ("GBufferRT", "guideNormalW")),
+                ("motion", ("GBufferRT", "mvec")),
             ):
                 produced = Path(captured[(frame, graph_output[0], graph_output[1])]["path"])
                 expected = Path(source_files[key])
@@ -285,24 +300,33 @@ def run_optix_technical_pilot(*, force: bool = False) -> tuple[int, dict]:
             })
 
         _write_csv(attempt_dir / "optix_pilot_quality.csv", quality_rows)
-        _write_csv(attempt_dir / "optix_pilot_input_parity.csv", [
-            {
-                "frame": row["frame"], "all_exact": row["all_exact"],
-                "color_exact": row["aovs"]["color"]["exact_pixel_match"],
-                "albedo_exact": row["aovs"]["albedo"]["exact_pixel_match"],
-                "normal_exact": row["aovs"]["normal"]["exact_pixel_match"],
-                "motion_exact": row["aovs"]["motion"]["exact_pixel_match"],
-                "max_absolute_difference": max(v["max_absolute_difference"] for v in row["aovs"].values())
-            }
-            for row in parity_rows])
+        _write_csv(
+            attempt_dir / "optix_pilot_input_parity.csv",
+            [
+                {
+                    "frame": row["frame"],
+                    "all_exact": row["all_exact"],
+                    "color_exact": row["aovs"]["color"]["exact_pixel_match"],
+                    "albedo_exact": row["aovs"]["albedo"]["exact_pixel_match"],
+                    "normal_exact": row["aovs"]["normal"]["exact_pixel_match"],
+                    "motion_exact": row["aovs"]["motion"]["exact_pixel_match"],
+                    "max_absolute_difference": max(v["max_absolute_difference"] for v in row["aovs"].values()),
+                }
+                for row in parity_rows
+            ],
+        )
 
         for output_path in (
-                attempt_dir / "optix_pilot_quality.csv",
-                attempt_dir / "optix_pilot_input_parity.csv"
+            attempt_dir / "optix_pilot_quality.csv",
+            attempt_dir / "optix_pilot_input_parity.csv",
         ):
             artifacts.append({"path": str(output_path.resolve()), "sha256": _sha256(output_path)})
 
-        status_value = "COMPLETE" if all(row["quality_validity"] == "VALIDATED_REFERENCE" for row in quality_rows) else "INCONCLUSIVE"
+        status_value = (
+            "COMPLETE"
+            if all(row["quality_validity"] == "VALIDATED_REFERENCE" for row in quality_rows)
+            else "INCONCLUSIVE"
+        )
         summary = {
             "schema": "optix_fullframe_technical_pilot_v1", "status": status_value,
             "unit_fingerprint": fingerprint, "payload": payload,

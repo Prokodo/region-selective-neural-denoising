@@ -17,7 +17,6 @@ import yaml
 
 from ...core.hardware import probe_nvidia_devices, validate_gpu_policy
 from ...denoising.oidn_capi import oidn_implementation_record, resolve_oidn_binary_dir
-
 from ...data.catalog import resolve_path
 from ...data.generation import generation_implementation, validate_reference_spp
 from ..diagnostics.gpu_cost_study import _cuda_runtime_path
@@ -171,9 +170,12 @@ def _generated_environment_bytes() -> bytes:
         lobe = np.exp(-0.5 * ((du / scale_u) ** 2 + ((vv - center_v) / scale_v) ** 2))
         return lobe[..., None] * np.asarray(intensity, dtype=np.float32)
 
-    rgb = (sky + angular_lobe(0.24, 0.34, 0.025, 0.06, (18.0, 15.0, 11.0))
-           + angular_lobe(0.72, 0.47, 0.07, 0.14, (2.0, 3.2, 6.0))
-           + angular_lobe(0.51, 0.72, 0.08, 0.06, (3.5, 1.6, 0.7)))
+    rgb = (
+        sky
+        + angular_lobe(0.24, 0.34, 0.025, 0.06, (18.0, 15.0, 11.0))
+        + angular_lobe(0.72, 0.47, 0.07, 0.14, (2.0, 3.2, 6.0))
+        + angular_lobe(0.51, 0.72, 0.08, 0.06, (3.5, 1.6, 0.7))
+    )
     bgr = np.ascontiguousarray(rgb[..., ::-1], dtype=np.float32)
     ok, encoded = cv2.imencode(".hdr", bgr)
 
@@ -235,8 +237,11 @@ def prepare_assets() -> dict:
     if manifest_path.exists():
         existing = json.loads(manifest_path.read_text(encoding="utf-8"))
 
-        if existing.get("design_fingerprint") != design_fingerprint or \
-            existing.get("scenes") != asset_rows or existing.get("environment_map", {}).get("sha256") != environment["sha256"]:
+        if (
+            existing.get("design_fingerprint") != design_fingerprint
+            or existing.get("scenes") != asset_rows
+            or existing.get("environment_map", {}).get("sha256") != environment["sha256"]
+        ):
             raise FileExistsError(f"Refusing to replace mismatched extension asset manifest: {manifest_path}")
 
         asset_manifest = existing
@@ -258,15 +263,15 @@ def _runtime_paths() -> tuple[Path, Path, Path]:
     known = source_manifest["datasets"].get("sphere_array_lighting_pan_independent_64spp", {})
     generation = known.get("generation", {})
     runtime_bin = (
-        Path(os.environ['FALCOR_BIN']).expanduser().resolve()
-        if os.environ.get('FALCOR_BIN')
-        else _rooted(generation.get('runtime_bin', 'vendor/Falcor/build/windows-vs2022/bin/Release'))
+        Path(os.environ["FALCOR_BIN"]).expanduser().resolve()
+        if os.environ.get("FALCOR_BIN")
+        else _rooted(generation.get("runtime_bin", "vendor/Falcor/build/windows-vs2022/bin/Release"))
     )
     mogwai = (
-        Path(os.environ['MOGWAI_EXE']).expanduser().resolve()
-        if os.environ.get('MOGWAI_EXE')
+        Path(os.environ["MOGWAI_EXE"]).expanduser().resolve()
+        if os.environ.get("MOGWAI_EXE")
         else _rooted(
-            generation.get('mogwai_executable', 'vendor/Falcor/build/windows-vs2022/bin/Release/Mogwai.exe'),
+            generation.get("mogwai_executable", "vendor/Falcor/build/windows-vs2022/bin/Release/Mogwai.exe"),
         )
     )
     capture_script = ROOT / "src" / "research_pipeline" / "data" / "falcor_capture.py"
@@ -283,48 +288,61 @@ def _sequence_specs(config: dict) -> list[dict]:
 
     for key, trajectory in config["scenes"]["trajectories"].items():
         scene = next(item for item in config["scenes"]["new"] if item["scene_id"] == trajectory["scene"])
-        items.append({
-            "registry_key": key, "dataset_id": trajectory["dataset_id"],
-            "scene_id": trajectory["scene"], "scene_path": str(_current_scene_source(scene)),
-            "sequence_id": key + "_frames24_39", "split": "test",
-            "frames": list(map(int, config["scenes"]["new_trajectory_frames"])),
-            "resolution": list(map(int, scene["resolution"])),
-            "samples_per_pixel_per_seed": int(config["generation"]["independent_reference_spp_per_seed"]),
-            "reference_seeds": list(map(int, trajectory["reference_seeds"])),
-            "input_capture": {
-                "samples_per_pixel": int(config["generation"]["input_spp"]),
-                "fixed_seed": int(trajectory["input_seed"]),
-                "camera_motion": trajectory["motion"],
-                "lighting_change": trajectory["lighting"]
+        items.append(
+            {
+                "registry_key": key,
+                "dataset_id": trajectory["dataset_id"],
+                "scene_id": trajectory["scene"],
+                "scene_path": str(_current_scene_source(scene)),
+                "sequence_id": key + "_frames24_39",
+                "split": "test",
+                "frames": list(map(int, config["scenes"]["new_trajectory_frames"])),
+                "resolution": list(map(int, scene["resolution"])),
+                "samples_per_pixel_per_seed": int(config["generation"]["independent_reference_spp_per_seed"]),
+                "reference_seeds": list(map(int, trajectory["reference_seeds"])),
+                "input_capture": {
+                    "samples_per_pixel": int(config["generation"]["input_spp"]),
+                    "fixed_seed": int(trajectory["input_seed"]),
+                    "camera_motion": trajectory["motion"],
+                    "lighting_change": trajectory["lighting"],
+                },
             }
-        })
+        )
 
     long = config["scenes"]["long_control"]
     scene = next(item for item in config["scenes"]["new"] if item["scene_id"] == long["scene"])
     # Falcor's capture worker requires frame numbers >= 2 for its renderer
     # warm-up contract. The predeclared static control is still exactly 64
     # consecutive frames; it is numbered 2..65 to satisfy that contract.
-    long_frames = list(range(2, 66)) if list(map(int, long["frames"])) == list(range(64)) \
+    long_frames = (
+        list(range(2, 66))
+        if list(map(int, long["frames"])) == list(range(64))
         else list(map(int, long["frames"]))
-    items.append({
-        "registry_key": "long_control", "dataset_id": long["dataset_id"],
-        "scene_id": long["scene"], "scene_path": str(_current_scene_source(scene)),
-        "sequence_id": long["dataset_id"] + f"_frames{long_frames[0]}_{long_frames[-1]}", "split": "control",
-        "frames": long_frames,
-        "resolution": list(map(int, long["resolution"])),
-        "samples_per_pixel_per_seed": int(config["generation"]["independent_reference_spp_per_seed"]),
-        "reference_seeds": list(map(int, long["reference_seeds"])),
-        "input_capture": {
-            "samples_per_pixel": int(config["generation"]["input_spp"]),
-            "fixed_seed": int(long["input_seed"]),
-            "camera_motion": long["motion"], "lighting_change": long["lighting"]
+    )
+    items.append(
+        {
+            "registry_key": "long_control",
+            "dataset_id": long["dataset_id"],
+            "scene_id": long["scene"],
+            "scene_path": str(_current_scene_source(scene)),
+            "sequence_id": long["dataset_id"] + f"_frames{long_frames[0]}_{long_frames[-1]}",
+            "split": "control",
+            "frames": long_frames,
+            "resolution": list(map(int, long["resolution"])),
+            "samples_per_pixel_per_seed": int(config["generation"]["independent_reference_spp_per_seed"]),
+            "reference_seeds": list(map(int, long["reference_seeds"])),
+            "input_capture": {
+                "samples_per_pixel": int(config["generation"]["input_spp"]),
+                "fixed_seed": int(long["input_seed"]),
+                "camera_motion": long["motion"],
+                "lighting_change": long["lighting"],
+            },
         }
-    })
+    )
     return items
 
 
 def _dataset_job(config: dict, spec: dict) -> dict:
-
     validate_reference_spp(spec["samples_per_pixel_per_seed"])
     runtime_bin, mogwai, capture_script = _runtime_paths()
     scene_path = _rooted(spec["scene_path"])
@@ -333,20 +351,27 @@ def _dataset_job(config: dict, spec: dict) -> dict:
         "dataset_id": spec["dataset_id"],
         "run_id": f"{spec['dataset_id']}_{_design_fingerprint(config)[:12]}",
         "scene_id": spec["scene_id"],
-        "sequence_id": spec["sequence_id"], "split": spec["split"],
-        "frames": spec["frames"], "resolution": spec["resolution"],
+        "sequence_id": spec["sequence_id"],
+        "split": spec["split"],
+        "frames": spec["frames"],
+        "resolution": spec["resolution"],
         "samples_per_pixel_per_seed": spec["samples_per_pixel_per_seed"],
         "reference_seeds": spec["reference_seeds"],
         "output_dir": str(_output_root(config) / "datasets" / spec["dataset_id"]),
-        "input_capture": {"scene_path": str(scene_path), **spec["input_capture"]},
-        "native_capture_script": str(capture_script), "runtime_bin": str(runtime_bin),
+        "input_capture": {
+            "scene_path": str(scene_path),
+            **spec["input_capture"],
+        },
+        "native_capture_script": str(capture_script),
+        "runtime_bin": str(runtime_bin),
         "generation_implementation": implementation,
         "dataset_catalog": {
             "path": "datasets/manifest.yaml",
-            "sha256": _sha256(ROOT / "datasets" / "manifest.yaml")
+            "sha256": _sha256(ROOT / "datasets" / "manifest.yaml"),
         },
-        "mogwai_executable": str(mogwai), "native_timeout_seconds": 14400,
-        "result_path": str(_output_root(config) / "checkpoints" / "generations" / f"{spec['dataset_id']}.json")
+        "mogwai_executable": str(mogwai),
+        "native_timeout_seconds": 14400,
+        "result_path": str(_output_root(config) / "checkpoints" / "generations" / f"{spec['dataset_id']}.json"),
     }
 
 
@@ -364,15 +389,18 @@ def _registry_entry(spec: dict, output_dir: Path, generation_result: dict) -> di
 
     motion_pattern = str(motion_path)[:-len(marker)] + ".{frame}.exr"
     return {
-        "dataset_id": spec["dataset_id"], "scene_id": spec["scene_id"],
-        "sequence_id": spec["sequence_id"], "split": spec["split"],
-        "frames": spec["frames"], "resolution": spec["resolution"],
+        "dataset_id": spec["dataset_id"],
+        "scene_id": spec["scene_id"],
+        "sequence_id": spec["sequence_id"],
+        "split": spec["split"],
+        "frames": spec["frames"],
+        "resolution": spec["resolution"],
         "input_dir": _portable_registry_path(output_dir / "inputs"),
         "input_manifest": _portable_registry_path(manifest_path),
         "inputs": {
             "color": "frame{frame:04d}_color.pfm",
             "albedo": "frame{frame:04d}_albedo.pfm",
-            "normal": "frame{frame:04d}_normal.pfm"
+            "normal": "frame{frame:04d}_normal.pfm",
         },
         "reference_pattern": "frame{frame:04d}_reference.pfm",
         "motion_vector_pattern": _portable_registry_path(motion_pattern),
@@ -383,7 +411,7 @@ def _registry_entry(spec: dict, output_dir: Path, generation_result: dict) -> di
         "generation_implementation": generation_result.get("generation_implementation"),
         "generation_complete_sha256": _sha256(generation_complete_path),
         "input_manifest_sha256": _sha256(manifest_path),
-        "generation_fingerprint": generation_complete["generation_fingerprint"]
+        "generation_fingerprint": generation_complete["generation_fingerprint"],
     }
 
 
@@ -433,51 +461,71 @@ def _quality_enum(name: str) -> int:
 
 
 def _base_runtime() -> dict:
-
     base = yaml.safe_load((ROOT / "configs" / "base_runtime.yaml").read_text(encoding="utf-8"))
     binary_dir = resolve_oidn_binary_dir(base["oidn"].get("binary_dir"), ROOT)
     implementation = oidn_implementation_record()
     cuda_runtime = _cuda_runtime_path()
 
     for path in (
-            binary_dir / "OpenImageDenoise.dll",
-            binary_dir / "OpenImageDenoise_device_cuda.dll", cuda_runtime
+        binary_dir / "OpenImageDenoise.dll",
+        binary_dir / "OpenImageDenoise_device_cuda.dll",
+        cuda_runtime,
     ):
         if not path.is_file():
             raise FileNotFoundError(f"OIDN/CUDA runtime item is missing: {path}")
 
     return {
-        "binary_dir": str(binary_dir), "oidn_implementation": implementation,
-        "cudart_path": str(cuda_runtime), "input_scale": 1.0,
-        "runtime_hashes": {str(path): _sha256(path) for path in
-                           (
-                               binary_dir / "OpenImageDenoise.dll",
-                               binary_dir / "OpenImageDenoise_device_cuda.dll", cuda_runtime
-                           )}
+        "binary_dir": str(binary_dir),
+        "oidn_implementation": implementation,
+        "cudart_path": str(cuda_runtime),
+        "input_scale": 1.0,
+        "runtime_hashes": {
+            str(path): _sha256(path)
+            for path in (
+                binary_dir / "OpenImageDenoise.dll",
+                binary_dir / "OpenImageDenoise_device_cuda.dll",
+                cuda_runtime,
+            )
+        },
     }
 
 
-def _worker_job(config: dict, entry: dict, runtime: dict, policy: str,
-                budget: int, quality_name: str, replicate: int,
-                attempt_out: Path, sample_frames: list[int],
-                predictor_model: dict | None = None,
-                compute_hdr_flip: bool = False,
-                analysis_only_quality: bool = False) -> dict:
+def _worker_job(
+    config: dict,
+    entry: dict,
+    runtime: dict,
+    policy: str,
+    budget: int,
+    quality_name: str,
+    replicate: int,
+    attempt_out: Path,
+    sample_frames: list[int],
+    predictor_model: dict | None = None,
+    compute_hdr_flip: bool = False,
+    analysis_only_quality: bool = False,
+) -> dict:
     width, height = map(int, entry["resolution"])
-    regions_by_halo = {str(halo): _regions_payload(width, height, halo)
-                       for halo in config["oidn"]["regional_halo_each_side_pixels"]}
+    regions_by_halo = {
+        str(halo): _regions_payload(width, height, halo)
+        for halo in config["oidn"]["regional_halo_each_side_pixels"]
+    }
     frames = list(map(int, entry["frames"]))
     sequence_id = str(entry["sequence_id"])
     seq_lower = sequence_id.lower()
-    seq_type = ("static" if "static" in seq_lower else
-                "camera_cut" if "cut" in seq_lower else "lateral_pan")
+    seq_type = (
+        "static" if "static" in seq_lower else "camera_cut" if "cut" in seq_lower else "lateral_pan"
+    )
     manifest_hash = str(entry["input_manifest_sha256"])
     return {
         "schema": "research_streaming_worker_job_v1",
-        "dataset_id": entry["dataset_id"], "scene_id": entry["scene_id"],
-        "sequence_id": sequence_id, "sequence_type": seq_type,
-        "frames": frames, "resolution": [width, height],
-        "input_dir": entry["input_dir"], "input_patterns": dict(entry["inputs"]),
+        "dataset_id": entry["dataset_id"],
+        "scene_id": entry["scene_id"],
+        "sequence_id": sequence_id,
+        "sequence_type": seq_type,
+        "frames": frames,
+        "resolution": [width, height],
+        "input_dir": entry["input_dir"],
+        "input_patterns": dict(entry["inputs"]),
         "reference_pattern": entry["reference_pattern"],
         "reference_kind": entry["reference_kind"],
         "independent_reference_available": True,
@@ -498,23 +546,32 @@ def _worker_job(config: dict, entry: dict, runtime: dict, policy: str,
         ),
         "input_source_manifest_sha256": manifest_hash,
         "reference_source_manifest_sha256": manifest_hash,
-        "oidn_implementation": runtime["oidn_implementation"], "binary_dir": runtime["binary_dir"],
-        "cudart_path": runtime["cudart_path"], "quality": _quality_enum(quality_name),
-        "quality_name": quality_name, "input_scale": runtime["input_scale"],
-        "cuda_device_id": 0, "cuda_stream_flags": 1,
+        "oidn_implementation": runtime["oidn_implementation"],
+        "binary_dir": runtime["binary_dir"],
+        "cudart_path": runtime["cudart_path"],
+        "quality": _quality_enum(quality_name),
+        "quality_name": quality_name,
+        "input_scale": runtime["input_scale"],
+        "cuda_device_id": 0,
+        "cuda_stream_flags": 1,
         "warmup_groups": int(config["oidn"]["warmup_groups"]),
         "budgets_regions": [1, 4, 8], "replicate": int(replicate),
         "seed": int(config["oidn"]["random_seed"]) + int(replicate) - 1,
         "measurement_order_seed": int(config["oidn"]["random_seed"]) + 971 * int(replicate),
-        "sample_frames": sample_frames, "verify_frame": frames[min(len(frames) - 1, len(frames) // 2)],
+        "sample_frames": sample_frames,
+        "verify_frame": frames[min(len(frames) - 1, len(frames) // 2)],
         "compute_hdr_flip": bool(compute_hdr_flip),
         "analysis_only_quality": bool(analysis_only_quality),
         "hdr_flip_ppd": float(config["quality"]["hdr_flip"]["ppd"]),
-        "replay_mode": "actual_streaming", "lifecycle": "persistent_slots",
-        "filter_sharing_mode": "shape_slot", "implementation_variant": "persistent_shape_slot_reuse_v1",
-        "policy": policy, "budget_regions": int(budget),
+        "replay_mode": "actual_streaming",
+        "lifecycle": "persistent_slots",
+        "filter_sharing_mode": "shape_slot",
+        "implementation_variant": "persistent_shape_slot_reuse_v1",
+        "policy": policy,
+        "budget_regions": int(budget),
         "design_fingerprint": _design_fingerprint(config),
-        "timeout_seconds": 1800, "out_dir": str(attempt_out.resolve())
+        "timeout_seconds": 1800,
+        "out_dir": str(attempt_out.resolve()),
     }
 
 
@@ -546,8 +603,10 @@ def _valid_unit_record(record_path: Path, fingerprint: str) -> bool:
         if record.get("status") != "COMPLETE" or record.get("unit_fingerprint") != fingerprint:
             return False
 
-        if record.get("parity_failure_count", 1) != 0 or \
-            record.get("parity_validation", {}).get("status") != "PASS":
+        if (
+            record.get("parity_failure_count", 1) != 0
+            or record.get("parity_validation", {}).get("status") != "PASS"
+        ):
             return False
 
         for artifact, digest in record.get("artifact_sha256", {}).items():
@@ -601,21 +660,40 @@ def _latest_valid_streaming_records(attempts: list[dict]) -> tuple[dict | None, 
     return base, quality_only
 
 
-def _run_worker_unit(config: dict, state: dict, entry: dict, runtime: dict,
-                     policy: str, budget: int, quality_name: str, replicate: int,
-                     *, sample_frames: list[int] | None = None,
-                     predictor_model: dict | None = None,
-                     compute_hdr_flip: bool = False,
-                     analysis_only_quality: bool = False) -> tuple[dict | None, dict]:
-
+def _run_worker_unit(
+    config: dict,
+    state: dict,
+    entry: dict,
+    runtime: dict,
+    policy: str,
+    budget: int,
+    quality_name: str,
+    replicate: int,
+    *,
+    sample_frames: list[int] | None = None,
+    predictor_model: dict | None = None,
+    compute_hdr_flip: bool = False,
+    analysis_only_quality: bool = False,
+) -> tuple[dict | None, dict]:
     unit_key = f"{entry['dataset_id']}__{quality_name}__{policy}_k{budget}__rep{replicate}"
     unit_rows = state["units"].setdefault("streaming", {})
     previous = unit_rows.get(unit_key, {})
     attempts = list(previous.get("attempts", []))
     base_dir = _output_root(config) / "measurements" / "streaming" / unit_key
-    fingerprint_probe = _worker_job(config, entry, runtime, policy, budget, quality_name, replicate,
-        base_dir / "__fingerprint_probe__", sample_frames or [], predictor_model,
-        compute_hdr_flip, analysis_only_quality)
+    fingerprint_probe = _worker_job(
+        config,
+        entry,
+        runtime,
+        policy,
+        budget,
+        quality_name,
+        replicate,
+        base_dir / "__fingerprint_probe__",
+        sample_frames or [],
+        predictor_model,
+        compute_hdr_flip,
+        analysis_only_quality,
+    )
     expected_fingerprint = _unit_fingerprint(fingerprint_probe, config, runtime)
     old_attempt = _find_matching_valid_attempt(attempts, expected_fingerprint)
 
@@ -654,10 +732,14 @@ def _run_worker_unit(config: dict, state: dict, entry: dict, runtime: dict,
     env["PATH"] = str(Path(runtime["binary_dir"])) + os.pathsep + env.get("PATH", "")
     command = _streaming_worker_invocation(job_path, env)
     attempt: dict[str, Any] = {
-        "unit_key": unit_key, "unit_fingerprint": fingerprint,
+        "unit_key": unit_key,
+        "unit_fingerprint": fingerprint,
         "summary_path": str((attempt_dir / "summary.json").resolve()),
-        "attempt_dir": str(attempt_dir.resolve()), "started_utc": _utc(),
-        "command": command, "quality_mode": quality_name, "gpu_before": nvidia_snapshot()
+        "attempt_dir": str(attempt_dir.resolve()),
+        "started_utc": _utc(),
+        "command": command,
+        "quality_mode": quality_name,
+        "gpu_before": nvidia_snapshot(),
     }
 
     with stdout_path.open("wb") as stdout, stderr_path.open("wb") as stderr:
@@ -726,11 +808,17 @@ def _valid_unit_record_without_fingerprint(record_path: Path) -> bool:
     try:
         record = json.loads(record_path.read_text(encoding="utf-8"))
 
-        if record.get("status") != "COMPLETE" or record.get("parity_failure_count", 1) != 0 or \
-            record.get("parity_validation", {}).get("status") != "PASS":
+        if (
+            record.get("status") != "COMPLETE"
+            or record.get("parity_failure_count", 1) != 0
+            or record.get("parity_validation", {}).get("status") != "PASS"
+        ):
             return False
 
-        return all(Path(path).is_file() and _sha256(Path(path)) == digest for path, digest in record.get("artifact_sha256", {}).items())
+        return all(
+            Path(path).is_file() and _sha256(Path(path)) == digest
+            for path, digest in record.get("artifact_sha256", {}).items()
+        )
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
         return False
 
@@ -744,7 +832,6 @@ def _read_pfm(path: Path) -> np.ndarray:
 
 
 def run_pilot() -> tuple[int, dict]:
-
     config = _load_config()
     _validate_replay_hardware(config)
     _design_fingerprint(config)
@@ -949,7 +1036,6 @@ def generate_data(
     *,
     retry_failed: bool = False,
 ) -> tuple[int, dict]:
-
     config = _load_config()
     _validate_replay_hardware(config)
     design_fingerprint = _design_fingerprint(config)
@@ -1134,7 +1220,6 @@ def generate_data(
 
 
 def _entry_for_existing(dataset_id: str, raw: dict) -> dict:
-
     parent_split = raw.get("split")
     entry, _validation = _resolve_valid_dataset_attempt(dataset_id, raw, list(map(int, raw["frames"])))
     entry["parent_manifest_split"] = parent_split
@@ -1163,8 +1248,10 @@ def _all_experiment_entries(config: dict) -> tuple[dict[str, dict], dict]:
     registry = _registry(config)
 
     for dataset_id, row in registry.get("datasets", {}).items():
-        if dataset_id == config["scenes"]["long_control"]["dataset_id"] or \
-            row.get("scene_id") in {s["scene_id"] for s in config["scenes"]["new"]}:
+        if (
+            dataset_id == config["scenes"]["long_control"]["dataset_id"]
+            or row.get("scene_id") in {s["scene_id"] for s in config["scenes"]["new"]}
+        ):
             entries[dataset_id] = row
 
     if len([row for row in entries.values() if row.get("scene_id") in expected_scenes]) != 6:
@@ -1340,7 +1427,6 @@ def _fit_extension_loso_models(
     state: dict,
     oracle_summaries: list[dict],
 ) -> dict[str, dict]:
-
     parent_root = ROOT / "results" / config["experiment"]["parent_experiment_id"]
     _, _, parent_oracles, _, invalid = _collect_units(parent_root)
     record_paths = []
@@ -1437,7 +1523,7 @@ def _fit_extension_loso_models(
         "schema": "final_extension_feature_predictor_loso_manifest_v1",
         "design_fingerprint": _design_fingerprint(config), "folds": fold_summary,
         "labels_csv": str(labels_path.resolve()), "labels_csv_sha256": _sha256(labels_path),
-        'scene_count': len(required)
+        "scene_count": len(required)
     }
     _atomic_json(model_dir / "manifest.json", manifest)
     state["stages"]["feature_predictor_loso"] = {
@@ -1644,7 +1730,7 @@ def repair_missing_hdr_flip(dataset_id: str | None = None) -> tuple[int, dict]:
                     failures.append({"unit_key": unit_key, "status": "BLOCKED_MISSING_VALID_BASE_RUN"})
                     continue
 
-                from .confirmatory_reporting import _read_csv_rows
+                from .reporting import _read_csv_rows
 
                 quality_csv = Path(base_record["quality_log"])
                 rows = _read_csv_rows(quality_csv) if quality_csv.is_file() else []
@@ -1706,7 +1792,7 @@ def repair_missing_hdr_flip(dataset_id: str | None = None) -> tuple[int, dict]:
     }
     state["stages"]["hdr_flip_repair_history"] = repair_history
     _write_state(config, state)
-    from .confirmatory_reporting import generate_extension_report
+    from .reporting import generate_extension_report
     report_code, report = generate_extension_report()
     result = {
         "status": "COMPLETE" if not failures and report_code == 0 else "INCOMPLETE",
@@ -1720,12 +1806,12 @@ def repair_missing_hdr_flip(dataset_id: str | None = None) -> tuple[int, dict]:
 
 
 def optix_doctor() -> dict:
-    from .confirmatory_optix import optix_doctor as implementation
+    from .optix import optix_doctor as implementation
     return implementation()
 
 
 def run_optix_technical_pilot(*, force: bool = False) -> tuple[int, dict]:
-    from .confirmatory_optix import run_optix_technical_pilot as implementation
+    from .optix import run_optix_technical_pilot as implementation
     return implementation(force=force)
 
 
@@ -1771,8 +1857,11 @@ def run_confirmatory_extension() -> tuple[int, dict]:
                     raise RuntimeError(f"No scene-disjoint LOSO predictor model exists for {scene}")
 
                 for replicate in range(1, repetitions + 1):
-                    if quality_name == "HIGH" and scene in {"Arcade", "Bunny", "CornellBox"} \
-                        and policy in {"FullRUN", "AgeMotion"}:
+                    if (
+                        quality_name == "HIGH"
+                        and scene in {"Arcade", "Bunny", "CornellBox"}
+                        and policy in {"FullRUN", "AgeMotion"}
+                    ):
                         key = (entry["dataset_id"], quality_name, policy, budget, replicate)
 
                         if key in parent_reused:
@@ -1838,7 +1927,7 @@ def run_confirmatory_extension() -> tuple[int, dict]:
         "timing_validity": "EXPLORATORY_WDDM_OTHER_GPU_CONTEXTS_OBSERVED"
     }
     _write_state(config, state)
-    from .confirmatory_reporting import generate_extension_report
+    from .reporting import generate_extension_report
     report_code, report_result = generate_extension_report()
     result = {
         "status": "COMPLETE" if not failures and report_code == 0 else "INCOMPLETE",
@@ -2012,7 +2101,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if result.get("status") != "BLOCKED_REPORT_GENERATION" else 2
 
     if args.action == "report":
-        from .confirmatory_reporting import generate_extension_report
+        from .reporting import generate_extension_report
         code, extension_result = generate_extension_report()
         from ..denoiser_comparison.reporting import generate_cross_denoiser_completion_reports
         cross_result = generate_cross_denoiser_completion_reports()

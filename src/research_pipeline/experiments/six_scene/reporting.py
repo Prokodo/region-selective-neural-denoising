@@ -47,20 +47,33 @@ def _process_level_speedups(speed_rows: list[dict]) -> list[dict]:
 
     for row in speed_rows:
         key = (
-            row["dataset_id"], row["scene_id"], row["sequence_id"], row["quality_mode"],
-            row["policy"], int(float(row["budget_regions"] or 1)),
-            str(row["halo_each_side_pixels"]), int(float(row["replicate"]))
+            row["dataset_id"],
+            row["scene_id"],
+            row["sequence_id"],
+            row["quality_mode"],
+            row["policy"],
+            int(float(row["budget_regions"] or 1)),
+            str(row["halo_each_side_pixels"]),
+            int(float(row["replicate"])),
         )
         values.setdefault(key, []).append(float(row["paired_speedup"]))
 
-    return [{
-        "dataset_id": k[0], "scene_id": k[1], "sequence_id": k[2],
-        "quality_mode": k[3], "policy": k[4], "budget_regions": k[5],
-        "halo_each_side_pixels": k[6], "replicate": k[7],
-        "process_median_paired_speedup": float(np.median(v)),
-        "paired_frame_count": len(v), "timing_validity": "EXPLORATORY_WDDM"
-    }
-        for k, v in values.items()]
+    return [
+        {
+            "dataset_id": k[0],
+            "scene_id": k[1],
+            "sequence_id": k[2],
+            "quality_mode": k[3],
+            "policy": k[4],
+            "budget_regions": k[5],
+            "halo_each_side_pixels": k[6],
+            "replicate": k[7],
+            "process_median_paired_speedup": float(np.median(v)),
+            "paired_frame_count": len(v),
+            "timing_validity": "EXPLORATORY_WDDM",
+        }
+        for k, v in values.items()
+    ]
 
 
 def _matched_quality_latency_rows(
@@ -92,8 +105,11 @@ def _matched_quality_latency_rows(
     for scope, config_groups in scopes.items():
         # Regional halo="all" rows represent the shared initialization image,
         # not an executed regional policy configuration.
-        comparable_groups = {key: frames for key, frames in config_groups.items()
-                             if key[4] == "FullRUN" or key[6] != "all"}
+        comparable_groups = {
+            key: frames
+            for key, frames in config_groups.items()
+            if key[4] == "FullRUN" or key[6] != "all"
+        }
 
         if not any(key[4] == "FullRUN" for key in comparable_groups):
             continue
@@ -109,26 +125,36 @@ def _matched_quality_latency_rows(
             rows = [by_frame[frame] for frame in frame_ids]
             rmse = [float(row["rmse"]) for row in rows if row.get("rmse") not in (None, "")]
             mse = [float(row["mse"]) for row in rows if row.get("mse") not in (None, "")]
-            flip = [float(row["hdr_flip_mean"]) for row in rows
-                    if row.get("hdr_flip_mean") not in (None, "")]
+            flip = [
+                float(row["hdr_flip_mean"])
+                for row in rows
+                if row.get("hdr_flip_mean") not in (None, "")
+            ]
             latency = latency_groups.get(key, [])
             speed = speed_groups.get(key, [])
-            output.append({
-                "dataset_id": key[0], "scene_id": key[1], "sequence_id": key[2],
-                "quality_mode": key[3], "policy": key[4], "budget_regions": key[5],
-                "halo_each_side_pixels": key[6], "matched_frame_count": len(frame_ids),
-                "matched_frame_ids": ";".join(map(str, frame_ids)),
-                "mean_frame_rmse": float(np.mean(rmse)) if rmse else None,
-                "mean_frame_mse": float(np.mean(mse)) if mse else None,
-                "mean_hdr_flip": float(np.mean(flip)) if flip else None,
-                "hdr_flip_frame_count": len(flip),
-                "median_process_latency_ms": float(np.median(latency)) if latency else None,
-                "median_paired_speedup": float(np.median(speed)) if speed else None,
-                "process_replicates_for_latency": len(latency),
-                "pairing_basis": "intersection_of_FullRUN_and_all_executed_method_frames_excluding_initialization_only_rows",
-                "quality_validity": "VALIDATED_REFERENCE" if rmse else "MISSING",
-                "timing_validity": "EXPLORATORY_WDDM" if latency else "MISSING",
-            })
+            output.append(
+                {
+                    "dataset_id": key[0],
+                    "scene_id": key[1],
+                    "sequence_id": key[2],
+                    "quality_mode": key[3],
+                    "policy": key[4],
+                    "budget_regions": key[5],
+                    "halo_each_side_pixels": key[6],
+                    "matched_frame_count": len(frame_ids),
+                    "matched_frame_ids": ";".join(map(str, frame_ids)),
+                    "mean_frame_rmse": float(np.mean(rmse)) if rmse else None,
+                    "mean_frame_mse": float(np.mean(mse)) if mse else None,
+                    "mean_hdr_flip": float(np.mean(flip)) if flip else None,
+                    "hdr_flip_frame_count": len(flip),
+                    "median_process_latency_ms": float(np.median(latency)) if latency else None,
+                    "median_paired_speedup": float(np.median(speed)) if speed else None,
+                    "process_replicates_for_latency": len(latency),
+                    "pairing_basis": "intersection_of_FullRUN_and_all_executed_method_frames_excluding_initialization_only_rows",
+                    "quality_validity": "VALIDATED_REFERENCE" if rmse else "MISSING",
+                    "timing_validity": "EXPLORATORY_WDDM" if latency else "MISSING",
+                }
+            )
 
     return output
 
@@ -257,9 +283,9 @@ def _write_extension_figure(fig, stem: Path, source_csv: Path, metadata: dict) -
     outputs = []
 
     for suffix, kwargs in (
-            (".pdf", {"metadata": {"Creator": "research.py"}}),
-            (".svg", {"metadata": {"Date": None, "Creator": "research.py"}}),
-            (".png", {"dpi": 300})
+        (".pdf", {"metadata": {"Creator": "research.py"}}),
+        (".svg", {"metadata": {"Date": None, "Creator": "research.py"}}),
+        (".png", {"dpi": 300}),
     ):
         tmp = stem.with_name(f".{stem.name}.{os.getpid()}{suffix}")
 
@@ -311,8 +337,14 @@ def _reconcile_streaming_completion(
     except (TypeError, ValueError):
         return False
 
-    if (total <= 0 or completed != total or successful != total or failed != 0
-        or invalid_units or valid_worker_process_count != successful):
+    if (
+        total <= 0
+        or completed != total
+        or successful != total
+        or failed != 0
+        or invalid_units
+        or valid_worker_process_count != successful
+    ):
         return False
 
     stage = state.setdefault("stages", {}).setdefault("streaming", {})
@@ -333,13 +365,17 @@ def _reconcile_streaming_completion(
     return True
 
 
-def generate_dataset_completion_validation(config: dict | None = None, state: dict | None = None,
-                                           registry: dict | None = None,
-                                           quality_summary: list[dict] | None = None,
-                                           *, timing_row_count: int | None = None,
-                                           quality_row_count: int | None = None,
-                                           valid_worker_process_count: int | None = None,
-                                           invalid_unit_count: int | None = None) -> dict:
+def generate_dataset_completion_validation(
+    config: dict | None = None,
+    state: dict | None = None,
+    registry: dict | None = None,
+    quality_summary: list[dict] | None = None,
+    *,
+    timing_row_count: int | None = None,
+    quality_row_count: int | None = None,
+    valid_worker_process_count: int | None = None,
+    invalid_unit_count: int | None = None,
+) -> dict:
     """Write completion validation metadata for the six-scene extension."""
     config = config or _load_config()
     design_fingerprint = _design_fingerprint(config)
@@ -535,8 +571,10 @@ def generate_extension_report() -> tuple[int, dict]:
         if row.get("analysis_only_quality") in (True, "True"):
             continue
 
-        if row.get("reference_kind") not in (None, "", "independent_pathtracer_monte_carlo_mean") and \
-            row.get("validity") != "VALIDATED_REFERENCE":
+        if (
+            row.get("reference_kind") not in (None, "", "independent_pathtracer_monte_carlo_mean")
+            and row.get("validity") != "VALIDATED_REFERENCE"
+        ):
             continue
 
         try:
@@ -728,49 +766,63 @@ def generate_extension_report() -> tuple[int, dict]:
     for key, quality_trajectories in sorted(quality_by_scene_mode.items()):
         speed_trajectories = speed_by_scene_mode.get(key, [])
         speed_values = [row["median_process_paired_speedup"] for row in speed_trajectories]
-        rmse_values = [row["mean_delta_rmse"] for row in quality_trajectories
-                       if row["mean_delta_rmse"] is not None]
-        flip_values = [row["mean_delta_hdr_flip"] for row in quality_trajectories
-                       if row["mean_delta_hdr_flip"] is not None]
-        scene_quality_latency_rows.append({
-            "scene_id": key[0], "quality_mode": key[1], "policy": "AgeMotion",
-            "budget_regions": 1, "halo_each_side_pixels": 48,
-            "trajectory_count": len(quality_trajectories),
-            "quality_sequence_ids": ";".join(sorted(row["sequence_id"] for row in quality_trajectories)),
-            "median_trajectory_paired_speedup": float(np.median(speed_values)) if speed_values else None,
-            "speedup_min_trajectory": min(speed_values) if speed_values else None,
-            "speedup_max_trajectory": max(speed_values) if speed_values else None,
-            "median_trajectory_mean_delta_rmse": float(np.median(rmse_values)) if rmse_values else None,
-            "min_trajectory_mean_delta_rmse": min(rmse_values) if rmse_values else None,
-            "max_trajectory_mean_delta_rmse": max(rmse_values) if rmse_values else None,
-            "rmse_trajectory_count": len(rmse_values),
-            "median_trajectory_mean_delta_hdr_flip": float(np.median(flip_values)) if flip_values else None,
-            "min_trajectory_mean_delta_hdr_flip": min(flip_values) if flip_values else None,
-            "max_trajectory_mean_delta_hdr_flip": max(flip_values) if flip_values else None,
-            "hdr_flip_trajectory_count": len(flip_values),
-            "quality_validity": "VALIDATED_REFERENCE",
-            "timing_validity": "EXPLORATORY_WDDM"
-        })
+        rmse_values = [
+            row["mean_delta_rmse"]
+            for row in quality_trajectories
+            if row["mean_delta_rmse"] is not None
+        ]
+        flip_values = [
+            row["mean_delta_hdr_flip"]
+            for row in quality_trajectories
+            if row["mean_delta_hdr_flip"] is not None
+        ]
+        scene_quality_latency_rows.append(
+            {
+                "scene_id": key[0],
+                "quality_mode": key[1],
+                "policy": "AgeMotion",
+                "budget_regions": 1,
+                "halo_each_side_pixels": 48,
+                "trajectory_count": len(quality_trajectories),
+                "quality_sequence_ids": ";".join(sorted(row["sequence_id"] for row in quality_trajectories)),
+                "median_trajectory_paired_speedup": float(np.median(speed_values)) if speed_values else None,
+                "speedup_min_trajectory": min(speed_values) if speed_values else None,
+                "speedup_max_trajectory": max(speed_values) if speed_values else None,
+                "median_trajectory_mean_delta_rmse": float(np.median(rmse_values)) if rmse_values else None,
+                "min_trajectory_mean_delta_rmse": min(rmse_values) if rmse_values else None,
+                "max_trajectory_mean_delta_rmse": max(rmse_values) if rmse_values else None,
+                "rmse_trajectory_count": len(rmse_values),
+                "median_trajectory_mean_delta_hdr_flip": float(np.median(flip_values)) if flip_values else None,
+                "min_trajectory_mean_delta_hdr_flip": min(flip_values) if flip_values else None,
+                "max_trajectory_mean_delta_hdr_flip": max(flip_values) if flip_values else None,
+                "hdr_flip_trajectory_count": len(flip_values),
+                "quality_validity": "VALIDATED_REFERENCE",
+                "timing_validity": "EXPLORATORY_WDDM",
+            }
+        )
 
     scene_quality_latency_path = tables_dir / "extension_k1_h48_scene_summary.csv"
     _write_csv(scene_quality_latency_path, scene_quality_latency_rows)
-    _atomic_json(tables_dir / "extension_k1_h48_scene_summary.metadata.json", {
-        "status": "VALIDATED_REFERENCE_QUALITY_EXPLORATORY_WDDM_TIMING",
-        "design_fingerprint": design_fingerprint,
-        "independence": "frames and process repetitions are not independent scene replicates",
-        "source_tables": {
-            "paired_quality_deltas.csv": _sha256(tables_dir / "paired_quality_deltas.csv"),
-            "process_paired_speedups.csv": _sha256(tables_dir / "process_paired_speedups.csv")
+    _atomic_json(
+        tables_dir / "extension_k1_h48_scene_summary.metadata.json",
+        {
+            "status": "VALIDATED_REFERENCE_QUALITY_EXPLORATORY_WDDM_TIMING",
+            "design_fingerprint": design_fingerprint,
+            "independence": "frames and process repetitions are not independent scene replicates",
+            "source_tables": {
+                "paired_quality_deltas.csv": _sha256(tables_dir / "paired_quality_deltas.csv"),
+                "process_paired_speedups.csv": _sha256(tables_dir / "process_paired_speedups.csv"),
+            },
+            "table_sha256": _sha256(scene_quality_latency_path),
         },
-        "table_sha256": _sha256(scene_quality_latency_path)
-    })
+    )
 
     figure_paths = []
     # 1: trajectory-specific quality-latency Pareto cloud; scene panels prevent
     # radiometrically incompatible errors from being pooled.
     for metric, label, stemname in (
-            ("mean_frame_rmse", "Mean frame HDR RMSE", "quality_latency_rmse_pareto"),
-            ("mean_hdr_flip", "Mean HDR-FLIP", "quality_latency_hdrflip_pareto")
+        ("mean_frame_rmse", "Mean frame HDR RMSE", "quality_latency_rmse_pareto"),
+        ("mean_hdr_flip", "Mean HDR-FLIP", "quality_latency_hdrflip_pareto"),
     ):
         usable = [row for row in matched_quality_summary if row.get("median_process_latency_ms") is not None
                   and row.get(metric) is not None and row.get("sequence_id") != long_entry_id(config)]
@@ -785,9 +837,9 @@ def generate_extension_report() -> tuple[int, dict]:
                 for row in [r for r in usable if r["scene_id"] == scene]:
                     marker = "o" if row["policy"] == "FullRUN" else "s"
                     ax.scatter(
-                        row['median_process_latency_ms'],
+                        row["median_process_latency_ms"],
                         row[metric],
-                        color=colors.get(row['quality_mode'], '#666666'),
+                        color=colors.get(row["quality_mode"], "#666666"),
                         marker=marker,
                         alpha=0.75,
                         s=28,
@@ -809,15 +861,23 @@ def generate_extension_report() -> tuple[int, dict]:
             fig.tight_layout(rect=(0, 0, 1, 0.88))
             csv_path = tables_dir / f"{stemname}_source.csv"
             _write_csv(csv_path, usable)
-            figure_paths.extend(_write_extension_figure(fig, figures_dir / stemname, csv_path,
-                {
-                    "status": "QUALITY_VALIDATED_REFERENCE_TIMING_EXPLORATORY_WDDM",
-                    "metric": metric, "scene_panels": scenes, "point_unit": "scene-trajectory-method-mode",
-                    'quality_latency_pairing': (
-                        'intersection of frames available for FullRUN and all executed method/configuration groups '
-                        'within each scene-trajectory-mode; initialization-only regional rows are excluded'
-                    )
-                }))
+            figure_paths.extend(
+                _write_extension_figure(
+                    fig,
+                    figures_dir / stemname,
+                    csv_path,
+                    {
+                        "status": "QUALITY_VALIDATED_REFERENCE_TIMING_EXPLORATORY_WDDM",
+                        "metric": metric,
+                        "scene_panels": scenes,
+                        "point_unit": "scene-trajectory-method-mode",
+                        "quality_latency_pairing": (
+                            "intersection of frames available for FullRUN and all executed method/configuration groups "
+                            "within each scene-trajectory-mode; initialization-only regional rows are excluded"
+                        ),
+                    },
+                )
+            )
 
     # 2: paired speedup distribution by scene, mode, refresh count and halo.
     if process_speed_rows:
@@ -890,11 +950,11 @@ def generate_extension_report() -> tuple[int, dict]:
             for row in scene_rows:
                 labels.append((
                     f"{row['quality_mode'][0]}"
-                    '/'
+                    "/"
                     f"{row['policy'].replace('FeaturePredictor', 'FP').replace('AgeMotion', 'AM')}"
-                    '/K'
+                    "/K"
                     f"{row['budget_regions']}"
-                    '/H'
+                    "/H"
                     f"{row['halo_each_side_pixels']}"
                 ))
                 vals.append(row["median_paired_speedup"])
@@ -970,21 +1030,21 @@ def generate_extension_report() -> tuple[int, dict]:
             Line2D(
                 [],
                 [],
-                marker='o',
-                linestyle='None',
-                markerfacecolor='#777777',
-                markeredgecolor='#333333',
-                label='Halo 48',
+                marker="o",
+                linestyle="None",
+                markerfacecolor="#777777",
+                markeredgecolor="#333333",
+                label="Halo 48",
             ),
             Line2D(
                 [],
                 [],
-                marker='o',
-                linestyle='None',
-                markerfacecolor='none',
-                markeredgecolor='#333333',
-                label='Halo 96',
-            )
+                marker="o",
+                linestyle="None",
+                markerfacecolor="none",
+                markeredgecolor="#333333",
+                label="Halo 96",
+            ),
         ]
         fig.suptitle("HDR-FLIP by refresh budget, method, halo, and OIDN mode")
         fig.legend(handles=legend_handles, loc="upper center", bbox_to_anchor=(0.5, 0.94), ncol=3, frameon=False, fontsize=7.5)
