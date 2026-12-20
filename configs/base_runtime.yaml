@@ -1,0 +1,78 @@
+seed: 4219
+profile: full
+schema: research_experiment_config_v1
+dataset_id: arcade_camera_cut_independent_128spp
+
+oidn:
+  binary_dir: null
+  model: RT
+  hdr: true
+  quality: high
+  input_scale: 1.0
+  expected_tile_alignment: 16
+  expected_tile_overlap: 96
+
+regions:
+  crop_width: 256
+  crop_height: 256
+  halo_each_side: 48
+  grid_columns: 4
+  grid_rows: 4
+  feature_candidate_count: 16
+  budget_regions: [1, 4, 8]
+  quality_delta: null
+  quality_delta_source: null
+
+gpu_profile:
+  frame: 33
+  region_counts: [1, 2, 4, 8, 16]
+  profile_crop_sizes: [160, 256]
+  replicates_per_case: 5
+  warmup_groups: 2
+  measured_groups: 15
+  randomized_subsets: true
+
+halo_validation:
+  frame: 33
+  core_rect: [672, 320, 256, 256]
+  halos_each_side: [0, 32, 48, 64, 96, 128]
+  warmup_groups: 2
+  measured_groups: 15
+
+sequence:
+  frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+  policies: [FullRUN, AlwaysReuse, Random, Age, Motion, AgeMotion, FeaturePredictor, ClairvoyantOracle]
+  replicates_per_policy: 5
+  budget_regions: [1, 4, 8]
+  reuse_reprojection: disabled_for_camera_cut_diagnostic
+
+predictor:
+  enabled: true
+  method: ridge
+  ridge_alpha: 1.0
+  features: [age, motion, input_change]
+  training_scenes: [Bunny, CornellBox]
+  test_scenes: [Arcade]
+  required_for_publication: true
+
+metrics:
+  pixel_error: linear_rgb_mse
+  report_proxy_quality: true
+  require_independent_reference_for_break_even: true
+  minimum_test_scenes: 3
+
+statistics:
+  experimental_unit: independent_process
+  frame_rows_are_independent: false
+  scene_bootstrap_minimum_scenes: 2
+  paired_policy_comparisons: true
+
+publication_requirements:
+  minimum_independent_test_scenes: 3
+  independent_reference_required: true
+  predictor_required: true
+  predictor_train_test_scene_disjoint: true
+
+output:
+  root: results
+  experiment_prefix: denoising_full

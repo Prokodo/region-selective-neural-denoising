@@ -1,0 +1,31 @@
+from falcor import *
+import os
+from pathlib import Path
+
+project_root = Path(os.environ["REGION_RESEARCH_PROJECT_ROOT"])
+default_animated_scene = (
+    project_root / "datasets" / "scenes" / "assets" / "moving_occlusion.usda"
+)
+animated_scene = Path(
+    os.environ.get("REGION_RESEARCH_SCENE_ANIMATION_USDA", str(default_animated_scene))
+)
+sceneBuilder.importScene(str(animated_scene))
+
+key = DistantLight("MovingGalleryKey")
+key.direction = float3(-0.35, -1.0, -0.42)
+key.intensity = float3(3.8, 3.65, 3.4)
+key.angle = 0.055
+sceneBuilder.addLight(key)
+
+fill = DistantLight("MovingGalleryFill")
+fill.direction = float3(0.72, -0.55, 0.18)
+fill.intensity = float3(0.42, 0.54, 0.69)
+fill.angle = 0.17
+sceneBuilder.addLight(fill)
+
+camera = Camera("MovingOcclusionGalleryCamera")
+camera.position = float3(0.0, 2.25, 8.5)
+camera.target = float3(0.0, 1.1, -0.3)
+camera.up = float3(0.0, 1.0, 0.0)
+camera.focalLength = 39.0
+sceneBuilder.addCamera(camera)

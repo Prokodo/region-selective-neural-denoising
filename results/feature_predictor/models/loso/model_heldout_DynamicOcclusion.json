@@ -1,0 +1,54 @@
+{
+  "feature_names": [
+    "age",
+    "motion",
+    "input_change"
+  ],
+  "fold_fingerprint": "821be9476549b7e0ffe1eca477357db7eab712f4fc5291f03a50ba995371a903",
+  "model": {
+    "alpha": 1.0,
+    "coef": [
+      0.3397591086165797,
+      -0.07319475089061998,
+      2.971389580550213
+    ],
+    "feature_names": [
+      "age",
+      "motion",
+      "input_change"
+    ],
+    "intercept": 0.4551617903503338,
+    "mean": [
+      5.6996168582375475,
+      5.334331587454116e-05,
+      0.010995259189893969
+    ],
+    "scale": [
+      4.090382122350215,
+      0.0007782995641496966,
+      0.08323945246095835
+    ]
+  },
+  "ridge_alpha": 1.0,
+  "schema": "scene_expansion_12_feature_predictor_loso_v1",
+  "test_scene": "DynamicOcclusion",
+  "trained_utc": "2026-11-17T10:45:41.952141+00:00",
+  "training_labels_csv": "results/feature_predictor/tables/training_labels_twelve_scene.csv",
+  "training_labels_manifest": "results/feature_predictor/tables/training_labels_twelve_scene.manifest.json",
+  "training_labels_manifest_sha256": "436c59accdbd70baf188aae0b0e991c4f85f2d07027e680b3f91a05cd8662ceb",
+  "training_labels_sha256": "e37a521c273a048d90e4f05fb40efcad32b1aa79f5b246d39332838ce11c9766",
+  "training_rows": 20880,
+  "training_scenes": [
+    "Arcade",
+    "Bunny",
+    "ChiaroscuroStudio",
+    "CornellBox",
+    "FiligreeWorkshop",
+    "GlossyMaterials",
+    "HFGeometry",
+    "IrregularAtrium",
+    "LayeredMesaVista",
+    "MovingOcclusionGallery",
+    "ReflectiveTransitHall"
+  ]
+}

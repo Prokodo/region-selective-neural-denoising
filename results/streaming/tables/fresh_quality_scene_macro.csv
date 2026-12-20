@@ -1,0 +1,22 @@
+configuration_id,scene_count,trajectory_count,scene_macro_hdr_rmse,scene_macro_hdr_flip,aggregation
+AgeMotion_K1_H48_BALANCED,12,24,0.6567160054843831,0.1556111424458019,mean over frames within trajectory; mean over two trajectories within scene; equal mean over available scenes
+AgeMotion_K1_H48_HIGH,12,24,0.6567806150981336,0.15519688368901066,mean over frames within trajectory; mean over two trajectories within scene; equal mean over available scenes
+AgeMotion_K1_H96_HIGH,12,24,0.6567817297290259,0.15520093442561725,mean over frames within trajectory; mean over two trajectories within scene; equal mean over available scenes
+AgeMotion_K4_H48_BALANCED,12,24,0.5097108134462253,0.13424924741169283,mean over frames within trajectory; mean over two trajectories within scene; equal mean over available scenes
+AgeMotion_K4_H48_HIGH,12,24,0.5095726962185997,0.1338206988342184,mean over frames within trajectory; mean over two trajectories within scene; equal mean over available scenes
+AgeMotion_K4_H96_HIGH,12,24,0.5095842521233427,0.13382875770912506,mean over frames within trajectory; mean over two trajectories within scene; equal mean over available scenes
+AgeMotion_K8_H48_BALANCED,12,24,0.47066229904887613,0.11436319089989411,mean over frames within trajectory; mean over two trajectories within scene; equal mean over available scenes
+AgeMotion_K8_H48_HIGH,12,24,0.47050259936364647,0.11392378266949284,mean over frames within trajectory; mean over two trajectories within scene; equal mean over available scenes
+AgeMotion_K8_H96_HIGH,12,24,0.470522013107538,0.11393557695070437,mean over frames within trajectory; mean over two trajectories within scene; equal mean over available scenes
+FeaturePredictor_K4_H48_BALANCED,12,24,0.2050473321088068,0.12048440935905091,mean over frames within trajectory; mean over two trajectories within scene; equal mean over available scenes
+FeaturePredictor_K4_H48_HIGH,12,24,0.20476392488932343,0.12004109411888446,mean over frames within trajectory; mean over two trajectories within scene; equal mean over available scenes
+FeaturePredictor_K4_H48_HIGH__six_to_six_transfer,6,12,0.11019719506394911,0.12692553787686242,mean over frames within trajectory; mean over two trajectories within scene; equal mean over available scenes
+FeaturePredictor_K4_H96_HIGH,12,24,0.20483756240368764,0.12005186856792231,mean over frames within trajectory; mean over two trajectories within scene; equal mean over available scenes
+FeaturePredictor_K4_H96_HIGH__six_to_six_transfer,6,12,0.11024147195406472,0.1269325339283872,mean over frames within trajectory; mean over two trajectories within scene; equal mean over available scenes
+FullRUN_BALANCED,12,24,0.18111108411136168,0.08272598277108045,mean over frames within trajectory; mean over two trajectories within scene; equal mean over available scenes
+FullRUN_HIGH,12,24,0.18079624365544877,0.0822701200740994,mean over frames within trajectory; mean over two trajectories within scene; equal mean over available scenes
+FullRUN_OptiX_spatial_AOV,12,24,0.13874243074825088,0.06630513900745427,mean over frames within trajectory; mean over two trajectories within scene; equal mean over available scenes
+Regional_OptiX_spatial_AOV_K1,12,24,0.631734802332759,0.1429092345557971,mean over frames within trajectory; mean over two trajectories within scene; equal mean over available scenes
+Regional_OptiX_spatial_AOV_K4,12,24,0.483097418976194,0.12033403040913981,mean over frames within trajectory; mean over two trajectories within scene; equal mean over available scenes
+Regional_OptiX_spatial_AOV_K8,12,24,0.4427897133756406,0.09946752651255035,mean over frames within trajectory; mean over two trajectories within scene; equal mean over available scenes
+RoundRobinK4,12,24,0.5307423149551448,0.11441976125206565,mean over frames within trajectory; mean over two trajectories within scene; equal mean over available scenes

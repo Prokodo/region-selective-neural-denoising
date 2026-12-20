@@ -1,0 +1,94 @@
+{
+  "artifact_sha256": {
+    "source-sha256:a0fc23e471a029dae342bf38ead24fc1ee036ad3a6a8a8912b1b72f5aeeab221": "a0fc23e471a029dae342bf38ead24fc1ee036ad3a6a8a8912b1b72f5aeeab221",
+    "source-sha256:effe3ef64c698bbe2bb67008cc312c5c2bc9e0774fcd02ae7e850d226f7cce92": "effe3ef64c698bbe2bb67008cc312c5c2bc9e0774fcd02ae7e850d226f7cce92",
+    "source-sha256:6f1c26434024edd6f65dbea2dfaa219acb7af84f915890d95eda038efbf7c9e4": "6f1c26434024edd6f65dbea2dfaa219acb7af84f915890d95eda038efbf7c9e4",
+    "source-sha256:a7f9b4395003c6bc770bb721a44154465a7ede414801212c3f10f3a9f249d775": "a7f9b4395003c6bc770bb721a44154465a7ede414801212c3f10f3a9f249d775",
+    "source-sha256:f882680e51b56a6df0936c88567b2ac9a4290e1004eb58513a3bc6da5ee2485c": "f882680e51b56a6df0936c88567b2ac9a4290e1004eb58513a3bc6da5ee2485c"
+  },
+  "batch_disagreement_rmse": 0.01623722133515941,
+  "capture_validation_path": "source-sha256:d4f76f8d4e138b229213549ccc239c00e4e915998b9a254d4085a3e6e7d00b96",
+  "capture_validation_sha256": "d4f76f8d4e138b229213549ccc239c00e4e915998b9a254d4085a3e6e7d00b96",
+  "combined_spp": 512,
+  "dataset_id": "arcade_camera_cut_independent_128spp",
+  "design_fingerprint": "8f18093e04c98efa7f8edf519d0583f374dc7bde185499e7e45bd8ead54a0054",
+  "experiment_id": "denoising_reference_revalidation_20261113",
+  "frames_mapped": [
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+  ],
+  "independence_scope": "Distinct non-overlapping deterministic PathTracer frameCount seed intervals; independent RNG streams are operationally disjoint but not proven statistically independent.",
+  "new_reference_spp_each": 256,
+  "pathtracer_passes_per_batch": 16,
+  "pathtracer_spp_per_frame": 16,
+  "reference_paths": {
+    "a": {
+      "path": "source-sha256:6f1c26434024edd6f65dbea2dfaa219acb7af84f915890d95eda038efbf7c9e4",
+      "sha256": "6f1c26434024edd6f65dbea2dfaa219acb7af84f915890d95eda038efbf7c9e4"
+    },
+    "b": {
+      "path": "source-sha256:a7f9b4395003c6bc770bb721a44154465a7ede414801212c3f10f3a9f249d775",
+      "sha256": "a7f9b4395003c6bc770bb721a44154465a7ede414801212c3f10f3a9f249d775"
+    },
+    "combined": {
+      "path": "source-sha256:f882680e51b56a6df0936c88567b2ac9a4290e1004eb58513a3bc6da5ee2485c",
+      "sha256": "f882680e51b56a6df0936c88567b2ac9a4290e1004eb58513a3bc6da5ee2485c"
+    }
+  },
+  "representative_source_frame": 33,
+  "resolution": [
+    1600,
+    900
+  ],
+  "scene_id": "Arcade",
+  "scene_sha256": "4199a0d0f1b0ebacd9ea5019e95d2c93ff2bfe73c51e1dae043b2034b23d5baf",
+  "schedule_frame_zero_based": 32,
+  "schema": "revalidated_pathtracer_reference_v1",
+  "seed_ranges": {
+    "batch_a": [
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47
+    ],
+    "batch_b": [
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63
+    ]
+  },
+  "source_aov_alignment": "Exact float32 EXR array equality for albedo and normal at both batches; motion AOV is retained from the source noisy capture because it is not used in the reference radiance.",
+  "source_capture_config_sha256": "4bb3fc8689a968222017a649fb3372c75c7b80b26a4ac2143e1c34c9fa97736a",
+  "state_id": "arcade_camera_cut_independent_128spp__state01__frame0033",
+  "status": "VALIDATED"
+}

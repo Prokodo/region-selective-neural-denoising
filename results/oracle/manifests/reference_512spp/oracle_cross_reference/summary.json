@@ -1,0 +1,10 @@
+{
+  "csv_path": "results/oracle/tables/reference_512spp/oracle_cross_reference/cross_reference_oracle_actions.csv",
+  "csv_sha256": "3293247b381367d9364079b0674f6d97ee33ae934bf123d32e4cf0d80546a203",
+  "datasets": 6,
+  "design_fingerprint": "6d4a6d174f723a41cdb962214cde118f2297fb4e235ce2273e980c75d9b90d71",
+  "reference_batches": "two non-overlapping 256-SPP PathTracer batches",
+  "rows": 1620,
+  "status": "COMPLETE",
+  "timing_used": false
+}

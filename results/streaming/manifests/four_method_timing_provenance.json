@@ -1,0 +1,74 @@
+{
+  "schema": "unified_k4_timing_public_provenance_v1",
+  "run_id": "run_20261126_080032",
+  "source_manifest_sha256": "164d4282381b4f30a4fd93d60fe72b58407693fd726b606893df5b4645d9464e",
+  "source_state_sha256": "e132d0a4bd576e91fe4f3dd13ef140c3269ea7123a6e6fd1ecb35ddaab4262c6",
+  "source_analysis_validation_sha256": "cdf4e61c8353d7fa6fb96c374824edbccf918d9550028050562e77c8ca573e99",
+  "source_state_status": "COMPLETE",
+  "source_analysis_validation_status": "VALIDATED",
+  "manifest_created_utc": "2026-11-26T11:02:40.651762+00:00",
+  "state_started_utc": "2026-11-26T11:03:17.497057+00:00",
+  "state_finished_utc": "2026-11-26T11:43:22.975756+00:00",
+  "manifest_fingerprint": "e1d013fb8e5470ea3c439745bfdff0b8612ab9d2f5484c8a4b6805c8b16b1e22",
+  "seed": 20261126,
+  "cohort": {
+    "trajectory_count": 24,
+    "process_repetitions": 10,
+    "report_frames": [
+      33,
+      34,
+      37,
+      39
+    ],
+    "full_sequence_frames": [
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39
+    ]
+  },
+  "configurations": [
+    "FullRUN_HIGH",
+    "AgeMotion_K4_H48_HIGH",
+    "FeaturePredictor_K4_H48_HIGH",
+    "RoundRobinK4"
+  ],
+  "timing_unit_count": 960,
+  "unit_counts_by_configuration": {
+    "AgeMotion_K4_H48_HIGH": 240,
+    "FeaturePredictor_K4_H48_HIGH": 240,
+    "FullRUN_HIGH": 240,
+    "RoundRobinK4": 240
+  },
+  "ordering": "Methods were shuffled within each trajectory/repetition block using seed 20261126, then run sequentially.",
+  "timing_boundary": "pipeline_latency_ms is host-wall time for the reporting frames after sequential full-cache processing; it excludes image/reference quality evaluation and disk I/O.",
+  "validated_units": 960,
+  "failed_units": 0,
+  "process_rows": 960,
+  "frame_rows": 3840,
+  "scene_rows": 48,
+  "execution_order_csv": "backend_timing/tables/execution_order.csv",
+  "upstream_three_method_plan_seed": 20261115,
+  "four_method_shuffle_seed": 20261126,
+  "four_method_shuffle_rng": "Python random.Random",
+  "four_method_order_generator": "source-sha256:e216a60c634603baeff041e3c67430deef7f90107bf05b7cc2f073d69d65db55",
+  "four_method_order_generator_sha256": "e216a60c634603baeff041e3c67430deef7f90107bf05b7cc2f073d69d65db55",
+  "order_replay_check": {
+    "seed_20261126_exact_configuration_matches": 960,
+    "seed_20261115_configuration_matches": 230,
+    "rows": 960,
+    "execution_chronology_source": "recorded started_utc and finished_utc in timing/execution_order.csv"
+  }
+}

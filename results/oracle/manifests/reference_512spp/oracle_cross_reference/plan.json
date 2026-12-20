@@ -1,0 +1,4635 @@
+{
+  "cohort": "original three scenes, six trajectories, frames 24-39, shared cache schedules hold/round_robin_1/round_robin_4",
+  "created_utc": "2026-11-13T18:14:06.779477+00:00",
+  "design_fingerprint": "6d4a6d174f723a41cdb962214cde118f2297fb4e235ce2273e980c75d9b90d71",
+  "experiment_id": "denoising_reference_revalidation_20261113",
+  "jobs": [
+    {
+      "batch": "A",
+      "dataset_id": "arcade_camera_cut_independent_128spp",
+      "job": {
+        "budgets": [
+          1,
+          4,
+          8
+        ],
+        "cross_reference_batch": "A",
+        "dataset_id": "arcade_camera_cut_independent_128spp",
+        "existing_runner": "source-sha256:5442dc395301081342e84caf82de9ef5576654cf14f66d1acddadbe39c2634be",
+        "feature_predictor_model": {
+          "alpha": 1.0,
+          "coef": [
+            3.7946906966545897,
+            -0.1453550173979555,
+            13.295427638130693
+          ],
+          "feature_names": [
+            "age",
+            "motion",
+            "input_change"
+          ],
+          "intercept": 3.240529419026941,
+          "mean": [
+            4.4222222222222225,
+            2.8909875270629504e-08,
+            0.02127025876120411
+          ],
+          "scale": [
+            3.898654405412127,
+            1.2587897328675356e-08,
+            0.2094622736799128
+          ]
+        },
+        "feature_predictor_model_sha256": "3f0816cb9c45fbae2f4f6dee7ad15ab6cb553bfa1c8cf121a07d815f1ae46058",
+        "frames": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "independent_reference_available": true,
+        "input_dir": "source-id:arcade_camera_cut_independent_128spp:locator-sha256:2eff74c423a2cdd8420e302702237cc5ec00824c16757b2a0169d4b38ba96a05",
+        "input_patterns": {
+          "albedo": "frame{frame:04d}_albedo.pfm",
+          "color": "frame{frame:04d}_color.pfm",
+          "normal": "frame{frame:04d}_normal.pfm",
+          "reference": "source-id:frame{frame:04d}_reference.pfm:locator-sha256:33b5448bd7c46d3dfda54d507c83a577ef8ecfd0614dab1d8dffff44cd9f0cba"
+        },
+        "motion_vector_channels": [
+          0,
+          1
+        ],
+        "motion_vector_pattern": "source-id:p2a_a8a81047eefda8d7.GBufferRT.mvec.{frame}.exr:locator-sha256:b58b5cd7340c7415127863890edf4a7632d8df33cdd12f6723f01aaa012e0486",
+        "oracle_config_path": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "oracle_config_sha256": "008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "out_dir": "source-id:attempt_pending:locator-sha256:f35db443348f8f41bf704d4900ec97ca8dcb3dc65e2a979d7969887bf6c940fd",
+        "out_path": "source-id:summary.json:locator-sha256:23f42d56c6aba59de3060878898571d1ef2f48803b3bac98140a1bd1cb33ada2",
+        "random_replicates": 5,
+        "random_seed": 20261105,
+        "reference_kind": "pathtracer_256spp_batch_A",
+        "reference_revalidation_design_fingerprint": "c78ddbe0cd65ed9b66a328e4b0aa9024686cbf7726416a7d6e1d1ba62cbff850",
+        "regions": [
+          {
+            "core_rect": [
+              48,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              0,
+              256,
+              256
+            ],
+            "region_id": 0
+          },
+          {
+            "core_rect": [
+              496,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              448,
+              0,
+              256,
+              256
+            ],
+            "region_id": 1
+          },
+          {
+            "core_rect": [
+              944,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              896,
+              0,
+              256,
+              256
+            ],
+            "region_id": 2
+          },
+          {
+            "core_rect": [
+              1392,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              1344,
+              0,
+              256,
+              256
+            ],
+            "region_id": 3
+          },
+          {
+            "core_rect": [
+              48,
+              256,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              208,
+              256,
+              256
+            ],
+            "region_id": 4
+          },
+          {
+            "core_rect": [
+              496,
+              256,
+              160,
+              160
+            ],
+            "input_rect": [
+              448,
+              208,
+              256,
+              256
+            ],
+            "region_id": 5
+          },
+          {
+            "core_rect": [
+              944,
+              256,
+              160,
+              160
+            ],
+            "input_rect": [
+              896,
+              208,
+              256,
+              256
+            ],
+            "region_id": 6
+          },
+          {
+            "core_rect": [
+              1392,
+              256,
+              160,
+              160
+            ],
+            "input_rect": [
+              1344,
+              208,
+              256,
+              256
+            ],
+            "region_id": 7
+          },
+          {
+            "core_rect": [
+              48,
+              480,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              432,
+              256,
+              256
+            ],
+            "region_id": 8
+          },
+          {
+            "core_rect": [
+              496,
+              480,
+              160,
+              160
+            ],
+            "input_rect": [
+              448,
+              432,
+              256,
+              256
+            ],
+            "region_id": 9
+          },
+          {
+            "core_rect": [
+              944,
+              480,
+              160,
+              160
+            ],
+            "input_rect": [
+              896,
+              432,
+              256,
+              256
+            ],
+            "region_id": 10
+          },
+          {
+            "core_rect": [
+              1392,
+              480,
+              160,
+              160
+            ],
+            "input_rect": [
+              1344,
+              432,
+              256,
+              256
+            ],
+            "region_id": 11
+          },
+          {
+            "core_rect": [
+              48,
+              688,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              640,
+              256,
+              256
+            ],
+            "region_id": 12
+          },
+          {
+            "core_rect": [
+              496,
+              688,
+              160,
+              160
+            ],
+            "input_rect": [
+              448,
+              640,
+              256,
+              256
+            ],
+            "region_id": 13
+          },
+          {
+            "core_rect": [
+              944,
+              688,
+              160,
+              160
+            ],
+            "input_rect": [
+              896,
+              640,
+              256,
+              256
+            ],
+            "region_id": 14
+          },
+          {
+            "core_rect": [
+              1392,
+              688,
+              160,
+              160
+            ],
+            "input_rect": [
+              1344,
+              640,
+              256,
+              256
+            ],
+            "region_id": 15
+          }
+        ],
+        "resolution": [
+          1600,
+          900
+        ],
+        "scene_id": "Arcade",
+        "schema": "research_shared_state_oracle_job_v1",
+        "sequence_id": "dev_camera_cut_64f_frames24_39",
+        "state_schedules": [
+          {
+            "description": "No regions are refreshed after the common Full-OIDN initialization.",
+            "id": "hold",
+            "mode": "hold"
+          },
+          {
+            "description": "One predetermined region is refreshed after each measured frame.",
+            "id": "round_robin_1",
+            "mode": "round_robin",
+            "refresh_count": 1
+          },
+          {
+            "description": "Four predetermined regions are refreshed after each measured frame.",
+            "id": "round_robin_4",
+            "mode": "round_robin",
+            "refresh_count": 4
+          }
+        ],
+        "transition_frame": 33
+      },
+      "reference_records": [
+        {
+          "frame": 24,
+          "path": "source-sha256:2a20da0c0573328c175c719298ab50ce23279cb058841fc3bfa7aa325e8360d4",
+          "reference_batch": "A",
+          "sha256": "2a20da0c0573328c175c719298ab50ce23279cb058841fc3bfa7aa325e8360d4",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 25,
+          "path": "source-sha256:2a20da0c0573328c175c719298ab50ce23279cb058841fc3bfa7aa325e8360d4",
+          "reference_batch": "A",
+          "sha256": "2a20da0c0573328c175c719298ab50ce23279cb058841fc3bfa7aa325e8360d4",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 26,
+          "path": "source-sha256:2a20da0c0573328c175c719298ab50ce23279cb058841fc3bfa7aa325e8360d4",
+          "reference_batch": "A",
+          "sha256": "2a20da0c0573328c175c719298ab50ce23279cb058841fc3bfa7aa325e8360d4",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 27,
+          "path": "source-sha256:2a20da0c0573328c175c719298ab50ce23279cb058841fc3bfa7aa325e8360d4",
+          "reference_batch": "A",
+          "sha256": "2a20da0c0573328c175c719298ab50ce23279cb058841fc3bfa7aa325e8360d4",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 28,
+          "path": "source-sha256:2a20da0c0573328c175c719298ab50ce23279cb058841fc3bfa7aa325e8360d4",
+          "reference_batch": "A",
+          "sha256": "2a20da0c0573328c175c719298ab50ce23279cb058841fc3bfa7aa325e8360d4",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 29,
+          "path": "source-sha256:2a20da0c0573328c175c719298ab50ce23279cb058841fc3bfa7aa325e8360d4",
+          "reference_batch": "A",
+          "sha256": "2a20da0c0573328c175c719298ab50ce23279cb058841fc3bfa7aa325e8360d4",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 30,
+          "path": "source-sha256:2a20da0c0573328c175c719298ab50ce23279cb058841fc3bfa7aa325e8360d4",
+          "reference_batch": "A",
+          "sha256": "2a20da0c0573328c175c719298ab50ce23279cb058841fc3bfa7aa325e8360d4",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 31,
+          "path": "source-sha256:2a20da0c0573328c175c719298ab50ce23279cb058841fc3bfa7aa325e8360d4",
+          "reference_batch": "A",
+          "sha256": "2a20da0c0573328c175c719298ab50ce23279cb058841fc3bfa7aa325e8360d4",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 32,
+          "path": "source-sha256:2a20da0c0573328c175c719298ab50ce23279cb058841fc3bfa7aa325e8360d4",
+          "reference_batch": "A",
+          "sha256": "2a20da0c0573328c175c719298ab50ce23279cb058841fc3bfa7aa325e8360d4",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 33,
+          "path": "source-sha256:6f1c26434024edd6f65dbea2dfaa219acb7af84f915890d95eda038efbf7c9e4",
+          "reference_batch": "A",
+          "sha256": "6f1c26434024edd6f65dbea2dfaa219acb7af84f915890d95eda038efbf7c9e4",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 34,
+          "path": "source-sha256:6f1c26434024edd6f65dbea2dfaa219acb7af84f915890d95eda038efbf7c9e4",
+          "reference_batch": "A",
+          "sha256": "6f1c26434024edd6f65dbea2dfaa219acb7af84f915890d95eda038efbf7c9e4",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 35,
+          "path": "source-sha256:6f1c26434024edd6f65dbea2dfaa219acb7af84f915890d95eda038efbf7c9e4",
+          "reference_batch": "A",
+          "sha256": "6f1c26434024edd6f65dbea2dfaa219acb7af84f915890d95eda038efbf7c9e4",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 36,
+          "path": "source-sha256:6f1c26434024edd6f65dbea2dfaa219acb7af84f915890d95eda038efbf7c9e4",
+          "reference_batch": "A",
+          "sha256": "6f1c26434024edd6f65dbea2dfaa219acb7af84f915890d95eda038efbf7c9e4",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 37,
+          "path": "source-sha256:6f1c26434024edd6f65dbea2dfaa219acb7af84f915890d95eda038efbf7c9e4",
+          "reference_batch": "A",
+          "sha256": "6f1c26434024edd6f65dbea2dfaa219acb7af84f915890d95eda038efbf7c9e4",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 38,
+          "path": "source-sha256:6f1c26434024edd6f65dbea2dfaa219acb7af84f915890d95eda038efbf7c9e4",
+          "reference_batch": "A",
+          "sha256": "6f1c26434024edd6f65dbea2dfaa219acb7af84f915890d95eda038efbf7c9e4",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 39,
+          "path": "source-sha256:6f1c26434024edd6f65dbea2dfaa219acb7af84f915890d95eda038efbf7c9e4",
+          "reference_batch": "A",
+          "sha256": "6f1c26434024edd6f65dbea2dfaa219acb7af84f915890d95eda038efbf7c9e4",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state01__frame0033"
+        }
+      ],
+      "scene_id": "Arcade",
+      "sequence_id": "dev_camera_cut_64f_frames24_39",
+      "source_csv_path": "source-sha256:d95ebf6b2fffc6d3920a16ee8992c13a8db2cd4caeec6bb6c6969c352a2b02c8",
+      "source_csv_sha256": "d95ebf6b2fffc6d3920a16ee8992c13a8db2cd4caeec6bb6c6969c352a2b02c8",
+      "source_job_sha256": "bf086f927df5e353fed88867689d4a0b59e3f4242c3f9e2674a5fc82d2711c69"
+    },
+    {
+      "batch": "B",
+      "dataset_id": "arcade_camera_cut_independent_128spp",
+      "job": {
+        "budgets": [
+          1,
+          4,
+          8
+        ],
+        "cross_reference_batch": "B",
+        "dataset_id": "arcade_camera_cut_independent_128spp",
+        "existing_runner": "source-sha256:5442dc395301081342e84caf82de9ef5576654cf14f66d1acddadbe39c2634be",
+        "feature_predictor_model": {
+          "alpha": 1.0,
+          "coef": [
+            3.7946906966545897,
+            -0.1453550173979555,
+            13.295427638130693
+          ],
+          "feature_names": [
+            "age",
+            "motion",
+            "input_change"
+          ],
+          "intercept": 3.240529419026941,
+          "mean": [
+            4.4222222222222225,
+            2.8909875270629504e-08,
+            0.02127025876120411
+          ],
+          "scale": [
+            3.898654405412127,
+            1.2587897328675356e-08,
+            0.2094622736799128
+          ]
+        },
+        "feature_predictor_model_sha256": "3f0816cb9c45fbae2f4f6dee7ad15ab6cb553bfa1c8cf121a07d815f1ae46058",
+        "frames": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "independent_reference_available": true,
+        "input_dir": "source-id:arcade_camera_cut_independent_128spp:locator-sha256:2eff74c423a2cdd8420e302702237cc5ec00824c16757b2a0169d4b38ba96a05",
+        "input_patterns": {
+          "albedo": "frame{frame:04d}_albedo.pfm",
+          "color": "frame{frame:04d}_color.pfm",
+          "normal": "frame{frame:04d}_normal.pfm",
+          "reference": "source-id:frame{frame:04d}_reference.pfm:locator-sha256:3ec7ede940d1a2f9664675fd2f8ae63ff17982d9f8ea2d090a63897d61fb4127"
+        },
+        "motion_vector_channels": [
+          0,
+          1
+        ],
+        "motion_vector_pattern": "source-id:p2a_a8a81047eefda8d7.GBufferRT.mvec.{frame}.exr:locator-sha256:b58b5cd7340c7415127863890edf4a7632d8df33cdd12f6723f01aaa012e0486",
+        "oracle_config_path": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "oracle_config_sha256": "008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "out_dir": "source-id:attempt_pending:locator-sha256:fa3c174feb826de51b25aefd6191df1aee1a04a0bc1063eeda8daab05d9656e3",
+        "out_path": "source-id:summary.json:locator-sha256:23f42d56c6aba59de3060878898571d1ef2f48803b3bac98140a1bd1cb33ada2",
+        "random_replicates": 5,
+        "random_seed": 20261105,
+        "reference_kind": "pathtracer_256spp_batch_B",
+        "reference_revalidation_design_fingerprint": "c78ddbe0cd65ed9b66a328e4b0aa9024686cbf7726416a7d6e1d1ba62cbff850",
+        "regions": [
+          {
+            "core_rect": [
+              48,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              0,
+              256,
+              256
+            ],
+            "region_id": 0
+          },
+          {
+            "core_rect": [
+              496,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              448,
+              0,
+              256,
+              256
+            ],
+            "region_id": 1
+          },
+          {
+            "core_rect": [
+              944,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              896,
+              0,
+              256,
+              256
+            ],
+            "region_id": 2
+          },
+          {
+            "core_rect": [
+              1392,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              1344,
+              0,
+              256,
+              256
+            ],
+            "region_id": 3
+          },
+          {
+            "core_rect": [
+              48,
+              256,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              208,
+              256,
+              256
+            ],
+            "region_id": 4
+          },
+          {
+            "core_rect": [
+              496,
+              256,
+              160,
+              160
+            ],
+            "input_rect": [
+              448,
+              208,
+              256,
+              256
+            ],
+            "region_id": 5
+          },
+          {
+            "core_rect": [
+              944,
+              256,
+              160,
+              160
+            ],
+            "input_rect": [
+              896,
+              208,
+              256,
+              256
+            ],
+            "region_id": 6
+          },
+          {
+            "core_rect": [
+              1392,
+              256,
+              160,
+              160
+            ],
+            "input_rect": [
+              1344,
+              208,
+              256,
+              256
+            ],
+            "region_id": 7
+          },
+          {
+            "core_rect": [
+              48,
+              480,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              432,
+              256,
+              256
+            ],
+            "region_id": 8
+          },
+          {
+            "core_rect": [
+              496,
+              480,
+              160,
+              160
+            ],
+            "input_rect": [
+              448,
+              432,
+              256,
+              256
+            ],
+            "region_id": 9
+          },
+          {
+            "core_rect": [
+              944,
+              480,
+              160,
+              160
+            ],
+            "input_rect": [
+              896,
+              432,
+              256,
+              256
+            ],
+            "region_id": 10
+          },
+          {
+            "core_rect": [
+              1392,
+              480,
+              160,
+              160
+            ],
+            "input_rect": [
+              1344,
+              432,
+              256,
+              256
+            ],
+            "region_id": 11
+          },
+          {
+            "core_rect": [
+              48,
+              688,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              640,
+              256,
+              256
+            ],
+            "region_id": 12
+          },
+          {
+            "core_rect": [
+              496,
+              688,
+              160,
+              160
+            ],
+            "input_rect": [
+              448,
+              640,
+              256,
+              256
+            ],
+            "region_id": 13
+          },
+          {
+            "core_rect": [
+              944,
+              688,
+              160,
+              160
+            ],
+            "input_rect": [
+              896,
+              640,
+              256,
+              256
+            ],
+            "region_id": 14
+          },
+          {
+            "core_rect": [
+              1392,
+              688,
+              160,
+              160
+            ],
+            "input_rect": [
+              1344,
+              640,
+              256,
+              256
+            ],
+            "region_id": 15
+          }
+        ],
+        "resolution": [
+          1600,
+          900
+        ],
+        "scene_id": "Arcade",
+        "schema": "research_shared_state_oracle_job_v1",
+        "sequence_id": "dev_camera_cut_64f_frames24_39",
+        "state_schedules": [
+          {
+            "description": "No regions are refreshed after the common Full-OIDN initialization.",
+            "id": "hold",
+            "mode": "hold"
+          },
+          {
+            "description": "One predetermined region is refreshed after each measured frame.",
+            "id": "round_robin_1",
+            "mode": "round_robin",
+            "refresh_count": 1
+          },
+          {
+            "description": "Four predetermined regions are refreshed after each measured frame.",
+            "id": "round_robin_4",
+            "mode": "round_robin",
+            "refresh_count": 4
+          }
+        ],
+        "transition_frame": 33
+      },
+      "reference_records": [
+        {
+          "frame": 24,
+          "path": "source-sha256:2372611eb45d86b15bad93de3d9f454aed994641c68b35e33064e17da33aa2af",
+          "reference_batch": "B",
+          "sha256": "2372611eb45d86b15bad93de3d9f454aed994641c68b35e33064e17da33aa2af",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 25,
+          "path": "source-sha256:2372611eb45d86b15bad93de3d9f454aed994641c68b35e33064e17da33aa2af",
+          "reference_batch": "B",
+          "sha256": "2372611eb45d86b15bad93de3d9f454aed994641c68b35e33064e17da33aa2af",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 26,
+          "path": "source-sha256:2372611eb45d86b15bad93de3d9f454aed994641c68b35e33064e17da33aa2af",
+          "reference_batch": "B",
+          "sha256": "2372611eb45d86b15bad93de3d9f454aed994641c68b35e33064e17da33aa2af",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 27,
+          "path": "source-sha256:2372611eb45d86b15bad93de3d9f454aed994641c68b35e33064e17da33aa2af",
+          "reference_batch": "B",
+          "sha256": "2372611eb45d86b15bad93de3d9f454aed994641c68b35e33064e17da33aa2af",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 28,
+          "path": "source-sha256:2372611eb45d86b15bad93de3d9f454aed994641c68b35e33064e17da33aa2af",
+          "reference_batch": "B",
+          "sha256": "2372611eb45d86b15bad93de3d9f454aed994641c68b35e33064e17da33aa2af",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 29,
+          "path": "source-sha256:2372611eb45d86b15bad93de3d9f454aed994641c68b35e33064e17da33aa2af",
+          "reference_batch": "B",
+          "sha256": "2372611eb45d86b15bad93de3d9f454aed994641c68b35e33064e17da33aa2af",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 30,
+          "path": "source-sha256:2372611eb45d86b15bad93de3d9f454aed994641c68b35e33064e17da33aa2af",
+          "reference_batch": "B",
+          "sha256": "2372611eb45d86b15bad93de3d9f454aed994641c68b35e33064e17da33aa2af",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 31,
+          "path": "source-sha256:2372611eb45d86b15bad93de3d9f454aed994641c68b35e33064e17da33aa2af",
+          "reference_batch": "B",
+          "sha256": "2372611eb45d86b15bad93de3d9f454aed994641c68b35e33064e17da33aa2af",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 32,
+          "path": "source-sha256:2372611eb45d86b15bad93de3d9f454aed994641c68b35e33064e17da33aa2af",
+          "reference_batch": "B",
+          "sha256": "2372611eb45d86b15bad93de3d9f454aed994641c68b35e33064e17da33aa2af",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 33,
+          "path": "source-sha256:a7f9b4395003c6bc770bb721a44154465a7ede414801212c3f10f3a9f249d775",
+          "reference_batch": "B",
+          "sha256": "a7f9b4395003c6bc770bb721a44154465a7ede414801212c3f10f3a9f249d775",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 34,
+          "path": "source-sha256:a7f9b4395003c6bc770bb721a44154465a7ede414801212c3f10f3a9f249d775",
+          "reference_batch": "B",
+          "sha256": "a7f9b4395003c6bc770bb721a44154465a7ede414801212c3f10f3a9f249d775",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 35,
+          "path": "source-sha256:a7f9b4395003c6bc770bb721a44154465a7ede414801212c3f10f3a9f249d775",
+          "reference_batch": "B",
+          "sha256": "a7f9b4395003c6bc770bb721a44154465a7ede414801212c3f10f3a9f249d775",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 36,
+          "path": "source-sha256:a7f9b4395003c6bc770bb721a44154465a7ede414801212c3f10f3a9f249d775",
+          "reference_batch": "B",
+          "sha256": "a7f9b4395003c6bc770bb721a44154465a7ede414801212c3f10f3a9f249d775",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 37,
+          "path": "source-sha256:a7f9b4395003c6bc770bb721a44154465a7ede414801212c3f10f3a9f249d775",
+          "reference_batch": "B",
+          "sha256": "a7f9b4395003c6bc770bb721a44154465a7ede414801212c3f10f3a9f249d775",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 38,
+          "path": "source-sha256:a7f9b4395003c6bc770bb721a44154465a7ede414801212c3f10f3a9f249d775",
+          "reference_batch": "B",
+          "sha256": "a7f9b4395003c6bc770bb721a44154465a7ede414801212c3f10f3a9f249d775",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 39,
+          "path": "source-sha256:a7f9b4395003c6bc770bb721a44154465a7ede414801212c3f10f3a9f249d775",
+          "reference_batch": "B",
+          "sha256": "a7f9b4395003c6bc770bb721a44154465a7ede414801212c3f10f3a9f249d775",
+          "spp": 256,
+          "state_id": "arcade_camera_cut_independent_128spp__state01__frame0033"
+        }
+      ],
+      "scene_id": "Arcade",
+      "sequence_id": "dev_camera_cut_64f_frames24_39",
+      "source_csv_path": "source-sha256:d95ebf6b2fffc6d3920a16ee8992c13a8db2cd4caeec6bb6c6969c352a2b02c8",
+      "source_csv_sha256": "d95ebf6b2fffc6d3920a16ee8992c13a8db2cd4caeec6bb6c6969c352a2b02c8",
+      "source_job_sha256": "bf086f927df5e353fed88867689d4a0b59e3f4242c3f9e2674a5fc82d2711c69"
+    },
+    {
+      "batch": "A",
+      "dataset_id": "arcade_lateral_pan_independent_128spp",
+      "job": {
+        "budgets": [
+          1,
+          4,
+          8
+        ],
+        "cross_reference_batch": "A",
+        "dataset_id": "arcade_lateral_pan_independent_128spp",
+        "existing_runner": "source-sha256:5442dc395301081342e84caf82de9ef5576654cf14f66d1acddadbe39c2634be",
+        "feature_predictor_model": {
+          "alpha": 1.0,
+          "coef": [
+            3.7946906966545897,
+            -0.1453550173979555,
+            13.295427638130693
+          ],
+          "feature_names": [
+            "age",
+            "motion",
+            "input_change"
+          ],
+          "intercept": 3.240529419026941,
+          "mean": [
+            4.4222222222222225,
+            2.8909875270629504e-08,
+            0.02127025876120411
+          ],
+          "scale": [
+            3.898654405412127,
+            1.2587897328675356e-08,
+            0.2094622736799128
+          ]
+        },
+        "feature_predictor_model_sha256": "3f0816cb9c45fbae2f4f6dee7ad15ab6cb553bfa1c8cf121a07d815f1ae46058",
+        "frames": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "independent_reference_available": true,
+        "input_dir": "source-id:arcade_lateral_pan_independent_128spp:locator-sha256:a97f20a134c70ac64c9b6c9b20b36ee1b8855550510f10fc4448f290e3b8643f",
+        "input_patterns": {
+          "albedo": "frame{frame:04d}_albedo.pfm",
+          "color": "frame{frame:04d}_color.pfm",
+          "normal": "frame{frame:04d}_normal.pfm",
+          "reference": "source-id:frame{frame:04d}_reference.pfm:locator-sha256:1552c5a8a95e7687678adc6bb331c984298ef9be408086a633cc42f8f38eb014"
+        },
+        "motion_vector_channels": [
+          0,
+          1
+        ],
+        "motion_vector_pattern": "source-id:p2a_3e6dfeb20428e7b7.GBufferRT.mvec.{frame}.exr:locator-sha256:3eff7c5f5ee64e6329d108e753a5ea2f696a75846dba170a76b36ee0a71fb3ef",
+        "oracle_config_path": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "oracle_config_sha256": "008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "out_dir": "source-id:attempt_pending:locator-sha256:afc41ec3fb29bb5beeaba30497ae21feb9262d710cfa4c8d393f1af3cbeb4127",
+        "out_path": "source-id:summary.json:locator-sha256:4960baf0646f21a3096798f391995d0a73d84c2a33ce7a48ecfa4c3ee9fadf6b",
+        "random_replicates": 5,
+        "random_seed": 20261105,
+        "reference_kind": "pathtracer_256spp_batch_A",
+        "reference_revalidation_design_fingerprint": "c78ddbe0cd65ed9b66a328e4b0aa9024686cbf7726416a7d6e1d1ba62cbff850",
+        "regions": [
+          {
+            "core_rect": [
+              48,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              0,
+              256,
+              256
+            ],
+            "region_id": 0
+          },
+          {
+            "core_rect": [
+              496,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              448,
+              0,
+              256,
+              256
+            ],
+            "region_id": 1
+          },
+          {
+            "core_rect": [
+              944,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              896,
+              0,
+              256,
+              256
+            ],
+            "region_id": 2
+          },
+          {
+            "core_rect": [
+              1392,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              1344,
+              0,
+              256,
+              256
+            ],
+            "region_id": 3
+          },
+          {
+            "core_rect": [
+              48,
+              256,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              208,
+              256,
+              256
+            ],
+            "region_id": 4
+          },
+          {
+            "core_rect": [
+              496,
+              256,
+              160,
+              160
+            ],
+            "input_rect": [
+              448,
+              208,
+              256,
+              256
+            ],
+            "region_id": 5
+          },
+          {
+            "core_rect": [
+              944,
+              256,
+              160,
+              160
+            ],
+            "input_rect": [
+              896,
+              208,
+              256,
+              256
+            ],
+            "region_id": 6
+          },
+          {
+            "core_rect": [
+              1392,
+              256,
+              160,
+              160
+            ],
+            "input_rect": [
+              1344,
+              208,
+              256,
+              256
+            ],
+            "region_id": 7
+          },
+          {
+            "core_rect": [
+              48,
+              480,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              432,
+              256,
+              256
+            ],
+            "region_id": 8
+          },
+          {
+            "core_rect": [
+              496,
+              480,
+              160,
+              160
+            ],
+            "input_rect": [
+              448,
+              432,
+              256,
+              256
+            ],
+            "region_id": 9
+          },
+          {
+            "core_rect": [
+              944,
+              480,
+              160,
+              160
+            ],
+            "input_rect": [
+              896,
+              432,
+              256,
+              256
+            ],
+            "region_id": 10
+          },
+          {
+            "core_rect": [
+              1392,
+              480,
+              160,
+              160
+            ],
+            "input_rect": [
+              1344,
+              432,
+              256,
+              256
+            ],
+            "region_id": 11
+          },
+          {
+            "core_rect": [
+              48,
+              688,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              640,
+              256,
+              256
+            ],
+            "region_id": 12
+          },
+          {
+            "core_rect": [
+              496,
+              688,
+              160,
+              160
+            ],
+            "input_rect": [
+              448,
+              640,
+              256,
+              256
+            ],
+            "region_id": 13
+          },
+          {
+            "core_rect": [
+              944,
+              688,
+              160,
+              160
+            ],
+            "input_rect": [
+              896,
+              640,
+              256,
+              256
+            ],
+            "region_id": 14
+          },
+          {
+            "core_rect": [
+              1392,
+              688,
+              160,
+              160
+            ],
+            "input_rect": [
+              1344,
+              640,
+              256,
+              256
+            ],
+            "region_id": 15
+          }
+        ],
+        "resolution": [
+          1600,
+          900
+        ],
+        "scene_id": "Arcade",
+        "schema": "research_shared_state_oracle_job_v1",
+        "sequence_id": "dev_lateral_pan_64f_frames24_39",
+        "state_schedules": [
+          {
+            "description": "No regions are refreshed after the common Full-OIDN initialization.",
+            "id": "hold",
+            "mode": "hold"
+          },
+          {
+            "description": "One predetermined region is refreshed after each measured frame.",
+            "id": "round_robin_1",
+            "mode": "round_robin",
+            "refresh_count": 1
+          },
+          {
+            "description": "Four predetermined regions are refreshed after each measured frame.",
+            "id": "round_robin_4",
+            "mode": "round_robin",
+            "refresh_count": 4
+          }
+        ],
+        "transition_frame": 33
+      },
+      "reference_records": [
+        {
+          "frame": 24,
+          "path": "source-sha256:df06c929e9f954e49ccb2d793f3e5d1130bb4d30f181713bdd3524d7c3847317",
+          "reference_batch": "A",
+          "sha256": "df06c929e9f954e49ccb2d793f3e5d1130bb4d30f181713bdd3524d7c3847317",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 25,
+          "path": "source-sha256:3940b97fe095e1edcec48d204ab9f009b5bd3740d1dd83fcdd38cdc5e2d1cfdc",
+          "reference_batch": "A",
+          "sha256": "3940b97fe095e1edcec48d204ab9f009b5bd3740d1dd83fcdd38cdc5e2d1cfdc",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state01__frame0025"
+        },
+        {
+          "frame": 26,
+          "path": "source-sha256:d9b8e472197fd2ac4ebf730ffc0d0a957d517cff0586421a7a64f0c8a7671945",
+          "reference_batch": "A",
+          "sha256": "d9b8e472197fd2ac4ebf730ffc0d0a957d517cff0586421a7a64f0c8a7671945",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state02__frame0026"
+        },
+        {
+          "frame": 27,
+          "path": "source-sha256:72828797d6b0e4e1ed574287d4ee9e2ed4252c59b0da469dc04a3d787853cc66",
+          "reference_batch": "A",
+          "sha256": "72828797d6b0e4e1ed574287d4ee9e2ed4252c59b0da469dc04a3d787853cc66",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state03__frame0027"
+        },
+        {
+          "frame": 28,
+          "path": "source-sha256:4aa058277ec95bc9b14dc3c351b05d754fdd50b6aa7776c037073e5a229e13c6",
+          "reference_batch": "A",
+          "sha256": "4aa058277ec95bc9b14dc3c351b05d754fdd50b6aa7776c037073e5a229e13c6",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state04__frame0028"
+        },
+        {
+          "frame": 29,
+          "path": "source-sha256:43ce55ad0f90c6ed4a9bb96e54e5e70b496ba9239a47afd13439d2a102500e77",
+          "reference_batch": "A",
+          "sha256": "43ce55ad0f90c6ed4a9bb96e54e5e70b496ba9239a47afd13439d2a102500e77",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state05__frame0029"
+        },
+        {
+          "frame": 30,
+          "path": "source-sha256:00a8de0ae9c60872f90f23864fddb10341025504aaa79e643bc99823c447aa9b",
+          "reference_batch": "A",
+          "sha256": "00a8de0ae9c60872f90f23864fddb10341025504aaa79e643bc99823c447aa9b",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state06__frame0030"
+        },
+        {
+          "frame": 31,
+          "path": "source-sha256:c44e7339943f52662b3101fa8d6589b6826ef8c6220d89b804532f1c4371f093",
+          "reference_batch": "A",
+          "sha256": "c44e7339943f52662b3101fa8d6589b6826ef8c6220d89b804532f1c4371f093",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state07__frame0031"
+        },
+        {
+          "frame": 32,
+          "path": "source-sha256:7e4311c5503aa20e2ec39ba3df5c98d41f950f4a997a7b03d51e8fd09db52c86",
+          "reference_batch": "A",
+          "sha256": "7e4311c5503aa20e2ec39ba3df5c98d41f950f4a997a7b03d51e8fd09db52c86",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state08__frame0032"
+        },
+        {
+          "frame": 33,
+          "path": "source-sha256:340a53e6858c5524497673ba7cfc9948bd83ac9a8ea7b627b60dcab1bc015202",
+          "reference_batch": "A",
+          "sha256": "340a53e6858c5524497673ba7cfc9948bd83ac9a8ea7b627b60dcab1bc015202",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state09__frame0033"
+        },
+        {
+          "frame": 34,
+          "path": "source-sha256:6c1bb79b3c7badf570eaa5727dd7f806e4ca0c9743db4d7e7a356b4dae32fc0b",
+          "reference_batch": "A",
+          "sha256": "6c1bb79b3c7badf570eaa5727dd7f806e4ca0c9743db4d7e7a356b4dae32fc0b",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state10__frame0034"
+        },
+        {
+          "frame": 35,
+          "path": "source-sha256:44da7ce3520f439bf772e6667f5af854fe75b4e274eb2cc933291088dfea1253",
+          "reference_batch": "A",
+          "sha256": "44da7ce3520f439bf772e6667f5af854fe75b4e274eb2cc933291088dfea1253",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state11__frame0035"
+        },
+        {
+          "frame": 36,
+          "path": "source-sha256:1f59f5feff8d4a0b20a5111e668667d80621b0319f2d3d6b90f61f45a27ef99e",
+          "reference_batch": "A",
+          "sha256": "1f59f5feff8d4a0b20a5111e668667d80621b0319f2d3d6b90f61f45a27ef99e",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state12__frame0036"
+        },
+        {
+          "frame": 37,
+          "path": "source-sha256:7484dd3c5ea19642fdde0905149115f373159631711fbadf97f0bea0d24528e6",
+          "reference_batch": "A",
+          "sha256": "7484dd3c5ea19642fdde0905149115f373159631711fbadf97f0bea0d24528e6",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state13__frame0037"
+        },
+        {
+          "frame": 38,
+          "path": "source-sha256:9f8f18e50458a89edd9096b1da9f74c8cef1304a1faded2ceba940cbcff4a174",
+          "reference_batch": "A",
+          "sha256": "9f8f18e50458a89edd9096b1da9f74c8cef1304a1faded2ceba940cbcff4a174",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state14__frame0038"
+        },
+        {
+          "frame": 39,
+          "path": "source-sha256:dc2cf03bcd9ae0809909434fd9c8de39c4ee4eb96dd9ccfae78a7f921fcde87a",
+          "reference_batch": "A",
+          "sha256": "dc2cf03bcd9ae0809909434fd9c8de39c4ee4eb96dd9ccfae78a7f921fcde87a",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state15__frame0039"
+        }
+      ],
+      "scene_id": "Arcade",
+      "sequence_id": "dev_lateral_pan_64f_frames24_39",
+      "source_csv_path": "source-sha256:21d813463f4d25b237538d9de17d2f6977a33bbd68623f9ce85c25bc5d07c67e",
+      "source_csv_sha256": "21d813463f4d25b237538d9de17d2f6977a33bbd68623f9ce85c25bc5d07c67e",
+      "source_job_sha256": "def2333e61527baee5b3fdc3446b0cdb8410fa784a7882f046ae977976a8b1b9"
+    },
+    {
+      "batch": "B",
+      "dataset_id": "arcade_lateral_pan_independent_128spp",
+      "job": {
+        "budgets": [
+          1,
+          4,
+          8
+        ],
+        "cross_reference_batch": "B",
+        "dataset_id": "arcade_lateral_pan_independent_128spp",
+        "existing_runner": "source-sha256:5442dc395301081342e84caf82de9ef5576654cf14f66d1acddadbe39c2634be",
+        "feature_predictor_model": {
+          "alpha": 1.0,
+          "coef": [
+            3.7946906966545897,
+            -0.1453550173979555,
+            13.295427638130693
+          ],
+          "feature_names": [
+            "age",
+            "motion",
+            "input_change"
+          ],
+          "intercept": 3.240529419026941,
+          "mean": [
+            4.4222222222222225,
+            2.8909875270629504e-08,
+            0.02127025876120411
+          ],
+          "scale": [
+            3.898654405412127,
+            1.2587897328675356e-08,
+            0.2094622736799128
+          ]
+        },
+        "feature_predictor_model_sha256": "3f0816cb9c45fbae2f4f6dee7ad15ab6cb553bfa1c8cf121a07d815f1ae46058",
+        "frames": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "independent_reference_available": true,
+        "input_dir": "source-id:arcade_lateral_pan_independent_128spp:locator-sha256:a97f20a134c70ac64c9b6c9b20b36ee1b8855550510f10fc4448f290e3b8643f",
+        "input_patterns": {
+          "albedo": "frame{frame:04d}_albedo.pfm",
+          "color": "frame{frame:04d}_color.pfm",
+          "normal": "frame{frame:04d}_normal.pfm",
+          "reference": "source-id:frame{frame:04d}_reference.pfm:locator-sha256:0a03c9afed6d2d49525baadf1bb7ec175026448ce6ecf0312ba129f12de9feb0"
+        },
+        "motion_vector_channels": [
+          0,
+          1
+        ],
+        "motion_vector_pattern": "source-id:p2a_3e6dfeb20428e7b7.GBufferRT.mvec.{frame}.exr:locator-sha256:3eff7c5f5ee64e6329d108e753a5ea2f696a75846dba170a76b36ee0a71fb3ef",
+        "oracle_config_path": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "oracle_config_sha256": "008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "out_dir": "source-id:attempt_pending:locator-sha256:bc996c7f1f8544459dc7ce73192d651f3e9b332aebb2dcacd5c3a0f2f26e17e8",
+        "out_path": "source-id:summary.json:locator-sha256:4960baf0646f21a3096798f391995d0a73d84c2a33ce7a48ecfa4c3ee9fadf6b",
+        "random_replicates": 5,
+        "random_seed": 20261105,
+        "reference_kind": "pathtracer_256spp_batch_B",
+        "reference_revalidation_design_fingerprint": "c78ddbe0cd65ed9b66a328e4b0aa9024686cbf7726416a7d6e1d1ba62cbff850",
+        "regions": [
+          {
+            "core_rect": [
+              48,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              0,
+              256,
+              256
+            ],
+            "region_id": 0
+          },
+          {
+            "core_rect": [
+              496,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              448,
+              0,
+              256,
+              256
+            ],
+            "region_id": 1
+          },
+          {
+            "core_rect": [
+              944,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              896,
+              0,
+              256,
+              256
+            ],
+            "region_id": 2
+          },
+          {
+            "core_rect": [
+              1392,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              1344,
+              0,
+              256,
+              256
+            ],
+            "region_id": 3
+          },
+          {
+            "core_rect": [
+              48,
+              256,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              208,
+              256,
+              256
+            ],
+            "region_id": 4
+          },
+          {
+            "core_rect": [
+              496,
+              256,
+              160,
+              160
+            ],
+            "input_rect": [
+              448,
+              208,
+              256,
+              256
+            ],
+            "region_id": 5
+          },
+          {
+            "core_rect": [
+              944,
+              256,
+              160,
+              160
+            ],
+            "input_rect": [
+              896,
+              208,
+              256,
+              256
+            ],
+            "region_id": 6
+          },
+          {
+            "core_rect": [
+              1392,
+              256,
+              160,
+              160
+            ],
+            "input_rect": [
+              1344,
+              208,
+              256,
+              256
+            ],
+            "region_id": 7
+          },
+          {
+            "core_rect": [
+              48,
+              480,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              432,
+              256,
+              256
+            ],
+            "region_id": 8
+          },
+          {
+            "core_rect": [
+              496,
+              480,
+              160,
+              160
+            ],
+            "input_rect": [
+              448,
+              432,
+              256,
+              256
+            ],
+            "region_id": 9
+          },
+          {
+            "core_rect": [
+              944,
+              480,
+              160,
+              160
+            ],
+            "input_rect": [
+              896,
+              432,
+              256,
+              256
+            ],
+            "region_id": 10
+          },
+          {
+            "core_rect": [
+              1392,
+              480,
+              160,
+              160
+            ],
+            "input_rect": [
+              1344,
+              432,
+              256,
+              256
+            ],
+            "region_id": 11
+          },
+          {
+            "core_rect": [
+              48,
+              688,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              640,
+              256,
+              256
+            ],
+            "region_id": 12
+          },
+          {
+            "core_rect": [
+              496,
+              688,
+              160,
+              160
+            ],
+            "input_rect": [
+              448,
+              640,
+              256,
+              256
+            ],
+            "region_id": 13
+          },
+          {
+            "core_rect": [
+              944,
+              688,
+              160,
+              160
+            ],
+            "input_rect": [
+              896,
+              640,
+              256,
+              256
+            ],
+            "region_id": 14
+          },
+          {
+            "core_rect": [
+              1392,
+              688,
+              160,
+              160
+            ],
+            "input_rect": [
+              1344,
+              640,
+              256,
+              256
+            ],
+            "region_id": 15
+          }
+        ],
+        "resolution": [
+          1600,
+          900
+        ],
+        "scene_id": "Arcade",
+        "schema": "research_shared_state_oracle_job_v1",
+        "sequence_id": "dev_lateral_pan_64f_frames24_39",
+        "state_schedules": [
+          {
+            "description": "No regions are refreshed after the common Full-OIDN initialization.",
+            "id": "hold",
+            "mode": "hold"
+          },
+          {
+            "description": "One predetermined region is refreshed after each measured frame.",
+            "id": "round_robin_1",
+            "mode": "round_robin",
+            "refresh_count": 1
+          },
+          {
+            "description": "Four predetermined regions are refreshed after each measured frame.",
+            "id": "round_robin_4",
+            "mode": "round_robin",
+            "refresh_count": 4
+          }
+        ],
+        "transition_frame": 33
+      },
+      "reference_records": [
+        {
+          "frame": 24,
+          "path": "source-sha256:d7907adec5173e7dbd59cf89eb9dd5fbae7fdfc1296871f11244768924d290d3",
+          "reference_batch": "B",
+          "sha256": "d7907adec5173e7dbd59cf89eb9dd5fbae7fdfc1296871f11244768924d290d3",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 25,
+          "path": "source-sha256:5ef6b10a39965296b13237a46431a52f2aa77c4a1761412f8c99249a086e39cf",
+          "reference_batch": "B",
+          "sha256": "5ef6b10a39965296b13237a46431a52f2aa77c4a1761412f8c99249a086e39cf",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state01__frame0025"
+        },
+        {
+          "frame": 26,
+          "path": "source-sha256:7bc067af93eead53866634a34b8d89dee0102bbdc3ee9ad4d7bccd7a6e5a6fdc",
+          "reference_batch": "B",
+          "sha256": "7bc067af93eead53866634a34b8d89dee0102bbdc3ee9ad4d7bccd7a6e5a6fdc",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state02__frame0026"
+        },
+        {
+          "frame": 27,
+          "path": "source-sha256:a694141831d3527160a2ee1ae1f9398fae53927117055011d110adfca8621a3d",
+          "reference_batch": "B",
+          "sha256": "a694141831d3527160a2ee1ae1f9398fae53927117055011d110adfca8621a3d",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state03__frame0027"
+        },
+        {
+          "frame": 28,
+          "path": "source-sha256:a810511401201660a1e16c4595b8ade5967b3895e2e4fa2de8f2b23a0046830a",
+          "reference_batch": "B",
+          "sha256": "a810511401201660a1e16c4595b8ade5967b3895e2e4fa2de8f2b23a0046830a",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state04__frame0028"
+        },
+        {
+          "frame": 29,
+          "path": "source-sha256:e449c2c9e875edf7ea276706cdf6892f0360726254217a78f0463886439b7bd2",
+          "reference_batch": "B",
+          "sha256": "e449c2c9e875edf7ea276706cdf6892f0360726254217a78f0463886439b7bd2",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state05__frame0029"
+        },
+        {
+          "frame": 30,
+          "path": "source-sha256:7934ad119f9548443a4d01fd9477b3cf53bb95aad7a63e42f41b3ed6022ba54f",
+          "reference_batch": "B",
+          "sha256": "7934ad119f9548443a4d01fd9477b3cf53bb95aad7a63e42f41b3ed6022ba54f",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state06__frame0030"
+        },
+        {
+          "frame": 31,
+          "path": "source-sha256:dd9f9694673d7501238bdd530d18a24622acc8b4cd21ea91bcc9425ab27dd9be",
+          "reference_batch": "B",
+          "sha256": "dd9f9694673d7501238bdd530d18a24622acc8b4cd21ea91bcc9425ab27dd9be",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state07__frame0031"
+        },
+        {
+          "frame": 32,
+          "path": "source-sha256:210792bae56b07d361e45df70965f048e8d2d233db1f2f57adc0d2892116c416",
+          "reference_batch": "B",
+          "sha256": "210792bae56b07d361e45df70965f048e8d2d233db1f2f57adc0d2892116c416",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state08__frame0032"
+        },
+        {
+          "frame": 33,
+          "path": "source-sha256:79e0746b28a13a9595c7f7dc909c2609c2aa9c9a20807e9d704dac69e8527fe2",
+          "reference_batch": "B",
+          "sha256": "79e0746b28a13a9595c7f7dc909c2609c2aa9c9a20807e9d704dac69e8527fe2",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state09__frame0033"
+        },
+        {
+          "frame": 34,
+          "path": "source-sha256:45e40dbc3bce1361700d1b4c26c390c7ab45e004120caf8ebb2e0e9f523b7df2",
+          "reference_batch": "B",
+          "sha256": "45e40dbc3bce1361700d1b4c26c390c7ab45e004120caf8ebb2e0e9f523b7df2",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state10__frame0034"
+        },
+        {
+          "frame": 35,
+          "path": "source-sha256:2a290d04f3433e2dacbc519ab864e0bd1b1673d3e1f44c253d4b7682ece36d26",
+          "reference_batch": "B",
+          "sha256": "2a290d04f3433e2dacbc519ab864e0bd1b1673d3e1f44c253d4b7682ece36d26",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state11__frame0035"
+        },
+        {
+          "frame": 36,
+          "path": "source-sha256:3cc3715a4a71498e6b4f5f6eda23852156608598ad7f5c56c21f7a8b212a12a8",
+          "reference_batch": "B",
+          "sha256": "3cc3715a4a71498e6b4f5f6eda23852156608598ad7f5c56c21f7a8b212a12a8",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state12__frame0036"
+        },
+        {
+          "frame": 37,
+          "path": "source-sha256:c9214cc8e839ca12fde15e9cb3a2fdd4bcec6ee3d59abcfb98b3988808d522a4",
+          "reference_batch": "B",
+          "sha256": "c9214cc8e839ca12fde15e9cb3a2fdd4bcec6ee3d59abcfb98b3988808d522a4",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state13__frame0037"
+        },
+        {
+          "frame": 38,
+          "path": "source-sha256:14e540020657f996555130e663c49b8b3bf1f8cdce30bedc54cfe43ddbd558c7",
+          "reference_batch": "B",
+          "sha256": "14e540020657f996555130e663c49b8b3bf1f8cdce30bedc54cfe43ddbd558c7",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state14__frame0038"
+        },
+        {
+          "frame": 39,
+          "path": "source-sha256:1c9d33d4d9d14d7a1d3bdb2b60d1665f1fbd5d21084164b173fea83e9204fc7a",
+          "reference_batch": "B",
+          "sha256": "1c9d33d4d9d14d7a1d3bdb2b60d1665f1fbd5d21084164b173fea83e9204fc7a",
+          "spp": 256,
+          "state_id": "arcade_lateral_pan_independent_128spp__state15__frame0039"
+        }
+      ],
+      "scene_id": "Arcade",
+      "sequence_id": "dev_lateral_pan_64f_frames24_39",
+      "source_csv_path": "source-sha256:21d813463f4d25b237538d9de17d2f6977a33bbd68623f9ce85c25bc5d07c67e",
+      "source_csv_sha256": "21d813463f4d25b237538d9de17d2f6977a33bbd68623f9ce85c25bc5d07c67e",
+      "source_job_sha256": "def2333e61527baee5b3fdc3446b0cdb8410fa784a7882f046ae977976a8b1b9"
+    },
+    {
+      "batch": "A",
+      "dataset_id": "bunny_camera_cut_independent_128spp",
+      "job": {
+        "budgets": [
+          1,
+          4,
+          8
+        ],
+        "cross_reference_batch": "A",
+        "dataset_id": "bunny_camera_cut_independent_128spp",
+        "existing_runner": "source-sha256:5442dc395301081342e84caf82de9ef5576654cf14f66d1acddadbe39c2634be",
+        "frames": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "independent_reference_available": true,
+        "input_dir": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "input_patterns": {
+          "albedo": "frame{frame:04d}_albedo.pfm",
+          "color": "frame{frame:04d}_color.pfm",
+          "normal": "frame{frame:04d}_normal.pfm",
+          "reference": "source-id:frame{frame:04d}_reference.pfm:locator-sha256:10c75842b25fb52a7e92c7cf961df83cda698cf91dcf152f5bc5f58cdf9a247a"
+        },
+        "motion_vector_channels": [
+          0,
+          1
+        ],
+        "motion_vector_pattern": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "oracle_config_path": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "oracle_config_sha256": "008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "out_dir": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "out_path": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "random_replicates": 5,
+        "random_seed": 20261105,
+        "reference_kind": "pathtracer_256spp_batch_A",
+        "reference_revalidation_design_fingerprint": "c78ddbe0cd65ed9b66a328e4b0aa9024686cbf7726416a7d6e1d1ba62cbff850",
+        "regions": [
+          {
+            "core_rect": [
+              48,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              0,
+              256,
+              256
+            ],
+            "region_id": 0
+          },
+          {
+            "core_rect": [
+              288,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              240,
+              0,
+              256,
+              256
+            ],
+            "region_id": 1
+          },
+          {
+            "core_rect": [
+              512,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              464,
+              0,
+              256,
+              256
+            ],
+            "region_id": 2
+          },
+          {
+            "core_rect": [
+              752,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              704,
+              0,
+              256,
+              256
+            ],
+            "region_id": 3
+          },
+          {
+            "core_rect": [
+              48,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              272,
+              256,
+              256
+            ],
+            "region_id": 4
+          },
+          {
+            "core_rect": [
+              288,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              240,
+              272,
+              256,
+              256
+            ],
+            "region_id": 5
+          },
+          {
+            "core_rect": [
+              512,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              464,
+              272,
+              256,
+              256
+            ],
+            "region_id": 6
+          },
+          {
+            "core_rect": [
+              752,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              704,
+              272,
+              256,
+              256
+            ],
+            "region_id": 7
+          }
+        ],
+        "resolution": [
+          960,
+          540
+        ],
+        "scene_id": "Bunny",
+        "schema": "research_shared_state_oracle_job_v1",
+        "sequence_id": "bunny_camera_cut_frames24_39",
+        "state_schedules": [
+          {
+            "description": "No regions are refreshed after the common Full-OIDN initialization.",
+            "id": "hold",
+            "mode": "hold"
+          },
+          {
+            "description": "One predetermined region is refreshed after each measured frame.",
+            "id": "round_robin_1",
+            "mode": "round_robin",
+            "refresh_count": 1
+          },
+          {
+            "description": "Four predetermined regions are refreshed after each measured frame.",
+            "id": "round_robin_4",
+            "mode": "round_robin",
+            "refresh_count": 4
+          }
+        ],
+        "transition_frame": 33
+      },
+      "reference_records": [
+        {
+          "frame": 24,
+          "path": "source-sha256:7dd9ebc49e9d6eb178a7be48faae9f3fb5d9a48bc6493679c2f73447db4b5d96",
+          "reference_batch": "A",
+          "sha256": "7dd9ebc49e9d6eb178a7be48faae9f3fb5d9a48bc6493679c2f73447db4b5d96",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 25,
+          "path": "source-sha256:7dd9ebc49e9d6eb178a7be48faae9f3fb5d9a48bc6493679c2f73447db4b5d96",
+          "reference_batch": "A",
+          "sha256": "7dd9ebc49e9d6eb178a7be48faae9f3fb5d9a48bc6493679c2f73447db4b5d96",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 26,
+          "path": "source-sha256:7dd9ebc49e9d6eb178a7be48faae9f3fb5d9a48bc6493679c2f73447db4b5d96",
+          "reference_batch": "A",
+          "sha256": "7dd9ebc49e9d6eb178a7be48faae9f3fb5d9a48bc6493679c2f73447db4b5d96",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 27,
+          "path": "source-sha256:7dd9ebc49e9d6eb178a7be48faae9f3fb5d9a48bc6493679c2f73447db4b5d96",
+          "reference_batch": "A",
+          "sha256": "7dd9ebc49e9d6eb178a7be48faae9f3fb5d9a48bc6493679c2f73447db4b5d96",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 28,
+          "path": "source-sha256:7dd9ebc49e9d6eb178a7be48faae9f3fb5d9a48bc6493679c2f73447db4b5d96",
+          "reference_batch": "A",
+          "sha256": "7dd9ebc49e9d6eb178a7be48faae9f3fb5d9a48bc6493679c2f73447db4b5d96",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 29,
+          "path": "source-sha256:7dd9ebc49e9d6eb178a7be48faae9f3fb5d9a48bc6493679c2f73447db4b5d96",
+          "reference_batch": "A",
+          "sha256": "7dd9ebc49e9d6eb178a7be48faae9f3fb5d9a48bc6493679c2f73447db4b5d96",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 30,
+          "path": "source-sha256:7dd9ebc49e9d6eb178a7be48faae9f3fb5d9a48bc6493679c2f73447db4b5d96",
+          "reference_batch": "A",
+          "sha256": "7dd9ebc49e9d6eb178a7be48faae9f3fb5d9a48bc6493679c2f73447db4b5d96",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 31,
+          "path": "source-sha256:7dd9ebc49e9d6eb178a7be48faae9f3fb5d9a48bc6493679c2f73447db4b5d96",
+          "reference_batch": "A",
+          "sha256": "7dd9ebc49e9d6eb178a7be48faae9f3fb5d9a48bc6493679c2f73447db4b5d96",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 32,
+          "path": "source-sha256:7dd9ebc49e9d6eb178a7be48faae9f3fb5d9a48bc6493679c2f73447db4b5d96",
+          "reference_batch": "A",
+          "sha256": "7dd9ebc49e9d6eb178a7be48faae9f3fb5d9a48bc6493679c2f73447db4b5d96",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 33,
+          "path": "source-sha256:b67bfece7c5666c677e27d7a3bc86b5e016e91febb02ef48d47d8ef6d683e781",
+          "reference_batch": "A",
+          "sha256": "b67bfece7c5666c677e27d7a3bc86b5e016e91febb02ef48d47d8ef6d683e781",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 34,
+          "path": "source-sha256:b67bfece7c5666c677e27d7a3bc86b5e016e91febb02ef48d47d8ef6d683e781",
+          "reference_batch": "A",
+          "sha256": "b67bfece7c5666c677e27d7a3bc86b5e016e91febb02ef48d47d8ef6d683e781",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 35,
+          "path": "source-sha256:b67bfece7c5666c677e27d7a3bc86b5e016e91febb02ef48d47d8ef6d683e781",
+          "reference_batch": "A",
+          "sha256": "b67bfece7c5666c677e27d7a3bc86b5e016e91febb02ef48d47d8ef6d683e781",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 36,
+          "path": "source-sha256:b67bfece7c5666c677e27d7a3bc86b5e016e91febb02ef48d47d8ef6d683e781",
+          "reference_batch": "A",
+          "sha256": "b67bfece7c5666c677e27d7a3bc86b5e016e91febb02ef48d47d8ef6d683e781",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 37,
+          "path": "source-sha256:b67bfece7c5666c677e27d7a3bc86b5e016e91febb02ef48d47d8ef6d683e781",
+          "reference_batch": "A",
+          "sha256": "b67bfece7c5666c677e27d7a3bc86b5e016e91febb02ef48d47d8ef6d683e781",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 38,
+          "path": "source-sha256:b67bfece7c5666c677e27d7a3bc86b5e016e91febb02ef48d47d8ef6d683e781",
+          "reference_batch": "A",
+          "sha256": "b67bfece7c5666c677e27d7a3bc86b5e016e91febb02ef48d47d8ef6d683e781",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 39,
+          "path": "source-sha256:b67bfece7c5666c677e27d7a3bc86b5e016e91febb02ef48d47d8ef6d683e781",
+          "reference_batch": "A",
+          "sha256": "b67bfece7c5666c677e27d7a3bc86b5e016e91febb02ef48d47d8ef6d683e781",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state01__frame0033"
+        }
+      ],
+      "scene_id": "Bunny",
+      "sequence_id": "bunny_camera_cut_frames24_39",
+      "source_csv_path": "source-sha256:c35f812918c347f11eab5222eccf2b77ea35806f05231854c639f16a487a54c0",
+      "source_csv_sha256": "c35f812918c347f11eab5222eccf2b77ea35806f05231854c639f16a487a54c0",
+      "source_job_sha256": "7991ed400dfa1b78114e687df42c7639c20aeb46612e45d5d532a8db7119b900"
+    },
+    {
+      "batch": "B",
+      "dataset_id": "bunny_camera_cut_independent_128spp",
+      "job": {
+        "budgets": [
+          1,
+          4,
+          8
+        ],
+        "cross_reference_batch": "B",
+        "dataset_id": "bunny_camera_cut_independent_128spp",
+        "existing_runner": "source-sha256:5442dc395301081342e84caf82de9ef5576654cf14f66d1acddadbe39c2634be",
+        "frames": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "independent_reference_available": true,
+        "input_dir": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "input_patterns": {
+          "albedo": "frame{frame:04d}_albedo.pfm",
+          "color": "frame{frame:04d}_color.pfm",
+          "normal": "frame{frame:04d}_normal.pfm",
+          "reference": "source-id:frame{frame:04d}_reference.pfm:locator-sha256:1c19ccae56ac7f479f25b2fd238c6f185f22794b461d99a65342b92911599358"
+        },
+        "motion_vector_channels": [
+          0,
+          1
+        ],
+        "motion_vector_pattern": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "oracle_config_path": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "oracle_config_sha256": "008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "out_dir": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "out_path": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "random_replicates": 5,
+        "random_seed": 20261105,
+        "reference_kind": "pathtracer_256spp_batch_B",
+        "reference_revalidation_design_fingerprint": "c78ddbe0cd65ed9b66a328e4b0aa9024686cbf7726416a7d6e1d1ba62cbff850",
+        "regions": [
+          {
+            "core_rect": [
+              48,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              0,
+              256,
+              256
+            ],
+            "region_id": 0
+          },
+          {
+            "core_rect": [
+              288,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              240,
+              0,
+              256,
+              256
+            ],
+            "region_id": 1
+          },
+          {
+            "core_rect": [
+              512,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              464,
+              0,
+              256,
+              256
+            ],
+            "region_id": 2
+          },
+          {
+            "core_rect": [
+              752,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              704,
+              0,
+              256,
+              256
+            ],
+            "region_id": 3
+          },
+          {
+            "core_rect": [
+              48,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              272,
+              256,
+              256
+            ],
+            "region_id": 4
+          },
+          {
+            "core_rect": [
+              288,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              240,
+              272,
+              256,
+              256
+            ],
+            "region_id": 5
+          },
+          {
+            "core_rect": [
+              512,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              464,
+              272,
+              256,
+              256
+            ],
+            "region_id": 6
+          },
+          {
+            "core_rect": [
+              752,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              704,
+              272,
+              256,
+              256
+            ],
+            "region_id": 7
+          }
+        ],
+        "resolution": [
+          960,
+          540
+        ],
+        "scene_id": "Bunny",
+        "schema": "research_shared_state_oracle_job_v1",
+        "sequence_id": "bunny_camera_cut_frames24_39",
+        "state_schedules": [
+          {
+            "description": "No regions are refreshed after the common Full-OIDN initialization.",
+            "id": "hold",
+            "mode": "hold"
+          },
+          {
+            "description": "One predetermined region is refreshed after each measured frame.",
+            "id": "round_robin_1",
+            "mode": "round_robin",
+            "refresh_count": 1
+          },
+          {
+            "description": "Four predetermined regions are refreshed after each measured frame.",
+            "id": "round_robin_4",
+            "mode": "round_robin",
+            "refresh_count": 4
+          }
+        ],
+        "transition_frame": 33
+      },
+      "reference_records": [
+        {
+          "frame": 24,
+          "path": "source-sha256:ae9071274573e12c4a1440c958eb0899b389597a7e1f5597cbf3ce899745b45c",
+          "reference_batch": "B",
+          "sha256": "ae9071274573e12c4a1440c958eb0899b389597a7e1f5597cbf3ce899745b45c",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 25,
+          "path": "source-sha256:ae9071274573e12c4a1440c958eb0899b389597a7e1f5597cbf3ce899745b45c",
+          "reference_batch": "B",
+          "sha256": "ae9071274573e12c4a1440c958eb0899b389597a7e1f5597cbf3ce899745b45c",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 26,
+          "path": "source-sha256:ae9071274573e12c4a1440c958eb0899b389597a7e1f5597cbf3ce899745b45c",
+          "reference_batch": "B",
+          "sha256": "ae9071274573e12c4a1440c958eb0899b389597a7e1f5597cbf3ce899745b45c",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 27,
+          "path": "source-sha256:ae9071274573e12c4a1440c958eb0899b389597a7e1f5597cbf3ce899745b45c",
+          "reference_batch": "B",
+          "sha256": "ae9071274573e12c4a1440c958eb0899b389597a7e1f5597cbf3ce899745b45c",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 28,
+          "path": "source-sha256:ae9071274573e12c4a1440c958eb0899b389597a7e1f5597cbf3ce899745b45c",
+          "reference_batch": "B",
+          "sha256": "ae9071274573e12c4a1440c958eb0899b389597a7e1f5597cbf3ce899745b45c",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 29,
+          "path": "source-sha256:ae9071274573e12c4a1440c958eb0899b389597a7e1f5597cbf3ce899745b45c",
+          "reference_batch": "B",
+          "sha256": "ae9071274573e12c4a1440c958eb0899b389597a7e1f5597cbf3ce899745b45c",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 30,
+          "path": "source-sha256:ae9071274573e12c4a1440c958eb0899b389597a7e1f5597cbf3ce899745b45c",
+          "reference_batch": "B",
+          "sha256": "ae9071274573e12c4a1440c958eb0899b389597a7e1f5597cbf3ce899745b45c",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 31,
+          "path": "source-sha256:ae9071274573e12c4a1440c958eb0899b389597a7e1f5597cbf3ce899745b45c",
+          "reference_batch": "B",
+          "sha256": "ae9071274573e12c4a1440c958eb0899b389597a7e1f5597cbf3ce899745b45c",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 32,
+          "path": "source-sha256:ae9071274573e12c4a1440c958eb0899b389597a7e1f5597cbf3ce899745b45c",
+          "reference_batch": "B",
+          "sha256": "ae9071274573e12c4a1440c958eb0899b389597a7e1f5597cbf3ce899745b45c",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 33,
+          "path": "source-sha256:16ad4be1233142c7082a9f9cc7af89a0d42a38b4964b20ba37772e0f949673bb",
+          "reference_batch": "B",
+          "sha256": "16ad4be1233142c7082a9f9cc7af89a0d42a38b4964b20ba37772e0f949673bb",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 34,
+          "path": "source-sha256:16ad4be1233142c7082a9f9cc7af89a0d42a38b4964b20ba37772e0f949673bb",
+          "reference_batch": "B",
+          "sha256": "16ad4be1233142c7082a9f9cc7af89a0d42a38b4964b20ba37772e0f949673bb",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 35,
+          "path": "source-sha256:16ad4be1233142c7082a9f9cc7af89a0d42a38b4964b20ba37772e0f949673bb",
+          "reference_batch": "B",
+          "sha256": "16ad4be1233142c7082a9f9cc7af89a0d42a38b4964b20ba37772e0f949673bb",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 36,
+          "path": "source-sha256:16ad4be1233142c7082a9f9cc7af89a0d42a38b4964b20ba37772e0f949673bb",
+          "reference_batch": "B",
+          "sha256": "16ad4be1233142c7082a9f9cc7af89a0d42a38b4964b20ba37772e0f949673bb",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 37,
+          "path": "source-sha256:16ad4be1233142c7082a9f9cc7af89a0d42a38b4964b20ba37772e0f949673bb",
+          "reference_batch": "B",
+          "sha256": "16ad4be1233142c7082a9f9cc7af89a0d42a38b4964b20ba37772e0f949673bb",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 38,
+          "path": "source-sha256:16ad4be1233142c7082a9f9cc7af89a0d42a38b4964b20ba37772e0f949673bb",
+          "reference_batch": "B",
+          "sha256": "16ad4be1233142c7082a9f9cc7af89a0d42a38b4964b20ba37772e0f949673bb",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 39,
+          "path": "source-sha256:16ad4be1233142c7082a9f9cc7af89a0d42a38b4964b20ba37772e0f949673bb",
+          "reference_batch": "B",
+          "sha256": "16ad4be1233142c7082a9f9cc7af89a0d42a38b4964b20ba37772e0f949673bb",
+          "spp": 256,
+          "state_id": "bunny_camera_cut_independent_128spp__state01__frame0033"
+        }
+      ],
+      "scene_id": "Bunny",
+      "sequence_id": "bunny_camera_cut_frames24_39",
+      "source_csv_path": "source-sha256:c35f812918c347f11eab5222eccf2b77ea35806f05231854c639f16a487a54c0",
+      "source_csv_sha256": "c35f812918c347f11eab5222eccf2b77ea35806f05231854c639f16a487a54c0",
+      "source_job_sha256": "7991ed400dfa1b78114e687df42c7639c20aeb46612e45d5d532a8db7119b900"
+    },
+    {
+      "batch": "A",
+      "dataset_id": "bunny_lateral_pan_independent_128spp",
+      "job": {
+        "budgets": [
+          1,
+          4,
+          8
+        ],
+        "cross_reference_batch": "A",
+        "dataset_id": "bunny_lateral_pan_independent_128spp",
+        "existing_runner": "source-sha256:5442dc395301081342e84caf82de9ef5576654cf14f66d1acddadbe39c2634be",
+        "frames": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "independent_reference_available": true,
+        "input_dir": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "input_patterns": {
+          "albedo": "frame{frame:04d}_albedo.pfm",
+          "color": "frame{frame:04d}_color.pfm",
+          "normal": "frame{frame:04d}_normal.pfm",
+          "reference": "source-id:frame{frame:04d}_reference.pfm:locator-sha256:77348076246296da51b3d0d1b8c02179a4d1be95417f86947c64657def9aece3"
+        },
+        "motion_vector_channels": [
+          0,
+          1
+        ],
+        "motion_vector_pattern": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "oracle_config_path": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "oracle_config_sha256": "008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "out_dir": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "out_path": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "random_replicates": 5,
+        "random_seed": 20261105,
+        "reference_kind": "pathtracer_256spp_batch_A",
+        "reference_revalidation_design_fingerprint": "c78ddbe0cd65ed9b66a328e4b0aa9024686cbf7726416a7d6e1d1ba62cbff850",
+        "regions": [
+          {
+            "core_rect": [
+              48,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              0,
+              256,
+              256
+            ],
+            "region_id": 0
+          },
+          {
+            "core_rect": [
+              288,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              240,
+              0,
+              256,
+              256
+            ],
+            "region_id": 1
+          },
+          {
+            "core_rect": [
+              512,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              464,
+              0,
+              256,
+              256
+            ],
+            "region_id": 2
+          },
+          {
+            "core_rect": [
+              752,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              704,
+              0,
+              256,
+              256
+            ],
+            "region_id": 3
+          },
+          {
+            "core_rect": [
+              48,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              272,
+              256,
+              256
+            ],
+            "region_id": 4
+          },
+          {
+            "core_rect": [
+              288,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              240,
+              272,
+              256,
+              256
+            ],
+            "region_id": 5
+          },
+          {
+            "core_rect": [
+              512,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              464,
+              272,
+              256,
+              256
+            ],
+            "region_id": 6
+          },
+          {
+            "core_rect": [
+              752,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              704,
+              272,
+              256,
+              256
+            ],
+            "region_id": 7
+          }
+        ],
+        "resolution": [
+          960,
+          540
+        ],
+        "scene_id": "Bunny",
+        "schema": "research_shared_state_oracle_job_v1",
+        "sequence_id": "bunny_lateral_pan_frames24_39",
+        "state_schedules": [
+          {
+            "description": "No regions are refreshed after the common Full-OIDN initialization.",
+            "id": "hold",
+            "mode": "hold"
+          },
+          {
+            "description": "One predetermined region is refreshed after each measured frame.",
+            "id": "round_robin_1",
+            "mode": "round_robin",
+            "refresh_count": 1
+          },
+          {
+            "description": "Four predetermined regions are refreshed after each measured frame.",
+            "id": "round_robin_4",
+            "mode": "round_robin",
+            "refresh_count": 4
+          }
+        ],
+        "transition_frame": 33
+      },
+      "reference_records": [
+        {
+          "frame": 24,
+          "path": "source-sha256:048d3be3432bf9cb8526b8ca21dbb43f122c9af2bcff6acbd15254ec5ff0c50c",
+          "reference_batch": "A",
+          "sha256": "048d3be3432bf9cb8526b8ca21dbb43f122c9af2bcff6acbd15254ec5ff0c50c",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 25,
+          "path": "source-sha256:8d2cbc23191eddd3c842bed4a4c4750bcfc4ecd7423acda7db11a8a9acfbe7b7",
+          "reference_batch": "A",
+          "sha256": "8d2cbc23191eddd3c842bed4a4c4750bcfc4ecd7423acda7db11a8a9acfbe7b7",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state01__frame0025"
+        },
+        {
+          "frame": 26,
+          "path": "source-sha256:252c31d463ec0456ba4f6177d8e196fff00ff91ba7f3239b1d3c32cd72f4ada3",
+          "reference_batch": "A",
+          "sha256": "252c31d463ec0456ba4f6177d8e196fff00ff91ba7f3239b1d3c32cd72f4ada3",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state02__frame0026"
+        },
+        {
+          "frame": 27,
+          "path": "source-sha256:e11c02a05171e53d389072fe88d8f328088701c951efe8409fea0d1fc607baf1",
+          "reference_batch": "A",
+          "sha256": "e11c02a05171e53d389072fe88d8f328088701c951efe8409fea0d1fc607baf1",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state03__frame0027"
+        },
+        {
+          "frame": 28,
+          "path": "source-sha256:f7a21124d203de7b846bc9782ff5ac6a726af59bc223179e0985b4f2748ac36e",
+          "reference_batch": "A",
+          "sha256": "f7a21124d203de7b846bc9782ff5ac6a726af59bc223179e0985b4f2748ac36e",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state04__frame0028"
+        },
+        {
+          "frame": 29,
+          "path": "source-sha256:3e813049f0d880a65eb45dc2bd764a245971bcb01535d321c702251fb1c612fc",
+          "reference_batch": "A",
+          "sha256": "3e813049f0d880a65eb45dc2bd764a245971bcb01535d321c702251fb1c612fc",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state05__frame0029"
+        },
+        {
+          "frame": 30,
+          "path": "source-sha256:a9fa2a0747344e2c813f17ba84bf0be8c881e49566694443cf312eea9a355d65",
+          "reference_batch": "A",
+          "sha256": "a9fa2a0747344e2c813f17ba84bf0be8c881e49566694443cf312eea9a355d65",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state06__frame0030"
+        },
+        {
+          "frame": 31,
+          "path": "source-sha256:0fbedd680c8ec4ff1b71251a2b28668149a2c55a7c89ff012d45d71467a9db30",
+          "reference_batch": "A",
+          "sha256": "0fbedd680c8ec4ff1b71251a2b28668149a2c55a7c89ff012d45d71467a9db30",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state07__frame0031"
+        },
+        {
+          "frame": 32,
+          "path": "source-sha256:e19ee33593cbd488591eb16ee37d1187c022e27018d5534d92ab6554938b84ec",
+          "reference_batch": "A",
+          "sha256": "e19ee33593cbd488591eb16ee37d1187c022e27018d5534d92ab6554938b84ec",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state08__frame0032"
+        },
+        {
+          "frame": 33,
+          "path": "source-sha256:ab6888001b838980700e287bba1fe653c1e2b93b03890767b25fde59e4f218de",
+          "reference_batch": "A",
+          "sha256": "ab6888001b838980700e287bba1fe653c1e2b93b03890767b25fde59e4f218de",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state09__frame0033"
+        },
+        {
+          "frame": 34,
+          "path": "source-sha256:c8da60580d1e3580be6f669273d10ae12e74785f9687a51b757815289ac105ca",
+          "reference_batch": "A",
+          "sha256": "c8da60580d1e3580be6f669273d10ae12e74785f9687a51b757815289ac105ca",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state10__frame0034"
+        },
+        {
+          "frame": 35,
+          "path": "source-sha256:1cec900f95711e43c3269f1cf9100c0de3337040b1b13ab20b06e10e1393d58e",
+          "reference_batch": "A",
+          "sha256": "1cec900f95711e43c3269f1cf9100c0de3337040b1b13ab20b06e10e1393d58e",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state11__frame0035"
+        },
+        {
+          "frame": 36,
+          "path": "source-sha256:3622f0d9a088d7c537445df176009dd47c491278742a81126a2c0c7bfe003d0f",
+          "reference_batch": "A",
+          "sha256": "3622f0d9a088d7c537445df176009dd47c491278742a81126a2c0c7bfe003d0f",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state12__frame0036"
+        },
+        {
+          "frame": 37,
+          "path": "source-sha256:ca947b25a3bca1772851cce3855fc2a0fabd3e35542c0e3c61f52068fdc588bd",
+          "reference_batch": "A",
+          "sha256": "ca947b25a3bca1772851cce3855fc2a0fabd3e35542c0e3c61f52068fdc588bd",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state13__frame0037"
+        },
+        {
+          "frame": 38,
+          "path": "source-sha256:df46e40c7a2fdff40907c1f4f211044b375121f8e7f0f7287f2b6d6d3cc54ca3",
+          "reference_batch": "A",
+          "sha256": "df46e40c7a2fdff40907c1f4f211044b375121f8e7f0f7287f2b6d6d3cc54ca3",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state14__frame0038"
+        },
+        {
+          "frame": 39,
+          "path": "source-sha256:7ed9a967c96d6c7b3c0b792509e2acd439ae1729b5f94f77b4065e4be3d2dbeb",
+          "reference_batch": "A",
+          "sha256": "7ed9a967c96d6c7b3c0b792509e2acd439ae1729b5f94f77b4065e4be3d2dbeb",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state15__frame0039"
+        }
+      ],
+      "scene_id": "Bunny",
+      "sequence_id": "bunny_lateral_pan_frames24_39",
+      "source_csv_path": "source-sha256:b5e951d9d4b6e7e7c37a0b6ff3165745bddbe9ec4caa4c47953b64e65034b040",
+      "source_csv_sha256": "b5e951d9d4b6e7e7c37a0b6ff3165745bddbe9ec4caa4c47953b64e65034b040",
+      "source_job_sha256": "2719e69da64eebe37ebceaed802b88bd095fc188b9607678b4848da8a7e9f2a4"
+    },
+    {
+      "batch": "B",
+      "dataset_id": "bunny_lateral_pan_independent_128spp",
+      "job": {
+        "budgets": [
+          1,
+          4,
+          8
+        ],
+        "cross_reference_batch": "B",
+        "dataset_id": "bunny_lateral_pan_independent_128spp",
+        "existing_runner": "source-sha256:5442dc395301081342e84caf82de9ef5576654cf14f66d1acddadbe39c2634be",
+        "frames": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "independent_reference_available": true,
+        "input_dir": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "input_patterns": {
+          "albedo": "frame{frame:04d}_albedo.pfm",
+          "color": "frame{frame:04d}_color.pfm",
+          "normal": "frame{frame:04d}_normal.pfm",
+          "reference": "source-id:frame{frame:04d}_reference.pfm:locator-sha256:9d9be5a01ffff469dfeeeb490fc58fa33d7c175002db6f347f42c1b315438022"
+        },
+        "motion_vector_channels": [
+          0,
+          1
+        ],
+        "motion_vector_pattern": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "oracle_config_path": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "oracle_config_sha256": "008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "out_dir": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "out_path": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "random_replicates": 5,
+        "random_seed": 20261105,
+        "reference_kind": "pathtracer_256spp_batch_B",
+        "reference_revalidation_design_fingerprint": "c78ddbe0cd65ed9b66a328e4b0aa9024686cbf7726416a7d6e1d1ba62cbff850",
+        "regions": [
+          {
+            "core_rect": [
+              48,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              0,
+              256,
+              256
+            ],
+            "region_id": 0
+          },
+          {
+            "core_rect": [
+              288,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              240,
+              0,
+              256,
+              256
+            ],
+            "region_id": 1
+          },
+          {
+            "core_rect": [
+              512,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              464,
+              0,
+              256,
+              256
+            ],
+            "region_id": 2
+          },
+          {
+            "core_rect": [
+              752,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              704,
+              0,
+              256,
+              256
+            ],
+            "region_id": 3
+          },
+          {
+            "core_rect": [
+              48,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              272,
+              256,
+              256
+            ],
+            "region_id": 4
+          },
+          {
+            "core_rect": [
+              288,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              240,
+              272,
+              256,
+              256
+            ],
+            "region_id": 5
+          },
+          {
+            "core_rect": [
+              512,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              464,
+              272,
+              256,
+              256
+            ],
+            "region_id": 6
+          },
+          {
+            "core_rect": [
+              752,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              704,
+              272,
+              256,
+              256
+            ],
+            "region_id": 7
+          }
+        ],
+        "resolution": [
+          960,
+          540
+        ],
+        "scene_id": "Bunny",
+        "schema": "research_shared_state_oracle_job_v1",
+        "sequence_id": "bunny_lateral_pan_frames24_39",
+        "state_schedules": [
+          {
+            "description": "No regions are refreshed after the common Full-OIDN initialization.",
+            "id": "hold",
+            "mode": "hold"
+          },
+          {
+            "description": "One predetermined region is refreshed after each measured frame.",
+            "id": "round_robin_1",
+            "mode": "round_robin",
+            "refresh_count": 1
+          },
+          {
+            "description": "Four predetermined regions are refreshed after each measured frame.",
+            "id": "round_robin_4",
+            "mode": "round_robin",
+            "refresh_count": 4
+          }
+        ],
+        "transition_frame": 33
+      },
+      "reference_records": [
+        {
+          "frame": 24,
+          "path": "source-sha256:1c0aa8edf9df86b1e65c1febe0dab526726d12b7f1fe18e6a9ee7b1efe8c3030",
+          "reference_batch": "B",
+          "sha256": "1c0aa8edf9df86b1e65c1febe0dab526726d12b7f1fe18e6a9ee7b1efe8c3030",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 25,
+          "path": "source-sha256:cb45538054099eacab40447534ba593db141ca8f6df4eb26618b7dfa8288987f",
+          "reference_batch": "B",
+          "sha256": "cb45538054099eacab40447534ba593db141ca8f6df4eb26618b7dfa8288987f",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state01__frame0025"
+        },
+        {
+          "frame": 26,
+          "path": "source-sha256:d0c7c5fd04d703784e75d3dd70aa8b3a61ad2019371c3b279927e35b9607b816",
+          "reference_batch": "B",
+          "sha256": "d0c7c5fd04d703784e75d3dd70aa8b3a61ad2019371c3b279927e35b9607b816",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state02__frame0026"
+        },
+        {
+          "frame": 27,
+          "path": "source-sha256:2c27fb1e2b63b4d4742ae9e21aeb1bc6237ed8f122476d0bf2132601ed62776a",
+          "reference_batch": "B",
+          "sha256": "2c27fb1e2b63b4d4742ae9e21aeb1bc6237ed8f122476d0bf2132601ed62776a",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state03__frame0027"
+        },
+        {
+          "frame": 28,
+          "path": "source-sha256:b3ed18ab20cc881b1fb0b11a47e372f4746e2c7e2508eaf2a7de2896127dd462",
+          "reference_batch": "B",
+          "sha256": "b3ed18ab20cc881b1fb0b11a47e372f4746e2c7e2508eaf2a7de2896127dd462",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state04__frame0028"
+        },
+        {
+          "frame": 29,
+          "path": "source-sha256:b75b9ae670b0bb3808813f0adb98cc419f14e0b41b46732c8bb6a80bb4f1eafd",
+          "reference_batch": "B",
+          "sha256": "b75b9ae670b0bb3808813f0adb98cc419f14e0b41b46732c8bb6a80bb4f1eafd",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state05__frame0029"
+        },
+        {
+          "frame": 30,
+          "path": "source-sha256:8e215832c809335699a59181365ca4610470f071a9fe7bb55fb4f8b810963f55",
+          "reference_batch": "B",
+          "sha256": "8e215832c809335699a59181365ca4610470f071a9fe7bb55fb4f8b810963f55",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state06__frame0030"
+        },
+        {
+          "frame": 31,
+          "path": "source-sha256:e2ad858410592ff544682f98e98b7989f7592ae0591b91a0632f583202159177",
+          "reference_batch": "B",
+          "sha256": "e2ad858410592ff544682f98e98b7989f7592ae0591b91a0632f583202159177",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state07__frame0031"
+        },
+        {
+          "frame": 32,
+          "path": "source-sha256:112f16f648c817dedb85cb4a45ea0c40f048baa9f43c6187a34f44c180a66e8c",
+          "reference_batch": "B",
+          "sha256": "112f16f648c817dedb85cb4a45ea0c40f048baa9f43c6187a34f44c180a66e8c",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state08__frame0032"
+        },
+        {
+          "frame": 33,
+          "path": "source-sha256:a0eeaa4d58ed1cbab76b5ed73320814906a2c17a15599e995c23ee82f596b5a4",
+          "reference_batch": "B",
+          "sha256": "a0eeaa4d58ed1cbab76b5ed73320814906a2c17a15599e995c23ee82f596b5a4",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state09__frame0033"
+        },
+        {
+          "frame": 34,
+          "path": "source-sha256:30831db580923fa679edb84bd6c7f86cc610f45ad97c3f87a2ce0b89b7037f0a",
+          "reference_batch": "B",
+          "sha256": "30831db580923fa679edb84bd6c7f86cc610f45ad97c3f87a2ce0b89b7037f0a",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state10__frame0034"
+        },
+        {
+          "frame": 35,
+          "path": "source-sha256:0336a671787ee3f3cb43fd18a625f9de269be49756286181148ed3b1142b7bf7",
+          "reference_batch": "B",
+          "sha256": "0336a671787ee3f3cb43fd18a625f9de269be49756286181148ed3b1142b7bf7",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state11__frame0035"
+        },
+        {
+          "frame": 36,
+          "path": "source-sha256:3529817f1112e0abc8a4c44eb1d05457c0123bbe122b95c4a95e6bf12ec5fd78",
+          "reference_batch": "B",
+          "sha256": "3529817f1112e0abc8a4c44eb1d05457c0123bbe122b95c4a95e6bf12ec5fd78",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state12__frame0036"
+        },
+        {
+          "frame": 37,
+          "path": "source-sha256:85e5f33d91b17ff8ecf05fad0b140700d878251027af052d7fc19c540fa68cb3",
+          "reference_batch": "B",
+          "sha256": "85e5f33d91b17ff8ecf05fad0b140700d878251027af052d7fc19c540fa68cb3",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state13__frame0037"
+        },
+        {
+          "frame": 38,
+          "path": "source-sha256:927fb2439eea2a83f8e01102b0fba966b7000eaaded3225466eeb0a05bdae97e",
+          "reference_batch": "B",
+          "sha256": "927fb2439eea2a83f8e01102b0fba966b7000eaaded3225466eeb0a05bdae97e",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state14__frame0038"
+        },
+        {
+          "frame": 39,
+          "path": "source-sha256:dd7300a259ff6eaf14cbdd31dda0b59b9dd9aa7c1380d86a844f48136eac6297",
+          "reference_batch": "B",
+          "sha256": "dd7300a259ff6eaf14cbdd31dda0b59b9dd9aa7c1380d86a844f48136eac6297",
+          "spp": 256,
+          "state_id": "bunny_lateral_pan_independent_128spp__state15__frame0039"
+        }
+      ],
+      "scene_id": "Bunny",
+      "sequence_id": "bunny_lateral_pan_frames24_39",
+      "source_csv_path": "source-sha256:b5e951d9d4b6e7e7c37a0b6ff3165745bddbe9ec4caa4c47953b64e65034b040",
+      "source_csv_sha256": "b5e951d9d4b6e7e7c37a0b6ff3165745bddbe9ec4caa4c47953b64e65034b040",
+      "source_job_sha256": "2719e69da64eebe37ebceaed802b88bd095fc188b9607678b4848da8a7e9f2a4"
+    },
+    {
+      "batch": "A",
+      "dataset_id": "cornell_box_camera_cut_independent_128spp",
+      "job": {
+        "budgets": [
+          1,
+          4,
+          8
+        ],
+        "cross_reference_batch": "A",
+        "dataset_id": "cornell_box_camera_cut_independent_128spp",
+        "existing_runner": "source-sha256:5442dc395301081342e84caf82de9ef5576654cf14f66d1acddadbe39c2634be",
+        "frames": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "independent_reference_available": true,
+        "input_dir": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "input_patterns": {
+          "albedo": "frame{frame:04d}_albedo.pfm",
+          "color": "frame{frame:04d}_color.pfm",
+          "normal": "frame{frame:04d}_normal.pfm",
+          "reference": "source-id:frame{frame:04d}_reference.pfm:locator-sha256:2f2788ee08ecea9d0872dce552c7bdda38b02f24b020aa3760b704001607c57a"
+        },
+        "motion_vector_channels": [
+          0,
+          1
+        ],
+        "motion_vector_pattern": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "oracle_config_path": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "oracle_config_sha256": "008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "out_dir": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "out_path": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "random_replicates": 5,
+        "random_seed": 20261105,
+        "reference_kind": "pathtracer_256spp_batch_A",
+        "reference_revalidation_design_fingerprint": "c78ddbe0cd65ed9b66a328e4b0aa9024686cbf7726416a7d6e1d1ba62cbff850",
+        "regions": [
+          {
+            "core_rect": [
+              48,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              0,
+              256,
+              256
+            ],
+            "region_id": 0
+          },
+          {
+            "core_rect": [
+              288,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              240,
+              0,
+              256,
+              256
+            ],
+            "region_id": 1
+          },
+          {
+            "core_rect": [
+              512,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              464,
+              0,
+              256,
+              256
+            ],
+            "region_id": 2
+          },
+          {
+            "core_rect": [
+              752,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              704,
+              0,
+              256,
+              256
+            ],
+            "region_id": 3
+          },
+          {
+            "core_rect": [
+              48,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              272,
+              256,
+              256
+            ],
+            "region_id": 4
+          },
+          {
+            "core_rect": [
+              288,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              240,
+              272,
+              256,
+              256
+            ],
+            "region_id": 5
+          },
+          {
+            "core_rect": [
+              512,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              464,
+              272,
+              256,
+              256
+            ],
+            "region_id": 6
+          },
+          {
+            "core_rect": [
+              752,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              704,
+              272,
+              256,
+              256
+            ],
+            "region_id": 7
+          }
+        ],
+        "resolution": [
+          960,
+          540
+        ],
+        "scene_id": "CornellBox",
+        "schema": "research_shared_state_oracle_job_v1",
+        "sequence_id": "cornell_box_camera_cut_frames24_39",
+        "state_schedules": [
+          {
+            "description": "No regions are refreshed after the common Full-OIDN initialization.",
+            "id": "hold",
+            "mode": "hold"
+          },
+          {
+            "description": "One predetermined region is refreshed after each measured frame.",
+            "id": "round_robin_1",
+            "mode": "round_robin",
+            "refresh_count": 1
+          },
+          {
+            "description": "Four predetermined regions are refreshed after each measured frame.",
+            "id": "round_robin_4",
+            "mode": "round_robin",
+            "refresh_count": 4
+          }
+        ],
+        "transition_frame": 33
+      },
+      "reference_records": [
+        {
+          "frame": 24,
+          "path": "source-sha256:65465762784b0bc07f0a3b6337e06c6c6fd7099769dcf68d73655f50e3e1777f",
+          "reference_batch": "A",
+          "sha256": "65465762784b0bc07f0a3b6337e06c6c6fd7099769dcf68d73655f50e3e1777f",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 25,
+          "path": "source-sha256:65465762784b0bc07f0a3b6337e06c6c6fd7099769dcf68d73655f50e3e1777f",
+          "reference_batch": "A",
+          "sha256": "65465762784b0bc07f0a3b6337e06c6c6fd7099769dcf68d73655f50e3e1777f",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 26,
+          "path": "source-sha256:65465762784b0bc07f0a3b6337e06c6c6fd7099769dcf68d73655f50e3e1777f",
+          "reference_batch": "A",
+          "sha256": "65465762784b0bc07f0a3b6337e06c6c6fd7099769dcf68d73655f50e3e1777f",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 27,
+          "path": "source-sha256:65465762784b0bc07f0a3b6337e06c6c6fd7099769dcf68d73655f50e3e1777f",
+          "reference_batch": "A",
+          "sha256": "65465762784b0bc07f0a3b6337e06c6c6fd7099769dcf68d73655f50e3e1777f",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 28,
+          "path": "source-sha256:65465762784b0bc07f0a3b6337e06c6c6fd7099769dcf68d73655f50e3e1777f",
+          "reference_batch": "A",
+          "sha256": "65465762784b0bc07f0a3b6337e06c6c6fd7099769dcf68d73655f50e3e1777f",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 29,
+          "path": "source-sha256:65465762784b0bc07f0a3b6337e06c6c6fd7099769dcf68d73655f50e3e1777f",
+          "reference_batch": "A",
+          "sha256": "65465762784b0bc07f0a3b6337e06c6c6fd7099769dcf68d73655f50e3e1777f",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 30,
+          "path": "source-sha256:65465762784b0bc07f0a3b6337e06c6c6fd7099769dcf68d73655f50e3e1777f",
+          "reference_batch": "A",
+          "sha256": "65465762784b0bc07f0a3b6337e06c6c6fd7099769dcf68d73655f50e3e1777f",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 31,
+          "path": "source-sha256:65465762784b0bc07f0a3b6337e06c6c6fd7099769dcf68d73655f50e3e1777f",
+          "reference_batch": "A",
+          "sha256": "65465762784b0bc07f0a3b6337e06c6c6fd7099769dcf68d73655f50e3e1777f",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 32,
+          "path": "source-sha256:65465762784b0bc07f0a3b6337e06c6c6fd7099769dcf68d73655f50e3e1777f",
+          "reference_batch": "A",
+          "sha256": "65465762784b0bc07f0a3b6337e06c6c6fd7099769dcf68d73655f50e3e1777f",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 33,
+          "path": "source-sha256:b9ebc57a659f303e645916af962b8d1bf0965c9b754ea2ec0edf95fa60ff0618",
+          "reference_batch": "A",
+          "sha256": "b9ebc57a659f303e645916af962b8d1bf0965c9b754ea2ec0edf95fa60ff0618",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 34,
+          "path": "source-sha256:b9ebc57a659f303e645916af962b8d1bf0965c9b754ea2ec0edf95fa60ff0618",
+          "reference_batch": "A",
+          "sha256": "b9ebc57a659f303e645916af962b8d1bf0965c9b754ea2ec0edf95fa60ff0618",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 35,
+          "path": "source-sha256:b9ebc57a659f303e645916af962b8d1bf0965c9b754ea2ec0edf95fa60ff0618",
+          "reference_batch": "A",
+          "sha256": "b9ebc57a659f303e645916af962b8d1bf0965c9b754ea2ec0edf95fa60ff0618",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 36,
+          "path": "source-sha256:b9ebc57a659f303e645916af962b8d1bf0965c9b754ea2ec0edf95fa60ff0618",
+          "reference_batch": "A",
+          "sha256": "b9ebc57a659f303e645916af962b8d1bf0965c9b754ea2ec0edf95fa60ff0618",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 37,
+          "path": "source-sha256:b9ebc57a659f303e645916af962b8d1bf0965c9b754ea2ec0edf95fa60ff0618",
+          "reference_batch": "A",
+          "sha256": "b9ebc57a659f303e645916af962b8d1bf0965c9b754ea2ec0edf95fa60ff0618",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 38,
+          "path": "source-sha256:b9ebc57a659f303e645916af962b8d1bf0965c9b754ea2ec0edf95fa60ff0618",
+          "reference_batch": "A",
+          "sha256": "b9ebc57a659f303e645916af962b8d1bf0965c9b754ea2ec0edf95fa60ff0618",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 39,
+          "path": "source-sha256:b9ebc57a659f303e645916af962b8d1bf0965c9b754ea2ec0edf95fa60ff0618",
+          "reference_batch": "A",
+          "sha256": "b9ebc57a659f303e645916af962b8d1bf0965c9b754ea2ec0edf95fa60ff0618",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state01__frame0033"
+        }
+      ],
+      "scene_id": "CornellBox",
+      "sequence_id": "cornell_box_camera_cut_frames24_39",
+      "source_csv_path": "source-sha256:efb1d1edb9f84c9f25596f7dbe7e15152001e462615320fffe0022553da318d0",
+      "source_csv_sha256": "efb1d1edb9f84c9f25596f7dbe7e15152001e462615320fffe0022553da318d0",
+      "source_job_sha256": "fd4dc8294ef05796cc9928c8cae086acdf1eb8b949624ee5eb616a4b7c13e2d6"
+    },
+    {
+      "batch": "B",
+      "dataset_id": "cornell_box_camera_cut_independent_128spp",
+      "job": {
+        "budgets": [
+          1,
+          4,
+          8
+        ],
+        "cross_reference_batch": "B",
+        "dataset_id": "cornell_box_camera_cut_independent_128spp",
+        "existing_runner": "source-sha256:5442dc395301081342e84caf82de9ef5576654cf14f66d1acddadbe39c2634be",
+        "frames": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "independent_reference_available": true,
+        "input_dir": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "input_patterns": {
+          "albedo": "frame{frame:04d}_albedo.pfm",
+          "color": "frame{frame:04d}_color.pfm",
+          "normal": "frame{frame:04d}_normal.pfm",
+          "reference": "source-id:frame{frame:04d}_reference.pfm:locator-sha256:21f0723c2fc3234ef3b30f5aaecc51045fa99dd29b9162497381f83d68822f9f"
+        },
+        "motion_vector_channels": [
+          0,
+          1
+        ],
+        "motion_vector_pattern": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "oracle_config_path": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "oracle_config_sha256": "008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "out_dir": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "out_path": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "random_replicates": 5,
+        "random_seed": 20261105,
+        "reference_kind": "pathtracer_256spp_batch_B",
+        "reference_revalidation_design_fingerprint": "c78ddbe0cd65ed9b66a328e4b0aa9024686cbf7726416a7d6e1d1ba62cbff850",
+        "regions": [
+          {
+            "core_rect": [
+              48,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              0,
+              256,
+              256
+            ],
+            "region_id": 0
+          },
+          {
+            "core_rect": [
+              288,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              240,
+              0,
+              256,
+              256
+            ],
+            "region_id": 1
+          },
+          {
+            "core_rect": [
+              512,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              464,
+              0,
+              256,
+              256
+            ],
+            "region_id": 2
+          },
+          {
+            "core_rect": [
+              752,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              704,
+              0,
+              256,
+              256
+            ],
+            "region_id": 3
+          },
+          {
+            "core_rect": [
+              48,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              272,
+              256,
+              256
+            ],
+            "region_id": 4
+          },
+          {
+            "core_rect": [
+              288,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              240,
+              272,
+              256,
+              256
+            ],
+            "region_id": 5
+          },
+          {
+            "core_rect": [
+              512,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              464,
+              272,
+              256,
+              256
+            ],
+            "region_id": 6
+          },
+          {
+            "core_rect": [
+              752,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              704,
+              272,
+              256,
+              256
+            ],
+            "region_id": 7
+          }
+        ],
+        "resolution": [
+          960,
+          540
+        ],
+        "scene_id": "CornellBox",
+        "schema": "research_shared_state_oracle_job_v1",
+        "sequence_id": "cornell_box_camera_cut_frames24_39",
+        "state_schedules": [
+          {
+            "description": "No regions are refreshed after the common Full-OIDN initialization.",
+            "id": "hold",
+            "mode": "hold"
+          },
+          {
+            "description": "One predetermined region is refreshed after each measured frame.",
+            "id": "round_robin_1",
+            "mode": "round_robin",
+            "refresh_count": 1
+          },
+          {
+            "description": "Four predetermined regions are refreshed after each measured frame.",
+            "id": "round_robin_4",
+            "mode": "round_robin",
+            "refresh_count": 4
+          }
+        ],
+        "transition_frame": 33
+      },
+      "reference_records": [
+        {
+          "frame": 24,
+          "path": "source-sha256:57920203b81a820bf6e1bcb6ab8b9b8fbeb31cd6fe00cf56f3e722aaaef122e7",
+          "reference_batch": "B",
+          "sha256": "57920203b81a820bf6e1bcb6ab8b9b8fbeb31cd6fe00cf56f3e722aaaef122e7",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 25,
+          "path": "source-sha256:57920203b81a820bf6e1bcb6ab8b9b8fbeb31cd6fe00cf56f3e722aaaef122e7",
+          "reference_batch": "B",
+          "sha256": "57920203b81a820bf6e1bcb6ab8b9b8fbeb31cd6fe00cf56f3e722aaaef122e7",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 26,
+          "path": "source-sha256:57920203b81a820bf6e1bcb6ab8b9b8fbeb31cd6fe00cf56f3e722aaaef122e7",
+          "reference_batch": "B",
+          "sha256": "57920203b81a820bf6e1bcb6ab8b9b8fbeb31cd6fe00cf56f3e722aaaef122e7",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 27,
+          "path": "source-sha256:57920203b81a820bf6e1bcb6ab8b9b8fbeb31cd6fe00cf56f3e722aaaef122e7",
+          "reference_batch": "B",
+          "sha256": "57920203b81a820bf6e1bcb6ab8b9b8fbeb31cd6fe00cf56f3e722aaaef122e7",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 28,
+          "path": "source-sha256:57920203b81a820bf6e1bcb6ab8b9b8fbeb31cd6fe00cf56f3e722aaaef122e7",
+          "reference_batch": "B",
+          "sha256": "57920203b81a820bf6e1bcb6ab8b9b8fbeb31cd6fe00cf56f3e722aaaef122e7",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 29,
+          "path": "source-sha256:57920203b81a820bf6e1bcb6ab8b9b8fbeb31cd6fe00cf56f3e722aaaef122e7",
+          "reference_batch": "B",
+          "sha256": "57920203b81a820bf6e1bcb6ab8b9b8fbeb31cd6fe00cf56f3e722aaaef122e7",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 30,
+          "path": "source-sha256:57920203b81a820bf6e1bcb6ab8b9b8fbeb31cd6fe00cf56f3e722aaaef122e7",
+          "reference_batch": "B",
+          "sha256": "57920203b81a820bf6e1bcb6ab8b9b8fbeb31cd6fe00cf56f3e722aaaef122e7",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 31,
+          "path": "source-sha256:57920203b81a820bf6e1bcb6ab8b9b8fbeb31cd6fe00cf56f3e722aaaef122e7",
+          "reference_batch": "B",
+          "sha256": "57920203b81a820bf6e1bcb6ab8b9b8fbeb31cd6fe00cf56f3e722aaaef122e7",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 32,
+          "path": "source-sha256:57920203b81a820bf6e1bcb6ab8b9b8fbeb31cd6fe00cf56f3e722aaaef122e7",
+          "reference_batch": "B",
+          "sha256": "57920203b81a820bf6e1bcb6ab8b9b8fbeb31cd6fe00cf56f3e722aaaef122e7",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 33,
+          "path": "source-sha256:f5e070051b11797be0243ac3407fc4b1a0529a78ef59d81e03b09447f2e60506",
+          "reference_batch": "B",
+          "sha256": "f5e070051b11797be0243ac3407fc4b1a0529a78ef59d81e03b09447f2e60506",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 34,
+          "path": "source-sha256:f5e070051b11797be0243ac3407fc4b1a0529a78ef59d81e03b09447f2e60506",
+          "reference_batch": "B",
+          "sha256": "f5e070051b11797be0243ac3407fc4b1a0529a78ef59d81e03b09447f2e60506",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 35,
+          "path": "source-sha256:f5e070051b11797be0243ac3407fc4b1a0529a78ef59d81e03b09447f2e60506",
+          "reference_batch": "B",
+          "sha256": "f5e070051b11797be0243ac3407fc4b1a0529a78ef59d81e03b09447f2e60506",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 36,
+          "path": "source-sha256:f5e070051b11797be0243ac3407fc4b1a0529a78ef59d81e03b09447f2e60506",
+          "reference_batch": "B",
+          "sha256": "f5e070051b11797be0243ac3407fc4b1a0529a78ef59d81e03b09447f2e60506",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 37,
+          "path": "source-sha256:f5e070051b11797be0243ac3407fc4b1a0529a78ef59d81e03b09447f2e60506",
+          "reference_batch": "B",
+          "sha256": "f5e070051b11797be0243ac3407fc4b1a0529a78ef59d81e03b09447f2e60506",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 38,
+          "path": "source-sha256:f5e070051b11797be0243ac3407fc4b1a0529a78ef59d81e03b09447f2e60506",
+          "reference_batch": "B",
+          "sha256": "f5e070051b11797be0243ac3407fc4b1a0529a78ef59d81e03b09447f2e60506",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state01__frame0033"
+        },
+        {
+          "frame": 39,
+          "path": "source-sha256:f5e070051b11797be0243ac3407fc4b1a0529a78ef59d81e03b09447f2e60506",
+          "reference_batch": "B",
+          "sha256": "f5e070051b11797be0243ac3407fc4b1a0529a78ef59d81e03b09447f2e60506",
+          "spp": 256,
+          "state_id": "cornell_box_camera_cut_independent_128spp__state01__frame0033"
+        }
+      ],
+      "scene_id": "CornellBox",
+      "sequence_id": "cornell_box_camera_cut_frames24_39",
+      "source_csv_path": "source-sha256:efb1d1edb9f84c9f25596f7dbe7e15152001e462615320fffe0022553da318d0",
+      "source_csv_sha256": "efb1d1edb9f84c9f25596f7dbe7e15152001e462615320fffe0022553da318d0",
+      "source_job_sha256": "fd4dc8294ef05796cc9928c8cae086acdf1eb8b949624ee5eb616a4b7c13e2d6"
+    },
+    {
+      "batch": "A",
+      "dataset_id": "cornell_box_lateral_pan_independent_128spp",
+      "job": {
+        "budgets": [
+          1,
+          4,
+          8
+        ],
+        "cross_reference_batch": "A",
+        "dataset_id": "cornell_box_lateral_pan_independent_128spp",
+        "existing_runner": "source-sha256:5442dc395301081342e84caf82de9ef5576654cf14f66d1acddadbe39c2634be",
+        "frames": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "independent_reference_available": true,
+        "input_dir": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "input_patterns": {
+          "albedo": "frame{frame:04d}_albedo.pfm",
+          "color": "frame{frame:04d}_color.pfm",
+          "normal": "frame{frame:04d}_normal.pfm",
+          "reference": "source-id:frame{frame:04d}_reference.pfm:locator-sha256:80c9f7f70ae55b45dbb7c8ce46f7ab46eb4140746c3672a58d8adaa6910417a6"
+        },
+        "motion_vector_channels": [
+          0,
+          1
+        ],
+        "motion_vector_pattern": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "oracle_config_path": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "oracle_config_sha256": "008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "out_dir": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "out_path": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "random_replicates": 5,
+        "random_seed": 20261105,
+        "reference_kind": "pathtracer_256spp_batch_A",
+        "reference_revalidation_design_fingerprint": "c78ddbe0cd65ed9b66a328e4b0aa9024686cbf7726416a7d6e1d1ba62cbff850",
+        "regions": [
+          {
+            "core_rect": [
+              48,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              0,
+              256,
+              256
+            ],
+            "region_id": 0
+          },
+          {
+            "core_rect": [
+              288,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              240,
+              0,
+              256,
+              256
+            ],
+            "region_id": 1
+          },
+          {
+            "core_rect": [
+              512,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              464,
+              0,
+              256,
+              256
+            ],
+            "region_id": 2
+          },
+          {
+            "core_rect": [
+              752,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              704,
+              0,
+              256,
+              256
+            ],
+            "region_id": 3
+          },
+          {
+            "core_rect": [
+              48,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              272,
+              256,
+              256
+            ],
+            "region_id": 4
+          },
+          {
+            "core_rect": [
+              288,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              240,
+              272,
+              256,
+              256
+            ],
+            "region_id": 5
+          },
+          {
+            "core_rect": [
+              512,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              464,
+              272,
+              256,
+              256
+            ],
+            "region_id": 6
+          },
+          {
+            "core_rect": [
+              752,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              704,
+              272,
+              256,
+              256
+            ],
+            "region_id": 7
+          }
+        ],
+        "resolution": [
+          960,
+          540
+        ],
+        "scene_id": "CornellBox",
+        "schema": "research_shared_state_oracle_job_v1",
+        "sequence_id": "cornell_box_lateral_pan_frames24_39",
+        "state_schedules": [
+          {
+            "description": "No regions are refreshed after the common Full-OIDN initialization.",
+            "id": "hold",
+            "mode": "hold"
+          },
+          {
+            "description": "One predetermined region is refreshed after each measured frame.",
+            "id": "round_robin_1",
+            "mode": "round_robin",
+            "refresh_count": 1
+          },
+          {
+            "description": "Four predetermined regions are refreshed after each measured frame.",
+            "id": "round_robin_4",
+            "mode": "round_robin",
+            "refresh_count": 4
+          }
+        ],
+        "transition_frame": 33
+      },
+      "reference_records": [
+        {
+          "frame": 24,
+          "path": "source-sha256:a8354685244ff34fae3b1c678b5130c4847836289dadc484a72da75a9852005c",
+          "reference_batch": "A",
+          "sha256": "a8354685244ff34fae3b1c678b5130c4847836289dadc484a72da75a9852005c",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 25,
+          "path": "source-sha256:324bf9dc0e0a9b856ea8dcee3a6a0de3a15bef28f6183df5a1a0424be3091d01",
+          "reference_batch": "A",
+          "sha256": "324bf9dc0e0a9b856ea8dcee3a6a0de3a15bef28f6183df5a1a0424be3091d01",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state01__frame0025"
+        },
+        {
+          "frame": 26,
+          "path": "source-sha256:77d02fa6a7cfd3a53263cc118840cbfdf8eced40df64c8a46e5903e55f84c6a1",
+          "reference_batch": "A",
+          "sha256": "77d02fa6a7cfd3a53263cc118840cbfdf8eced40df64c8a46e5903e55f84c6a1",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state02__frame0026"
+        },
+        {
+          "frame": 27,
+          "path": "source-sha256:46c956e44993d8cf807245a90ab5b06693842ac694fa0d88eb188c45142c8c2c",
+          "reference_batch": "A",
+          "sha256": "46c956e44993d8cf807245a90ab5b06693842ac694fa0d88eb188c45142c8c2c",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state03__frame0027"
+        },
+        {
+          "frame": 28,
+          "path": "source-sha256:3d1fa965af171179b23ddb368752ff5a4b02b1ec4da4b0ff268e1283d0369dba",
+          "reference_batch": "A",
+          "sha256": "3d1fa965af171179b23ddb368752ff5a4b02b1ec4da4b0ff268e1283d0369dba",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state04__frame0028"
+        },
+        {
+          "frame": 29,
+          "path": "source-sha256:18ad8df0e1e0b2cd787afc3dc951e4e793a3cca081d9ff15d2d7745d42a8fa52",
+          "reference_batch": "A",
+          "sha256": "18ad8df0e1e0b2cd787afc3dc951e4e793a3cca081d9ff15d2d7745d42a8fa52",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state05__frame0029"
+        },
+        {
+          "frame": 30,
+          "path": "source-sha256:fd8c0d032b444e36011fcf9442beb9b44ce1c6a711d4760e6b5d1a43d0a97a1c",
+          "reference_batch": "A",
+          "sha256": "fd8c0d032b444e36011fcf9442beb9b44ce1c6a711d4760e6b5d1a43d0a97a1c",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state06__frame0030"
+        },
+        {
+          "frame": 31,
+          "path": "source-sha256:aaa61a14cba2e1ef3663e454405857511b826a692fec4fe869a7c25d28db25d5",
+          "reference_batch": "A",
+          "sha256": "aaa61a14cba2e1ef3663e454405857511b826a692fec4fe869a7c25d28db25d5",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state07__frame0031"
+        },
+        {
+          "frame": 32,
+          "path": "source-sha256:91dee1611a2df05a0ba3a42d699cbc2972461bdc6b73b6b800489b8effb37a6d",
+          "reference_batch": "A",
+          "sha256": "91dee1611a2df05a0ba3a42d699cbc2972461bdc6b73b6b800489b8effb37a6d",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state08__frame0032"
+        },
+        {
+          "frame": 33,
+          "path": "source-sha256:e5ecde73f584ff169b42bfbaae960ce9dd60640ea2c2e5149019181e6b4a4417",
+          "reference_batch": "A",
+          "sha256": "e5ecde73f584ff169b42bfbaae960ce9dd60640ea2c2e5149019181e6b4a4417",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state09__frame0033"
+        },
+        {
+          "frame": 34,
+          "path": "source-sha256:759fbb23e7822341e01670789307507c37bbe32ad8963d9489e6f3ab624ba94f",
+          "reference_batch": "A",
+          "sha256": "759fbb23e7822341e01670789307507c37bbe32ad8963d9489e6f3ab624ba94f",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state10__frame0034"
+        },
+        {
+          "frame": 35,
+          "path": "source-sha256:f8ee1526feb618691493df17f7b071b601cfc659d840d934e7fd925d4ccaec15",
+          "reference_batch": "A",
+          "sha256": "f8ee1526feb618691493df17f7b071b601cfc659d840d934e7fd925d4ccaec15",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state11__frame0035"
+        },
+        {
+          "frame": 36,
+          "path": "source-sha256:6576e6fe6ec7b705900698743f0c05705c8d39a1d01436ad173d82f973ff7daa",
+          "reference_batch": "A",
+          "sha256": "6576e6fe6ec7b705900698743f0c05705c8d39a1d01436ad173d82f973ff7daa",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state12__frame0036"
+        },
+        {
+          "frame": 37,
+          "path": "source-sha256:9d943af1592f27c5e8d90d596c0942193303ca73c9653f8af21da1d3522a1bff",
+          "reference_batch": "A",
+          "sha256": "9d943af1592f27c5e8d90d596c0942193303ca73c9653f8af21da1d3522a1bff",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state13__frame0037"
+        },
+        {
+          "frame": 38,
+          "path": "source-sha256:ef195fc9bc316bc8366c1d2b39e3fe86441299ba26a7702225a5f07c29fcacb1",
+          "reference_batch": "A",
+          "sha256": "ef195fc9bc316bc8366c1d2b39e3fe86441299ba26a7702225a5f07c29fcacb1",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state14__frame0038"
+        },
+        {
+          "frame": 39,
+          "path": "source-sha256:19cb8c57e4bd60694e05d534014483b81928625b86b4b31e1ba61b686f2c6cef",
+          "reference_batch": "A",
+          "sha256": "19cb8c57e4bd60694e05d534014483b81928625b86b4b31e1ba61b686f2c6cef",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state15__frame0039"
+        }
+      ],
+      "scene_id": "CornellBox",
+      "sequence_id": "cornell_box_lateral_pan_frames24_39",
+      "source_csv_path": "source-sha256:c4268b98f3bda91d2e500899686c5a9e6fc855bcb9c5bb3d8bbc4b3c3a10e29e",
+      "source_csv_sha256": "c4268b98f3bda91d2e500899686c5a9e6fc855bcb9c5bb3d8bbc4b3c3a10e29e",
+      "source_job_sha256": "2425c9d18e5f1108e869407e70b296ac3a50e0399ce0b28b14b71424d86d6377"
+    },
+    {
+      "batch": "B",
+      "dataset_id": "cornell_box_lateral_pan_independent_128spp",
+      "job": {
+        "budgets": [
+          1,
+          4,
+          8
+        ],
+        "cross_reference_batch": "B",
+        "dataset_id": "cornell_box_lateral_pan_independent_128spp",
+        "existing_runner": "source-sha256:5442dc395301081342e84caf82de9ef5576654cf14f66d1acddadbe39c2634be",
+        "frames": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "independent_reference_available": true,
+        "input_dir": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "input_patterns": {
+          "albedo": "frame{frame:04d}_albedo.pfm",
+          "color": "frame{frame:04d}_color.pfm",
+          "normal": "frame{frame:04d}_normal.pfm",
+          "reference": "source-id:frame{frame:04d}_reference.pfm:locator-sha256:992d42a85c367110c84c33b73dc21dcb88d529868c9497d3a895202c7305da85"
+        },
+        "motion_vector_channels": [
+          0,
+          1
+        ],
+        "motion_vector_pattern": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "oracle_config_path": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "oracle_config_sha256": "008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "out_dir": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "out_path": "source-sha256:008b243caf5ec16ea9fd2fa5f72c3af54ae7cdc02437c5a1ba9c0c0181582f69",
+        "random_replicates": 5,
+        "random_seed": 20261105,
+        "reference_kind": "pathtracer_256spp_batch_B",
+        "reference_revalidation_design_fingerprint": "c78ddbe0cd65ed9b66a328e4b0aa9024686cbf7726416a7d6e1d1ba62cbff850",
+        "regions": [
+          {
+            "core_rect": [
+              48,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              0,
+              256,
+              256
+            ],
+            "region_id": 0
+          },
+          {
+            "core_rect": [
+              288,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              240,
+              0,
+              256,
+              256
+            ],
+            "region_id": 1
+          },
+          {
+            "core_rect": [
+              512,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              464,
+              0,
+              256,
+              256
+            ],
+            "region_id": 2
+          },
+          {
+            "core_rect": [
+              752,
+              48,
+              160,
+              160
+            ],
+            "input_rect": [
+              704,
+              0,
+              256,
+              256
+            ],
+            "region_id": 3
+          },
+          {
+            "core_rect": [
+              48,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              0,
+              272,
+              256,
+              256
+            ],
+            "region_id": 4
+          },
+          {
+            "core_rect": [
+              288,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              240,
+              272,
+              256,
+              256
+            ],
+            "region_id": 5
+          },
+          {
+            "core_rect": [
+              512,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              464,
+              272,
+              256,
+              256
+            ],
+            "region_id": 6
+          },
+          {
+            "core_rect": [
+              752,
+              320,
+              160,
+              160
+            ],
+            "input_rect": [
+              704,
+              272,
+              256,
+              256
+            ],
+            "region_id": 7
+          }
+        ],
+        "resolution": [
+          960,
+          540
+        ],
+        "scene_id": "CornellBox",
+        "schema": "research_shared_state_oracle_job_v1",
+        "sequence_id": "cornell_box_lateral_pan_frames24_39",
+        "state_schedules": [
+          {
+            "description": "No regions are refreshed after the common Full-OIDN initialization.",
+            "id": "hold",
+            "mode": "hold"
+          },
+          {
+            "description": "One predetermined region is refreshed after each measured frame.",
+            "id": "round_robin_1",
+            "mode": "round_robin",
+            "refresh_count": 1
+          },
+          {
+            "description": "Four predetermined regions are refreshed after each measured frame.",
+            "id": "round_robin_4",
+            "mode": "round_robin",
+            "refresh_count": 4
+          }
+        ],
+        "transition_frame": 33
+      },
+      "reference_records": [
+        {
+          "frame": 24,
+          "path": "source-sha256:6074ded87d90face9a859e4312ce214c22ff3a951cac4d5b3ebdb12799ac0f87",
+          "reference_batch": "B",
+          "sha256": "6074ded87d90face9a859e4312ce214c22ff3a951cac4d5b3ebdb12799ac0f87",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state00__frame0024"
+        },
+        {
+          "frame": 25,
+          "path": "source-sha256:3625f78f9f5e90084a7db394a8201d775e6dcb62615b66f2465a5512b22faceb",
+          "reference_batch": "B",
+          "sha256": "3625f78f9f5e90084a7db394a8201d775e6dcb62615b66f2465a5512b22faceb",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state01__frame0025"
+        },
+        {
+          "frame": 26,
+          "path": "source-sha256:9abba84042c77367a65623c011e7eb542f1c32d3f7a7efa1155f3054fb7eba4f",
+          "reference_batch": "B",
+          "sha256": "9abba84042c77367a65623c011e7eb542f1c32d3f7a7efa1155f3054fb7eba4f",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state02__frame0026"
+        },
+        {
+          "frame": 27,
+          "path": "source-sha256:8d6a0105476ad5a48186bf322c98aa0c95a38d27feafdbe54214e1b6508a1a9c",
+          "reference_batch": "B",
+          "sha256": "8d6a0105476ad5a48186bf322c98aa0c95a38d27feafdbe54214e1b6508a1a9c",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state03__frame0027"
+        },
+        {
+          "frame": 28,
+          "path": "source-sha256:1fbe724217667b581e4704431662c3833a83d58d4ff286a9c5ade5056528b403",
+          "reference_batch": "B",
+          "sha256": "1fbe724217667b581e4704431662c3833a83d58d4ff286a9c5ade5056528b403",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state04__frame0028"
+        },
+        {
+          "frame": 29,
+          "path": "source-sha256:0e4ac96930f9362eac1b942dd4bd065a53ca52e1d1d846e085472d1352ccbf47",
+          "reference_batch": "B",
+          "sha256": "0e4ac96930f9362eac1b942dd4bd065a53ca52e1d1d846e085472d1352ccbf47",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state05__frame0029"
+        },
+        {
+          "frame": 30,
+          "path": "source-sha256:a7d1023da3a9826adb0c602cbeedffe181b1f1cf1b26bdd58fa7db9f18ffc7d3",
+          "reference_batch": "B",
+          "sha256": "a7d1023da3a9826adb0c602cbeedffe181b1f1cf1b26bdd58fa7db9f18ffc7d3",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state06__frame0030"
+        },
+        {
+          "frame": 31,
+          "path": "source-sha256:e05825eb989647ea6968ff1b660e5831b03750b3a3ab320cb4e56bd3f47c2bcb",
+          "reference_batch": "B",
+          "sha256": "e05825eb989647ea6968ff1b660e5831b03750b3a3ab320cb4e56bd3f47c2bcb",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state07__frame0031"
+        },
+        {
+          "frame": 32,
+          "path": "source-sha256:b612dff6fa0c7d911ff52879781390f83c9c999235eba7b8db100e8664de5413",
+          "reference_batch": "B",
+          "sha256": "b612dff6fa0c7d911ff52879781390f83c9c999235eba7b8db100e8664de5413",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state08__frame0032"
+        },
+        {
+          "frame": 33,
+          "path": "source-sha256:c3404adb31839820a2b17a411ff8fc8db007302c07414b237966cdc61dc150db",
+          "reference_batch": "B",
+          "sha256": "c3404adb31839820a2b17a411ff8fc8db007302c07414b237966cdc61dc150db",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state09__frame0033"
+        },
+        {
+          "frame": 34,
+          "path": "source-sha256:fecc5992f9e089ebddacc223524903ad34956c30904d86c5ca2518602c1268b1",
+          "reference_batch": "B",
+          "sha256": "fecc5992f9e089ebddacc223524903ad34956c30904d86c5ca2518602c1268b1",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state10__frame0034"
+        },
+        {
+          "frame": 35,
+          "path": "source-sha256:4b987b8efc21f5413ea6357eee9778046ef3b10afa89ada6319025b4659ad2e3",
+          "reference_batch": "B",
+          "sha256": "4b987b8efc21f5413ea6357eee9778046ef3b10afa89ada6319025b4659ad2e3",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state11__frame0035"
+        },
+        {
+          "frame": 36,
+          "path": "source-sha256:bf56119359fb29622bcf32b45d0c848ab60de1335bbf8fb04726a4f973a4c5e4",
+          "reference_batch": "B",
+          "sha256": "bf56119359fb29622bcf32b45d0c848ab60de1335bbf8fb04726a4f973a4c5e4",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state12__frame0036"
+        },
+        {
+          "frame": 37,
+          "path": "source-sha256:0931fb7acd004b55391754e11fe8273a903e795fa647597d54bc789a4bd83ee1",
+          "reference_batch": "B",
+          "sha256": "0931fb7acd004b55391754e11fe8273a903e795fa647597d54bc789a4bd83ee1",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state13__frame0037"
+        },
+        {
+          "frame": 38,
+          "path": "source-sha256:d8d0dbf4996299e05684e39f1d20689365a408c08a38071aa2f92374ec38d3cb",
+          "reference_batch": "B",
+          "sha256": "d8d0dbf4996299e05684e39f1d20689365a408c08a38071aa2f92374ec38d3cb",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state14__frame0038"
+        },
+        {
+          "frame": 39,
+          "path": "source-sha256:96246aa7653a1ea3fe9e0bb28db1cdc82ce4c68f748e0a309e424b946d383edf",
+          "reference_batch": "B",
+          "sha256": "96246aa7653a1ea3fe9e0bb28db1cdc82ce4c68f748e0a309e424b946d383edf",
+          "spp": 256,
+          "state_id": "cornell_box_lateral_pan_independent_128spp__state15__frame0039"
+        }
+      ],
+      "scene_id": "CornellBox",
+      "sequence_id": "cornell_box_lateral_pan_frames24_39",
+      "source_csv_path": "source-sha256:c4268b98f3bda91d2e500899686c5a9e6fc855bcb9c5bb3d8bbc4b3c3a10e29e",
+      "source_csv_sha256": "c4268b98f3bda91d2e500899686c5a9e6fc855bcb9c5bb3d8bbc4b3c3a10e29e",
+      "source_job_sha256": "2425c9d18e5f1108e869407e70b296ac3a50e0399ce0b28b14b71424d86d6377"
+    }
+  ],
+  "reference_spp_per_batch": 256,
+  "reference_use": "Select clairvoyant K-region action on A and score on B, and vice versa; AgeMotion selection is evaluated on the opposite reference as a policy comparator.",
+  "schema": "cross_reference_oracle_plan_v1"
+}

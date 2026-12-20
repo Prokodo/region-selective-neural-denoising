@@ -1,0 +1,76 @@
+from falcor import *
+
+floor = StandardMaterial("MatteFloor")
+floor.baseColor = float4(0.42, 0.44, 0.47, 1.0)
+floor.roughness = 0.82
+
+cube = StandardMaterial("GeometryNeutral")
+cube.baseColor = float4(0.72, 0.74, 0.77, 1.0)
+cube.roughness = 0.36
+
+accent = StandardMaterial("GeometryAccent")
+accent.baseColor = float4(0.10, 0.36, 0.70, 1.0)
+accent.roughness = 0.28
+
+dark = StandardMaterial("GeometryDark")
+dark.baseColor = float4(0.035, 0.04, 0.05, 1.0)
+dark.roughness = 0.7
+
+quad = TriangleMesh.createQuad()
+
+cube_mesh = TriangleMesh.createCube()
+floor_mesh = sceneBuilder.addTriangleMesh(quad, floor)
+cube_mesh_neutral = sceneBuilder.addTriangleMesh(cube_mesh, cube)
+cube_mesh_accent = sceneBuilder.addTriangleMesh(cube_mesh, accent)
+cube_mesh_dark = sceneBuilder.addTriangleMesh(cube_mesh, dark)
+sceneBuilder.addMeshInstance(
+    sceneBuilder.addNode(
+        "Ground",
+        Transform(
+            scaling=float3(5.5, 1.0, 4.0),
+            translation=float3(0, -0.05, 0),
+            rotationEulerDeg=float3(-90, 0, 0),
+        ),
+    ),
+    floor_mesh,
+)
+
+for row in range(9):
+    z = -2.4 + row * 0.58
+    for column in range(17):
+        x = -2.56 + column * 0.32
+        width = 0.075 if (column + row) % 2 == 0 else 0.12
+        depth = 0.20 if row % 2 == 0 else 0.13
+        height = 0.28 + 0.08 * ((column * 7 + row * 3) % 5)
+        mesh = cube_mesh_neutral
+        if (column + 2 * row) % 11 == 0:
+            mesh = cube_mesh_accent
+        elif (column + row) % 7 == 0:
+            mesh = cube_mesh_dark
+        node = sceneBuilder.addNode(
+            "Bar_{:02d}_{:02d}".format(row, column),
+            Transform(
+                scaling=float3(width, height, depth),
+                translation=float3(x, height * 0.5, z),
+            ),
+        )
+        sceneBuilder.addMeshInstance(node, mesh)
+
+key = DistantLight("Key")
+key.direction = float3(-0.35, -1.0, -0.55)
+key.intensity = float3(4.2, 4.0, 3.8)
+key.angle = 0.08
+sceneBuilder.addLight(key)
+
+fill = DistantLight("Fill")
+fill.direction = float3(0.65, -0.7, 0.2)
+fill.intensity = float3(0.65, 0.72, 0.9)
+fill.angle = 0.12
+sceneBuilder.addLight(fill)
+
+camera = Camera("HFGeometryCamera")
+camera.position = float3(0.0, 2.65, 7.7)
+camera.target = float3(0.0, 0.55, 0.0)
+camera.up = float3(0.0, 1.0, 0.0)
+camera.focalLength = 40.0
+sceneBuilder.addCamera(camera)

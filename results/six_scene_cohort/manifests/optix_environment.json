@@ -1,0 +1,69 @@
+{
+  "available_backend_scope": {
+    "existing_spatial_pass": "Uses a 4x4 equal grid and explicit four-tile benchmark masks; its cores are not the study's 160x160 geometry and it does not expose K=1/4/8 in the required matched cache worker.",
+    "full_frame": "Existing Falcor OptixDenoiser plugin is built and can be piloted.",
+    "locked_matrix": "Not ready until a persistent adapter can consume the study's 160x160 regions and the same cache-policy selections without changing the experiment geometry.",
+    "model": "OptiX HDR spatial denoiser; temporal mode and upscale2x disabled"
+  },
+  "cuda": {
+    "nvcc": "source-id:nvcc.EXE:locator-sha256:4d3ce0a558b7074671619af2839e6f102195e36b8068efca265e7056f70f61f0",
+    "version_output": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2026 NVIDIA Corporation\nBuilt on Mon_Mar__2_21:54:11_Pacific_Standard_Time_2026\nCuda compilation tools, release 13.2, V13.2.51\nBuild cuda_13.2.r13.2/compiler.37434383_0"
+  },
+  "driver_and_gpu_snapshot": {
+    "gpu_error": null,
+    "gpu_process_rows": [
+      "source-id:A]:locator-sha256:862e69b4eed1f8ecf9bc26af0b7a5dc141ec208370487e1cf1e9bae0b3553aa8",
+      "source-id:A]:locator-sha256:73cc622e56a9e62e63bdaacf86f573ceb2029399f2cc675a6aca62de9ef47c0d",
+      "source-id:A]:locator-sha256:883128c1a40e61e0a8fd466f523f92afbb5a7dbe4598a5048117537ca0ecb035",
+      "source-id:A]:locator-sha256:b130b99ffd9e690914b44230e1ff286e61c1128382e5d13f5256fe46e62885d9",
+      "source-id:A]:locator-sha256:9b69b49c078875926d4cfc9228a4e0716b8662ce69b49b1a6e54d658ade80f05",
+      "source-id:A]:locator-sha256:208c7f9de790c6d3930068872133ccf1a84bab02fa388e88d26a5f9978277a1b",
+      "source-id:A]:locator-sha256:2a48c5f1075c9e26945379b6a7693543188dc1156fa42f5dd4eb828c7617791f",
+      "source-id:A]:locator-sha256:88be4f40d5cd3ee525d25d10a64f6cdba9ecf3d1318f2e535311fd45712ef176",
+      "source-id:A]:locator-sha256:a7e6898643ac34f38319bc48c9bfbc75e2a16d6314110764d09d5f5ef8db1372",
+      "source-id:A]:locator-sha256:e1e52384e4821fdffa530736f0492b53d5c662cd42ff9ac2ba021fbcbe3aec1b",
+      "source-id:A]:locator-sha256:82f26dd9302f3afa896338869b15cbbca2f4afcfd7847f9a4e7a7db6c3d43247",
+      "source-id:A]:locator-sha256:1859a5c3f57516d7ffc91a8ef2227796953fe05c5f6eadccb8ab70bb83a9f669",
+      "source-id:A]:locator-sha256:d35b17258b069853d07d9ccab38f34df29c8013feca13eda46d9a03c27ad0eca",
+      "source-id:A]:locator-sha256:e7d32639f782c211cd2d724768658251515a1e71fc9c46cb5f8feea8f61e5771",
+      "source-id:A]:locator-sha256:4958f845bc7d44dcae9cb8a669df2ffc9b3a9e9397b0469bc8e0aad5be5bd7d6",
+      "source-id:A]:locator-sha256:a981780ccbd350d05387796ed388a9d9a79034b4099efd8ea661e9c79c514789",
+      "source-id:A]:locator-sha256:65c8dafda79ba4ad09c599a3fdd74f63ec78acbcc012dfb2122eedf0cd88c475"
+    ],
+    "gpu_rows": [
+      "NVIDIA GeForce RTX 5060 Ti, 617.42, P8, 2, 38, 375, 7.59, 1545"
+    ],
+    "process_error": null,
+    "process_returncode": 0,
+    "query_returncode": 0
+  },
+  "experiment_id": "denoising_extension_six_scene_20261107",
+  "falcor": {
+    "capture_script": "source-sha256:e30a69ca6efaa6ff8b447120654bc246da8d5263e44cd122bc1017d71c497f30",
+    "capture_script_sha256": "e30a69ca6efaa6ff8b447120654bc246da8d5263e44cd122bc1017d71c497f30",
+    "mogwai": "source-sha256:f2e14a43675199970e3bf3fbcd362b4d7877b0f018318967f54c838ea4788ad3",
+    "mogwai_sha256": "f2e14a43675199970e3bf3fbcd362b4d7877b0f018318967f54c838ea4788ad3",
+    "optix_plugin": "source-sha256:3827c0b2a7f01df4073c3e9ccb24eb26b53618e9ffe901d71cd4ca0d5719705d",
+    "optix_plugin_sha256": "3827c0b2a7f01df4073c3e9ccb24eb26b53618e9ffe901d71cd4ca0d5719705d",
+    "runtime_bin": "source-id:Release:locator-sha256:16f5db4dd9470f62468d658fc69f359c18e1e27dbc62172612709c25561751c5"
+  },
+  "optix_sdk": {
+    "eula_present": true,
+    "header": "source-id:optix.h:locator-sha256:10298644b153627aa180ae9d1c0782880c9a891d217eefb1540308ce6222f6fa",
+    "header_version_integer": 90000,
+    "license_info_present": true,
+    "preferred_version": "9.1",
+    "preferred_version_available": false,
+    "redistribution": "SDK files are local licensed dependencies and are not added to the reproduction package.",
+    "root": "source-id:optix:locator-sha256:8ce8202db07bd6da20d92133472ca2186e74599009067784b4a1cb4d0bd0ab8d",
+    "version": "9.0"
+  },
+  "runtime": {
+    "file_version": "9.1.2 64-bit CL: 39051961 release",
+    "nvoptix_dll": "source-sha256:e01cf6cea56ec417ab98cde6a37e59de9fe5ebee04bda54f2f7c28a3a2a33143",
+    "sha256": "e01cf6cea56ec417ab98cde6a37e59de9fe5ebee04bda54f2f7c28a3a2a33143"
+  },
+  "schema": "cross_denoiser_optix_doctor_v1",
+  "status": "READY_FOR_FULLFRAME_TECHNICAL_PILOT",
+  "timing_validity": "EXPLORATORY_WDDM"
+}

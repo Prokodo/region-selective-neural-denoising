@@ -1,0 +1,15 @@
+{
+  "dataset_count": 11,
+  "frame_count_per_dataset": 3,
+  "historical_metric_checks": "all PASS",
+  "image_count": 132,
+  "metric_exposure_anchor": "Automatic exposure parameters derived solely from the common 512-SPP reference for each frame.",
+  "quality_path": "results/reference_512spp/tables/optix_quality_revalidation/optix_quality_512spp.csv",
+  "quality_sha256": "b65e964e4470ee00d503818233946d4f2fe77c142ba92f969634c3fc9f1b7cc6",
+  "source_manifest_path": "results/reference_512spp/tables/optix_quality_revalidation/source_manifest.csv",
+  "source_manifest_sha256": "ad674d9c665e1f9fc550469ba9dc36792560c885041613e746a5edb741720c68",
+  "status": "COMPLETE",
+  "timing_rerun": false,
+  "inference_rerun": false,
+  "timing_status": "EXPLORATORY_WDDM"
+}

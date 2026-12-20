@@ -1,0 +1,8 @@
+{
+  "csv_path": "results/reference_512spp/tables/reference_sensitivity/reference_batch_disagreement.csv",
+  "csv_sha256": "42ca61f69545c6cb1a3482375ecc81a47e3edb6e68024151f701765fad65c965",
+  "frames": 12,
+  "interpretation": "Disagreement between the two batches is descriptive and establishes neither calibrated uncertainty intervals nor formal probabilistic independence.",
+  "rows": 12,
+  "status": "COMPLETE"
+}

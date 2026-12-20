@@ -1,0 +1,36 @@
+experiment_id: geometry_v2_revalidation
+schema: region_selective_feature_predictor_expansion_v1
+
+algorithm:
+  name: FeaturePredictor
+  model: ridge_regression
+  feature_set: [age, motion, input_change]
+  ridge_alpha: 1.0
+  K: 4
+
+evaluations:
+  original_six_scene_transfer:
+    training_scenes:
+      - Arcade
+      - Bunny
+      - CornellBox
+      - DynamicOcclusion
+      - GlossyMaterials
+      - HFGeometry
+    test_scenes:
+      - IrregularAtrium
+      - ReflectiveTransitHall
+      - FiligreeWorkshop
+      - LayeredMesaVista
+      - ChiaroscuroStudio
+      - MovingOcclusionGallery
+  twelve_scene_loso:
+    fold_count: 12
+    fit_after_transfer_check: true
+    fit_preprocessing_on_training_scenes_only: true
+
+non_leakage:
+  future_frames_not_available: true
+  fit_transform_on_test_scene: false
+  reuse_transfer_result_as_loso_result: false
+  test_scene_reference_not_available_to_online_policy: true

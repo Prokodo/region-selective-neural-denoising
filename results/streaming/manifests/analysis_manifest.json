@@ -1,0 +1,41 @@
+{
+  "schema": "final_scientific_analysis_v1",
+  "scene_count": 12,
+  "trajectory_count": 24,
+  "trajectory_frame_states": 384,
+  "separate_static_control_frames": 64,
+  "bootstrap_scenes_as_cluster": true,
+  "bootstrap_replicates": 20000,
+  "bootstrap_seed": 20261118,
+  "input_aggregate_sha256": {
+    "quality_high": "aa818fe299421290630771aed0289f9b41ba964bf276fdf609d738837c9147b5",
+    "timing_high": "8e0622991dcf6a0ac4fa5155549e720ab22c64ac8eb463d173ab363d6b13aff7",
+    "quality_balanced": "d1fc6ff3a92199cdb96363e067bdde5b204ea354659886c25e8f5dfdb7879d45",
+    "timing_balanced": "76a1cb60eea87e8ad9b7a27c18db11297484261a14da053f8a78aa7d2d265bcb",
+    "quality_loso": "17efe7492002e4a71c99fe497d47a56404652b84bc430f73cd4ff45471e72469",
+    "timing_loso": "0e5136b14b6b81bf6ad41adef03bb370124322db6dff99e1828cdadf4db11904",
+    "quality_transfer": "37ca3a8ea342c39557ff0d1ce108792fa1698f67a76e07f18b8159d2d8237ef5",
+    "timing_transfer": "26dff4b4c43b8cbba0942c57d1fcd085a416a1ead3ebce7ab375718dbd6c4b63",
+    "quality_optix": "d27ca34f59fd0398511d428894dfa423db26a9623efe8a98bd7daafaec1d5550",
+    "timing_optix": "46287fcce933918d1661845ae648f63495301ee0b169968bc9bfadf4ea422ce3"
+  },
+  "outputs": {
+    "backend_timing/tables/matched_input_cross_backend.csv": "3968754c0377b4e389b94ce568c6541cb4d1a95a316c0bb7485e27ccaefa5543",
+    "streaming/tables/paired_effects_cluster_bootstrap.csv": "c61ff66e6e55e34ddf9de1e805e69fea07beab7782ed384b5032cbb8fc654ea1",
+    "streaming/tables/paired_trajectory_differences.csv": "1ded313ed3565903d701fa261cef05fbff647b22f2964122d52cdf76994ff9f4",
+    "backend_timing/tables/scientific_quality_latency_operating_points.csv": "742774b0d1512f2c3f9e35417bd4c8b25c4d2fb4ab932907a1651d4533905741",
+    "diagnostics/tables/actual_core_coverage.csv": "24536cf8ffc81ad55a6c132c3e760f6a8e65d5aad82cce6b06f5e76b9ab8a651",
+    "streaming/tables/temporal_error_change_by_trajectory.csv": "2c96e6279dc63c8c825335fe6d12de7c040ba650eb2ab6d0c009a552bd4e3320",
+    "streaming/tables/temporal_error_change_scene_bootstrap.csv": "c81a3e23493dbaa22a2cd180d423403ae16bd2701ed568d21f934667f3081dc6",
+    "diagnostics/tables/updated_region_coverage.csv": "1277d31a6da0d0c40faf7e4fdac1884eedaac99f4ae092c8fc0045e0795e2ad3",
+    "diagnostics/tables/validated_input_counts.csv": "ac7127c23c3f4eda47e9f5b8fc05dfc3c96945f3e45fbf22dea5ca88c591e09a"
+  },
+  "notes": [
+    "Frames are repeated observations inside trajectories; trajectories are nested in scenes.",
+    "Temporal metric is absolute adjacent-frame change in per-frame reference-relative RMSE, not pixelwise motion-compensated flicker.",
+    "Historic three-scene oracle remains a separate experiment and is not pooled into streaming sample size."
+  ],
+  "scope": "Validated 12-scene streaming analyses; the three-scene oracle remains separate.",
+  "path_note": "Output paths are repository-relative archive paths. Historical source files not distributed are identified by their recorded hashes in source data.",
+  "status": "COMPLETE"
+}

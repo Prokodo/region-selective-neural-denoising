@@ -1,0 +1,164 @@
+{
+  "complete_trajectory_count": 11,
+  "design_fingerprint": "e017e0706d34dc80e28e56ddc9e8470b6e309278dcae7c86b02b4760957efb32",
+  "experiment_id": "denoising_cross_denoiser_confirmatory_20261110",
+  "figures": [
+    {
+      "design_fingerprint": "e017e0706d34dc80e28e56ddc9e8470b6e309278dcae7c86b02b4760957efb32",
+      "figure": "cross_denoiser_speedup",
+      "figure_files": [
+        {
+          "path": "source-sha256:acd77571b9822f3a813a7e087e4adf63c7383249acac74563f76c425c304fbf1",
+          "sha256": "acd77571b9822f3a813a7e087e4adf63c7383249acac74563f76c425c304fbf1"
+        },
+        {
+          "path": "source-sha256:183cea3f8603e8bd17380ed1295a0225eaa4d82a2f18db3734eb5605b5293f53",
+          "sha256": "183cea3f8603e8bd17380ed1295a0225eaa4d82a2f18db3734eb5605b5293f53"
+        },
+        {
+          "path": "source-sha256:bc2c6177f1744228ed772c7ca1866b5703286a07445272cb014ccf1c1b073620",
+          "sha256": "bc2c6177f1744228ed772c7ca1866b5703286a07445272cb014ccf1c1b073620"
+        }
+      ],
+      "source_csv": "results/denoiser_comparison/tables/cross_denoiser_speedup_by_trajectory.csv",
+      "source_csv_sha256": "005f0e8f0b2174e086e24fe8e8f17fbb586b8dc00cec217852470703869b6af7",
+      "status": "EXPLORATORY_WDDM"
+    },
+    {
+      "design_fingerprint": "e017e0706d34dc80e28e56ddc9e8470b6e309278dcae7c86b02b4760957efb32",
+      "figure": "cross_denoiser_quality_latency",
+      "figure_files": [
+        {
+          "path": "source-sha256:7492bc6fbdde9578490abca74ff213a4599f78e4ae99a2ad6a0a2bf82fb0b378",
+          "sha256": "7492bc6fbdde9578490abca74ff213a4599f78e4ae99a2ad6a0a2bf82fb0b378"
+        },
+        {
+          "path": "source-sha256:904489460a987997481ac2eab18c1a40e0716a2bf1de90291be7e8bf98b7a415",
+          "sha256": "904489460a987997481ac2eab18c1a40e0716a2bf1de90291be7e8bf98b7a415"
+        },
+        {
+          "path": "source-sha256:cf5e96f0ac7d9cf2d68e2a859771ba07eec1f9751ad0d6c932bb69749b3e2cce",
+          "sha256": "cf5e96f0ac7d9cf2d68e2a859771ba07eec1f9751ad0d6c932bb69749b3e2cce"
+        }
+      ],
+      "source_csv": "results/denoiser_comparison/tables/cross_denoiser_quality_latency_points.csv",
+      "source_csv_sha256": "f2f51e8913d5bf2176b448cd0c5023c6c3cbfb8de01589d0174a6991e231fcc1",
+      "status": "VALIDATED_REFERENCE_EXPLORATORY_WDDM"
+    },
+    {
+      "design_fingerprint": "e017e0706d34dc80e28e56ddc9e8470b6e309278dcae7c86b02b4760957efb32",
+      "figure": "cross_denoiser_regional_error",
+      "figure_files": [
+        {
+          "path": "source-sha256:10fba3b2e6ab1b544a9af4ef48eba83288dc0121b6d5074d80b31ce8b263cc4f",
+          "sha256": "10fba3b2e6ab1b544a9af4ef48eba83288dc0121b6d5074d80b31ce8b263cc4f"
+        },
+        {
+          "path": "source-sha256:c8387bdab1ef4918e2a51b6622687853b6eb7a0c890df701c5f0ccd6c314801a",
+          "sha256": "c8387bdab1ef4918e2a51b6622687853b6eb7a0c890df701c5f0ccd6c314801a"
+        },
+        {
+          "path": "source-sha256:901b3f20200fe2998c2cfa8f2aef43a974a7ea35278f1da02ca5d628f94db634",
+          "sha256": "901b3f20200fe2998c2cfa8f2aef43a974a7ea35278f1da02ca5d628f94db634"
+        }
+      ],
+      "source_csv": "results/denoiser_comparison/tables/cross_denoiser_quality_delta_by_trajectory.csv",
+      "source_csv_sha256": "04ee2496a89760ae6e58afc6f0faa166a83a998c84af79a7ea01b2ee1d874eef",
+      "status": "VALIDATED_REFERENCE"
+    }
+  ],
+  "historical_source_snapshots": [
+    {
+      "design_fingerprint_unchanged": "e017e0706d34dc80e28e56ddc9e8470b6e309278dcae7c86b02b4760957efb32",
+      "metadata_path": "source-sha256:4fc1707231e6aa8ab506d7b1bcf172b1fa57fdbacb21e99766236360cf941da6",
+      "metadata_sha256": "4fc1707231e6aa8ab506d7b1bcf172b1fa57fdbacb21e99766236360cf941da6",
+      "original_source": "source-id:quality_frame_samples.csv:locator-sha256:cf02b2877b5e7243906bd051132946e2f087201fc09bd24f6fd7d65fe6b6b7fa",
+      "snapshot_path": "source-sha256:8336b891a42c6e7f6d3b32cc900fc68f60559228a24aff4e8cfec262f2a6adc3",
+      "snapshot_sha256": "8336b891a42c6e7f6d3b32cc900fc68f60559228a24aff4e8cfec262f2a6adc3",
+      "source_sha256_at_snapshot": "8336b891a42c6e7f6d3b32cc900fc68f60559228a24aff4e8cfec262f2a6adc3",
+      "timing_unchanged": true
+    }
+  ],
+  "oidn_analysis_only_hdr_flip_row_count": 90,
+  "oidn_quality_row_count": 2310,
+  "oidn_timing_row_count": 23100,
+  "optix_quality_row_count": 671,
+  "optix_timing_row_count": 6600,
+  "optix_valid_process_unit_count": 110,
+  "quality_validity": "VALIDATED_REFERENCE",
+  "report_generator_sha256": "9cdb0194a61b262af88ffe90f4aaa5b6f3cfa0b7cd0f7ab7f311fdda709d9a65",
+  "reports": {
+    "reports\\cross_denoiser_comparison.md": "e2d1ea00b5327c0aa927c0cacdacd2385f869817c1b79cdcbde3e1c24a01606d",
+    "reports\\cross_denoiser_confirmatory_protocol_20261110.md": "926f09d3664a239e279daa8287031a74c54eb20f46e2e5aa1b61e2704e3facd8",
+    "reports\\cross_denoiser_validation.md": "0949b798d69d51eecb02e31bdea5198b0bb163c529f87e815e3106e60649b47d",
+    "reports\\final_scientific_assessment.md": "822bb6f56730b688aaca7e65c703962b330ebbe41a984d69468dbc3c7cca12e5",
+    "reports\\optix_integration_audit.md": "398abd0548518df96622333ee97cada49b922181ab323fe273068904a4fca07b"
+  },
+  "scene_count": 6,
+  "schema": "cross_denoiser_experiment_manifest_v1",
+  "status": "CROSS_DENOISER_VALIDATED",
+  "tables": [
+    {
+      "path": "results/denoiser_comparison/tables/cross_denoiser_latency_by_process.csv",
+      "rows": 1980,
+      "sha256": "e74c62990ab6bdf34c4ed781b46989caabe8b4f3c3714e44d09343d0a9ed8bc6"
+    },
+    {
+      "path": "source-sha256:2f4e7e6da11110663c6c232347322e9ff930357b2b6150b3faf0124d6ec09b89",
+      "rows": 2970,
+      "sha256": "2f4e7e6da11110663c6c232347322e9ff930357b2b6150b3faf0124d6ec09b89"
+    },
+    {
+      "path": "results/denoiser_comparison/tables/cross_denoiser_process_speedups.csv",
+      "rows": 2310,
+      "sha256": "ba27f4001d0fa68bf3724bf65c85f60791b4a05a9c5ca86b19d6f0afbaf189a3"
+    },
+    {
+      "path": "results/denoiser_comparison/tables/cross_denoiser_quality_delta_by_trajectory.csv",
+      "rows": 165,
+      "sha256": "04ee2496a89760ae6e58afc6f0faa166a83a998c84af79a7ea01b2ee1d874eef"
+    },
+    {
+      "path": "results/denoiser_comparison/tables/cross_denoiser_quality_latency_points.csv",
+      "rows": 198,
+      "sha256": "f2f51e8913d5bf2176b448cd0c5023c6c3cbfb8de01589d0174a6991e231fcc1"
+    },
+    {
+      "path": "results/denoiser_comparison/tables/cross_denoiser_regional_error_deltas.csv",
+      "rows": 2475,
+      "sha256": "1de9a63e777575ad6ced0a97dc140e8dc1b21537bd5459874b84c065dccffc35"
+    },
+    {
+      "path": "results/denoiser_comparison/tables/cross_denoiser_speedup_by_trajectory.csv",
+      "rows": 165,
+      "sha256": "005f0e8f0b2174e086e24fe8e8f17fbb586b8dc00cec217852470703869b6af7"
+    },
+    {
+      "path": "source-sha256:c545763b12e0c3cb29b442d10f8029f671e7a2c37785ff2c48170c839db79836",
+      "rows": 2310,
+      "sha256": "c545763b12e0c3cb29b442d10f8029f671e7a2c37785ff2c48170c839db79836"
+    },
+    {
+      "path": "source-sha256:2912b60e8a06106bf2555c02adf4208cd20c485e4aa2717eeb2e8f80f98ee3e9",
+      "rows": 23100,
+      "sha256": "2912b60e8a06106bf2555c02adf4208cd20c485e4aa2717eeb2e8f80f98ee3e9"
+    },
+    {
+      "path": "source-sha256:e89f0b3328033eafbdda53e1b4efee3bb5ceb643a3d0fb33e4bbd60a6d9ecffb",
+      "rows": 6600,
+      "sha256": "e89f0b3328033eafbdda53e1b4efee3bb5ceb643a3d0fb33e4bbd60a6d9ecffb"
+    },
+    {
+      "path": "source-sha256:d1e6ad345ae96d3b95f37d15ee42069ac9618b6e54918821a7510c667fe05300",
+      "rows": 671,
+      "sha256": "d1e6ad345ae96d3b95f37d15ee42069ac9618b6e54918821a7510c667fe05300"
+    },
+    {
+      "path": "source-sha256:0ceec1204d1b22a281cf82d4e8dd282870c2a0852b4bb83a3157bb4b3cf9c876",
+      "rows": 6600,
+      "sha256": "0ceec1204d1b22a281cf82d4e8dd282870c2a0852b4bb83a3157bb4b3cf9c876"
+    }
+  ],
+  "target_process_unit_count": 110,
+  "timing_validity": "EXPLORATORY_WDDM"
+}

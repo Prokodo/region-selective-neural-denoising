@@ -1,0 +1,1471 @@
+{
+  "schema": "feature_predictor_loso_interpretability_v1",
+  "scope": "Archived 12-scene LOSO coefficients and separate CPU-only fits that exclude Arcade from training.",
+  "original_checkpoints_retrained": false,
+  "original_checkpoints_modified": false,
+  "rendering_or_gpu_work": false,
+  "authoritative_run_manifest_path": "source-id:final_run_manifest.json:locator-sha256:f4305a0209d3f6b47b570ca4fac90fd9bc673b221ddec6d2281cebe1bff9c25f",
+  "authoritative_run_manifest_status": "FINAL_REPRODUCTION_COMPLETED_WITH_LIMITATIONS",
+  "authoritative_run_id": "run_20261126_080032",
+  "validated_loso_fold_count": 12,
+  "source_checkpoint_root": "source-id:loso:locator-sha256:f579045e2afd967e35de4f542f053b60eea53b41d5e7c96bf4ae13ee551321dd",
+  "fold_state_root": "source-id:units:locator-sha256:9d340985a952959166e20ab07af15ab603de2b684ad3f62eb209a2eb7fb4f00d",
+  "source_training_labels_csv": "source-sha256:e37a521c273a048d90e4f05fb40efcad32b1aa79f5b246d39332838ce11c9766",
+  "source_training_labels_csv_sha256": "e37a521c273a048d90e4f05fb40efcad32b1aa79f5b246d39332838ce11c9766",
+  "source_training_labels_manifest": "source-sha256:436c59accdbd70baf188aae0b0e991c4f85f2d07027e680b3f91a05cd8662ceb",
+  "source_training_labels_manifest_sha256": "436c59accdbd70baf188aae0b0e991c4f85f2d07027e680b3f91a05cd8662ceb",
+  "source_training_labels_manifest_status": "COMPLETE_VALIDATED",
+  "source_training_label_rows": 21960,
+  "source_training_label_rows_by_scene": {
+    "Arcade": 2160,
+    "Bunny": 720,
+    "ChiaroscuroStudio": 2160,
+    "CornellBox": 720,
+    "DynamicOcclusion": 1080,
+    "FiligreeWorkshop": 2160,
+    "GlossyMaterials": 2160,
+    "HFGeometry": 2160,
+    "IrregularAtrium": 2160,
+    "LayeredMesaVista": 2160,
+    "MovingOcclusionGallery": 2160,
+    "ReflectiveTransitHall": 2160
+  },
+  "distributed_training_labels_path": "results/feature_predictor/tables/training_labels_twelve_scene.csv",
+  "distributed_training_labels_sha256": "06ceaa9d1f810eb61a9f599944ebf890fdd039ec4751626e6f9d7352f344344a",
+  "distributed_training_labels_semantically_equal_on_model_fields": true,
+  "semantic_label_fields_compared": [
+    "dataset_id",
+    "scene_id",
+    "sequence_id",
+    "state_schedule",
+    "state_sha256",
+    "frame",
+    "region_id",
+    "age",
+    "motion",
+    "input_change",
+    "gain_mse",
+    "new_label_source_sha256"
+  ],
+  "checkpoint_mirror_note": "Repository model JSONs have normalized metadata, so their file hashes differ from the archived checkpoints; model parameters match in every fold.",
+  "inference_implementation": {
+    "path": "src/research_pipeline/scheduling/region_selection.py",
+    "sha256": "b5fe10248028b2fb0353b6d2c8bb77038dae8fa8d3e0e4d6f8b64cce08b435df",
+    "class": "RidgeFeaturePredictor",
+    "load_method": "from_dict",
+    "prediction_method": "predict"
+  },
+  "coefficient_convention": {
+    "feature_order": [
+      "age",
+      "motion",
+      "input_change"
+    ],
+    "stored_prediction": "((X - mean) / scale) @ coef + intercept",
+    "original_unit_coefficient": "coef / scale",
+    "original_unit_intercept": "intercept - dot(mean, coef / scale)",
+    "signed_l1_normalization": "coefficient / sum(abs(coefficients))",
+    "target": "gain_mse",
+    "target_scaling_or_transformation": "none; raw gain_mse values",
+    "feature_scale": "population standard deviation (ddof=0), fit on training scenes only",
+    "regularization": "ridge alpha=1.0 in standardized-feature space"
+  },
+  "prediction_equivalence": {
+    "verified_against": "RidgeFeaturePredictor.from_dict(...).predict(...) from the inference implementation used by streaming workers",
+    "vectors": "all source label feature rows in their corresponding held-out scene",
+    "prediction_rows_checked": 21960,
+    "max_abs_prediction_discrepancy": 2.842170943040401e-14,
+    "maximum_saved_preprocessing_mean_or_std_difference": 0.0
+  },
+  "arcade_exclusion_diagnostic": {
+    "fit_count": 11,
+    "excluded_scenes": [
+      "Arcade",
+      "corresponding held-out scene"
+    ],
+    "preprocessing_fit_scope": "each reduced model's training scenes only",
+    "ridge_alpha": 1.0,
+    "original_models_retrained": false,
+    "new_models": [
+      {
+        "heldout_scene": "Bunny",
+        "excluded_scene": "Arcade",
+        "training_scenes": [
+          "ChiaroscuroStudio",
+          "CornellBox",
+          "DynamicOcclusion",
+          "FiligreeWorkshop",
+          "GlossyMaterials",
+          "HFGeometry",
+          "IrregularAtrium",
+          "LayeredMesaVista",
+          "MovingOcclusionGallery",
+          "ReflectiveTransitHall"
+        ],
+        "training_label_count": 19080,
+        "ridge_alpha": 1.0,
+        "preprocessing_fit_scope": "reduced training scenes only",
+        "feature_mean": [
+          5.7979035639413,
+          3.5586103345416413e-06,
+          0.011961812885581881
+        ],
+        "feature_population_std": [
+          4.090926172234571,
+          0.00011144310432258091,
+          0.08779748788168105
+        ],
+        "standardized_coefficients": [
+          0.3646508932414636,
+          -0.027341524753879486,
+          3.0770813663371834
+        ],
+        "raw_feature_unit_coefficients": [
+          0.08913651283085408,
+          -245.34065988270814,
+          35.04748758283341
+        ],
+        "intercept_standardized_feature_coordinates": 0.49896576226413,
+        "intercept_original_feature_units": -0.43619755992304404
+      },
+      {
+        "heldout_scene": "CornellBox",
+        "excluded_scene": "Arcade",
+        "training_scenes": [
+          "Bunny",
+          "ChiaroscuroStudio",
+          "DynamicOcclusion",
+          "FiligreeWorkshop",
+          "GlossyMaterials",
+          "HFGeometry",
+          "IrregularAtrium",
+          "LayeredMesaVista",
+          "MovingOcclusionGallery",
+          "ReflectiveTransitHall"
+        ],
+        "training_label_count": 19080,
+        "ridge_alpha": 1.0,
+        "preprocessing_fit_scope": "reduced training scenes only",
+        "feature_mean": [
+          5.7979035639413,
+          3.559013471269683e-06,
+          0.010603838481251703
+        ],
+        "feature_population_std": [
+          4.090926172234569,
+          0.00011144309159173929,
+          0.06636085173975277
+        ],
+        "standardized_coefficients": [
+          0.16880049457600252,
+          -0.013077330411181863,
+          0.8507646007795303
+        ],
+        "raw_feature_unit_coefficients": [
+          0.041262170831061304,
+          -117.34536636052206,
+          12.820278499678881
+        ],
+        "intercept_standardized_feature_coordinates": 0.25448201557946337,
+        "intercept_original_feature_units": -0.12027860049349232
+      },
+      {
+        "heldout_scene": "DynamicOcclusion",
+        "excluded_scene": "Arcade",
+        "training_scenes": [
+          "Bunny",
+          "ChiaroscuroStudio",
+          "CornellBox",
+          "FiligreeWorkshop",
+          "GlossyMaterials",
+          "HFGeometry",
+          "IrregularAtrium",
+          "LayeredMesaVista",
+          "MovingOcclusionGallery",
+          "ReflectiveTransitHall"
+        ],
+        "training_label_count": 18720,
+        "ridge_alpha": 1.0,
+        "preprocessing_fit_scope": "reduced training scenes only",
+        "feature_mean": [
+          5.741880341880342,
+          3.6249659811298186e-06,
+          0.011618233702349672
+        ],
+        "feature_population_std": [
+          4.092315903711364,
+          0.00011250853289335989,
+          0.08783905080234337
+        ],
+        "standardized_coefficients": [
+          0.3767464009959294,
+          -0.028706863735181394,
+          3.13614181706878
+        ],
+        "raw_feature_unit_coefficients": [
+          0.09206190574248048,
+          -255.15276927831698,
+          35.70327534761013
+        ],
+        "intercept_standardized_feature_coordinates": 0.5076493271921064,
+        "intercept_original_feature_units": -0.4348431964459324
+      },
+      {
+        "heldout_scene": "GlossyMaterials",
+        "excluded_scene": "Arcade",
+        "training_scenes": [
+          "Bunny",
+          "ChiaroscuroStudio",
+          "CornellBox",
+          "DynamicOcclusion",
+          "FiligreeWorkshop",
+          "HFGeometry",
+          "IrregularAtrium",
+          "LayeredMesaVista",
+          "MovingOcclusionGallery",
+          "ReflectiveTransitHall"
+        ],
+        "training_label_count": 17640,
+        "ridge_alpha": 1.0,
+        "preprocessing_fit_scope": "reduced training scenes only",
+        "feature_mean": [
+          5.73514739229025,
+          3.8457755307727054e-06,
+          0.012354801166462436
+        ],
+        "feature_population_std": [
+          4.092431268299376,
+          0.0001158978641636014,
+          0.09092538730706422
+        ],
+        "standardized_coefficients": [
+          0.39272314728977137,
+          -0.029556831102706217,
+          3.208961153886839
+        ],
+        "raw_feature_unit_coefficients": [
+          0.0959632847915779,
+          -255.02481271772015,
+          35.292246191372854
+        ],
+        "intercept_standardized_feature_coordinates": 0.5298136294654083,
+        "intercept_original_feature_units": -0.4555978692903794
+      },
+      {
+        "heldout_scene": "HFGeometry",
+        "excluded_scene": "Arcade",
+        "training_scenes": [
+          "Bunny",
+          "ChiaroscuroStudio",
+          "CornellBox",
+          "DynamicOcclusion",
+          "FiligreeWorkshop",
+          "GlossyMaterials",
+          "IrregularAtrium",
+          "LayeredMesaVista",
+          "MovingOcclusionGallery",
+          "ReflectiveTransitHall"
+        ],
+        "training_label_count": 17640,
+        "ridge_alpha": 1.0,
+        "preprocessing_fit_scope": "reduced training scenes only",
+        "feature_mean": [
+          5.73514739229025,
+          3.845885563651953e-06,
+          0.01234208170292929
+        ],
+        "feature_population_std": [
+          4.092431268299376,
+          0.00011589786056305611,
+          0.09100777665839144
+        ],
+        "standardized_coefficients": [
+          0.40310802263083395,
+          -0.029985518638674803,
+          3.2081992403426898
+        ],
+        "raw_feature_unit_coefficients": [
+          0.0985008656720451,
+          -258.7236597207133,
+          35.25192415572406
+        ],
+        "intercept_standardized_feature_coordinates": 0.5391120359137327,
+        "intercept_original_feature_units": -0.4598920535111468
+      },
+      {
+        "heldout_scene": "ChiaroscuroStudio",
+        "excluded_scene": "Arcade",
+        "training_scenes": [
+          "Bunny",
+          "CornellBox",
+          "DynamicOcclusion",
+          "FiligreeWorkshop",
+          "GlossyMaterials",
+          "HFGeometry",
+          "IrregularAtrium",
+          "LayeredMesaVista",
+          "MovingOcclusionGallery",
+          "ReflectiveTransitHall"
+        ],
+        "training_label_count": 17640,
+        "ridge_alpha": 1.0,
+        "preprocessing_fit_scope": "reduced training scenes only",
+        "feature_mean": [
+          5.73514739229025,
+          3.845528488558036e-06,
+          0.011402949068243082
+        ],
+        "feature_population_std": [
+          4.092431268299377,
+          0.00011589787230982263,
+          0.08563081646339006
+        ],
+        "standardized_coefficients": [
+          0.30994968870194434,
+          -0.026871111798493504,
+          3.220216574457868
+        ],
+        "raw_feature_unit_coefficients": [
+          0.075737298535192,
+          -231.8516402670501,
+          37.605814208657165
+        ],
+        "intercept_standardized_feature_coordinates": 0.42534867070378124,
+        "intercept_original_feature_units": -0.43694149149279704
+      },
+      {
+        "heldout_scene": "FiligreeWorkshop",
+        "excluded_scene": "Arcade",
+        "training_scenes": [
+          "Bunny",
+          "ChiaroscuroStudio",
+          "CornellBox",
+          "DynamicOcclusion",
+          "GlossyMaterials",
+          "HFGeometry",
+          "IrregularAtrium",
+          "LayeredMesaVista",
+          "MovingOcclusionGallery",
+          "ReflectiveTransitHall"
+        ],
+        "training_label_count": 17640,
+        "ridge_alpha": 1.0,
+        "preprocessing_fit_scope": "reduced training scenes only",
+        "feature_mean": [
+          5.73514739229025,
+          3.846089697122071e-06,
+          0.009493131150103137
+        ],
+        "feature_population_std": [
+          4.092431268299376,
+          0.00011589785386791017,
+          0.08927036628689818
+        ],
+        "standardized_coefficients": [
+          0.41003731962729534,
+          -0.03386168277007987,
+          3.2884452587233817
+        ],
+        "raw_feature_unit_coefficients": [
+          0.10019406380835512,
+          -292.1683330622527,
+          36.836919075193855
+        ],
+        "intercept_standardized_feature_coordinates": 0.5389987195903349,
+        "intercept_original_feature_units": -0.38420300251405104
+      },
+      {
+        "heldout_scene": "IrregularAtrium",
+        "excluded_scene": "Arcade",
+        "training_scenes": [
+          "Bunny",
+          "ChiaroscuroStudio",
+          "CornellBox",
+          "DynamicOcclusion",
+          "FiligreeWorkshop",
+          "GlossyMaterials",
+          "HFGeometry",
+          "LayeredMesaVista",
+          "MovingOcclusionGallery",
+          "ReflectiveTransitHall"
+        ],
+        "training_label_count": 17640,
+        "ridge_alpha": 1.0,
+        "preprocessing_fit_scope": "reduced training scenes only",
+        "feature_mean": [
+          5.73514739229025,
+          3.845140842362792e-06,
+          0.012589937211468278
+        ],
+        "feature_population_std": [
+          4.092431268299376,
+          0.00011589788496404723,
+          0.0911430580996444
+        ],
+        "standardized_coefficients": [
+          0.39918812195419373,
+          -0.029633953938452227,
+          3.2015862296581523
+        ],
+        "raw_feature_unit_coefficients": [
+          0.09754302413002473,
+          -255.69020476642,
+          35.12704419197718
+        ],
+        "intercept_standardized_feature_coordinates": 0.5393148363580909,
+        "intercept_original_feature_units": -0.46137290006945
+      },
+      {
+        "heldout_scene": "LayeredMesaVista",
+        "excluded_scene": "Arcade",
+        "training_scenes": [
+          "Bunny",
+          "ChiaroscuroStudio",
+          "CornellBox",
+          "DynamicOcclusion",
+          "FiligreeWorkshop",
+          "GlossyMaterials",
+          "HFGeometry",
+          "IrregularAtrium",
+          "MovingOcclusionGallery",
+          "ReflectiveTransitHall"
+        ],
+        "training_label_count": 17640,
+        "ridge_alpha": 1.0,
+        "preprocessing_fit_scope": "reduced training scenes only",
+        "feature_mean": [
+          5.73514739229025,
+          3.843475570264289e-06,
+          0.012612483277592765
+        ],
+        "feature_population_std": [
+          4.092431268299376,
+          0.0001158979392100903,
+          0.09118321132268382
+        ],
+        "standardized_coefficients": [
+          0.40017505130514736,
+          -0.02960806642927432,
+          3.2001583345759754
+        ],
+        "raw_feature_unit_coefficients": [
+          0.09778418379435398,
+          -255.46672038407206,
+          35.09591610292262
+        ],
+        "intercept_standardized_feature_coordinates": 0.5393405064940245,
+        "intercept_original_feature_units": -0.4631309750624938
+      },
+      {
+        "heldout_scene": "MovingOcclusionGallery",
+        "excluded_scene": "Arcade",
+        "training_scenes": [
+          "Bunny",
+          "ChiaroscuroStudio",
+          "CornellBox",
+          "DynamicOcclusion",
+          "FiligreeWorkshop",
+          "GlossyMaterials",
+          "HFGeometry",
+          "IrregularAtrium",
+          "LayeredMesaVista",
+          "ReflectiveTransitHall"
+        ],
+        "training_label_count": 17640,
+        "ridge_alpha": 1.0,
+        "preprocessing_fit_scope": "reduced training scenes only",
+        "feature_mean": [
+          5.73514739229025,
+          4.215884875335502e-08,
+          0.013030781301432565
+        ],
+        "feature_population_std": [
+          4.092431268299376,
+          1.9627530101299937e-08,
+          0.09125554053132978
+        ],
+        "standardized_coefficients": [
+          0.40527331234325975,
+          -0.1143166279417059,
+          3.1934035490553017
+        ],
+        "raw_feature_unit_coefficients": [
+          0.09902996184262673,
+          -5824300.222784256,
+          34.99407850155624
+        ],
+        "intercept_standardized_feature_coordinates": 0.5397185399498007,
+        "intercept_original_feature_units": -0.23868727908299192
+      },
+      {
+        "heldout_scene": "ReflectiveTransitHall",
+        "excluded_scene": "Arcade",
+        "training_scenes": [
+          "Bunny",
+          "ChiaroscuroStudio",
+          "CornellBox",
+          "DynamicOcclusion",
+          "FiligreeWorkshop",
+          "GlossyMaterials",
+          "HFGeometry",
+          "IrregularAtrium",
+          "LayeredMesaVista",
+          "MovingOcclusionGallery"
+        ],
+        "training_label_count": 17640,
+        "ridge_alpha": 1.0,
+        "preprocessing_fit_scope": "reduced training scenes only",
+        "feature_mean": [
+          5.73514739229025,
+          3.845460016038519e-06,
+          0.010157000682393398
+        ],
+        "feature_population_std": [
+          4.092431268299376,
+          0.00011589787457095299,
+          0.07317168777781462
+        ],
+        "standardized_coefficients": [
+          0.28520614482464257,
+          -0.029646426380566426,
+          3.404806731946826
+        ],
+        "raw_feature_unit_coefficients": [
+          0.06969112640544382,
+          -255.79784349208927,
+          46.53175067227506
+        ],
+        "intercept_standardized_feature_coordinates": 0.39217341255763527,
+        "intercept_original_feature_units": -0.4791548322642355
+      }
+    ]
+  },
+  "models": [
+    {
+      "heldout_scene": "Arcade",
+      "checkpoint_path": "source-sha256:d5fe992ecf2fa3cf7d7e2b10a6dac26ce946b98239c93a0b3097e81836b9622e",
+      "checkpoint_sha256": "d5fe992ecf2fa3cf7d7e2b10a6dac26ce946b98239c93a0b3097e81836b9622e",
+      "fold_unit_state_path": "source-id:unit_state.json:locator-sha256:d5fff773ec4c8027ba0e30876e3945ae5fa51134e1fc19e0aa84bbeafadb59fa",
+      "fold_status": "VALIDATED",
+      "training_scenes": [
+        "Bunny",
+        "ChiaroscuroStudio",
+        "CornellBox",
+        "DynamicOcclusion",
+        "FiligreeWorkshop",
+        "GlossyMaterials",
+        "HFGeometry",
+        "IrregularAtrium",
+        "LayeredMesaVista",
+        "MovingOcclusionGallery",
+        "ReflectiveTransitHall"
+      ],
+      "training_label_count": 19800,
+      "heldout_label_count": 2160,
+      "fold_fingerprint": "11bae73c20cd7326defbf087d1fe808e75c6c891a5536dabc5a4286778799f44",
+      "training_labels_csv_sha256": "e37a521c273a048d90e4f05fb40efcad32b1aa79f5b246d39332838ce11c9766",
+      "training_labels_manifest_sha256": "436c59accdbd70baf188aae0b0e991c4f85f2d07027e680b3f91a05cd8662ceb",
+      "repository_checkpoint_path": "results/feature_predictor/models/loso/model_heldout_Arcade.json",
+      "repository_checkpoint_sha256": "a8cd1ad7c87db68ace9e7107e257073a6caf519a9a4c6a9f662282497c5d0cfb",
+      "repository_checkpoint_byte_identical": false,
+      "repository_model_parameters_identical": true,
+      "repository_checkpoint_metadata_difference_fields": [
+        "trained_utc",
+        "training_labels_csv",
+        "training_labels_manifest"
+      ],
+      "ridge_alpha": 1.0,
+      "feature_names": [
+        "age",
+        "motion",
+        "input_change"
+      ],
+      "saved_training_feature_mean": [
+        5.747878787878788,
+        3.4304518291734796e-06,
+        0.011646005068063603
+      ],
+      "saved_training_feature_population_std": [
+        4.092203790636084,
+        0.0001094000923134114,
+        0.08622780040561166
+      ],
+      "saved_standardized_coefficients": [
+        0.3530981231557973,
+        -0.02663012255877565,
+        3.0205887282274664
+      ],
+      "raw_feature_unit_coefficients": [
+        0.086285566707056,
+        -243.41956204648517,
+        35.030334927004446
+      ],
+      "intercept_standardized_feature_coordinates": 0.4808685353460138,
+      "intercept_original_feature_units": -0.42221886224355376,
+      "target_transform": "none; target is unscaled gain_mse",
+      "preprocessing_stats_max_abs_error": 0.0,
+      "prediction_rows_checked": 2160,
+      "max_abs_prediction_discrepancy": 8.881784197001252e-16
+    },
+    {
+      "heldout_scene": "Bunny",
+      "checkpoint_path": "source-sha256:1317ada57bdb5a3a58fc9baec8fdf93aa895fcd0f05119a3ecee69bbc5257651",
+      "checkpoint_sha256": "1317ada57bdb5a3a58fc9baec8fdf93aa895fcd0f05119a3ecee69bbc5257651",
+      "fold_unit_state_path": "source-id:unit_state.json:locator-sha256:55957de4cbf2308f67431d4116ef2c137394cbdca2e8826c620d316a144ab141",
+      "fold_status": "VALIDATED",
+      "training_scenes": [
+        "Arcade",
+        "ChiaroscuroStudio",
+        "CornellBox",
+        "DynamicOcclusion",
+        "FiligreeWorkshop",
+        "GlossyMaterials",
+        "HFGeometry",
+        "IrregularAtrium",
+        "LayeredMesaVista",
+        "MovingOcclusionGallery",
+        "ReflectiveTransitHall"
+      ],
+      "training_label_count": 21240,
+      "heldout_label_count": 720,
+      "fold_fingerprint": "d9e497065a2e70df129511fbe2ea297020b56fb96ad6d6b97bdf965973aadede",
+      "training_labels_csv_sha256": "e37a521c273a048d90e4f05fb40efcad32b1aa79f5b246d39332838ce11c9766",
+      "training_labels_manifest_sha256": "436c59accdbd70baf188aae0b0e991c4f85f2d07027e680b3f91a05cd8662ceb",
+      "repository_checkpoint_path": "results/feature_predictor/models/loso/model_heldout_Bunny.json",
+      "repository_checkpoint_sha256": "98a3cdf01b73cd63d78cd912ab52ff58cdd2a81fbd0b0d940923022394e93307",
+      "repository_checkpoint_byte_identical": false,
+      "repository_model_parameters_identical": true,
+      "repository_checkpoint_metadata_difference_fields": [
+        "trained_utc",
+        "training_labels_csv",
+        "training_labels_manifest"
+      ],
+      "ridge_alpha": 1.0,
+      "feature_names": [
+        "age",
+        "motion",
+        "input_change"
+      ],
+      "saved_training_feature_mean": [
+        5.7506591337099815,
+        5.244102436331212e-05,
+        0.01131445700724589
+      ],
+      "saved_training_feature_population_std": [
+        4.089715931663495,
+        0.0007717062124427092,
+        0.0832825389162143
+      ],
+      "saved_standardized_coefficients": [
+        0.32962106289305115,
+        -0.07025428493346852,
+        2.918280050645779
+      ],
+      "raw_feature_unit_coefficients": [
+        0.08059754476858678,
+        -91.03760446749564,
+        35.04071908256412
+      ],
+      "intercept_standardized_feature_coordinates": 0.44825091909031717,
+      "intercept_original_feature_units": -0.40693069221655037,
+      "target_transform": "none; target is unscaled gain_mse",
+      "preprocessing_stats_max_abs_error": 0.0,
+      "prediction_rows_checked": 720,
+      "max_abs_prediction_discrepancy": 8.881784197001252e-16
+    },
+    {
+      "heldout_scene": "CornellBox",
+      "checkpoint_path": "source-sha256:145b22d480e0d7fe9f8b4068e16ef25a2fd199b1bfa26b9456285cde6f2584d1",
+      "checkpoint_sha256": "145b22d480e0d7fe9f8b4068e16ef25a2fd199b1bfa26b9456285cde6f2584d1",
+      "fold_unit_state_path": "source-id:unit_state.json:locator-sha256:5369f41d71a92c89bf61433d318c75818cebfbe1e6056c9feaaa86c53e483f65",
+      "fold_status": "VALIDATED",
+      "training_scenes": [
+        "Arcade",
+        "Bunny",
+        "ChiaroscuroStudio",
+        "DynamicOcclusion",
+        "FiligreeWorkshop",
+        "GlossyMaterials",
+        "HFGeometry",
+        "IrregularAtrium",
+        "LayeredMesaVista",
+        "MovingOcclusionGallery",
+        "ReflectiveTransitHall"
+      ],
+      "training_label_count": 21240,
+      "heldout_label_count": 720,
+      "fold_fingerprint": "17261cb848befed8781e363ab2cb3b59e2c3f7af6eccdf54a552b8a72df3de4d",
+      "training_labels_csv_sha256": "e37a521c273a048d90e4f05fb40efcad32b1aa79f5b246d39332838ce11c9766",
+      "training_labels_manifest_sha256": "436c59accdbd70baf188aae0b0e991c4f85f2d07027e680b3f91a05cd8662ceb",
+      "repository_checkpoint_path": "results/feature_predictor/models/loso/model_heldout_CornellBox.json",
+      "repository_checkpoint_sha256": "a9bfc66c8ce973ab9915fb4ae7bc99b25a498a5fd993927d5460bdeaba651da6",
+      "repository_checkpoint_byte_identical": false,
+      "repository_model_parameters_identical": true,
+      "repository_checkpoint_metadata_difference_fields": [
+        "trained_utc",
+        "training_labels_csv",
+        "training_labels_manifest"
+      ],
+      "ridge_alpha": 1.0,
+      "feature_names": [
+        "age",
+        "motion",
+        "input_change"
+      ],
+      "saved_training_feature_mean": [
+        5.7506591337099815,
+        5.2441386503085025e-05,
+        0.01009458169488148
+      ],
+      "saved_training_feature_population_std": [
+        4.089715931663499,
+        0.0007717061878520979,
+        0.06297617670372188
+      ],
+      "saved_standardized_coefficients": [
+        0.153353563560205,
+        -0.03141961665318745,
+        0.807700298435642
+      ],
+      "raw_feature_unit_coefficients": [
+        0.03749736317207444,
+        -40.714480650515675,
+        12.825489585300707
+      ],
+      "intercept_standardized_feature_coordinates": 0.22862992630578605,
+      "intercept_original_feature_units": -0.1143374562893476,
+      "target_transform": "none; target is unscaled gain_mse",
+      "preprocessing_stats_max_abs_error": 0.0,
+      "prediction_rows_checked": 720,
+      "max_abs_prediction_discrepancy": 1.7763568394002505e-15
+    },
+    {
+      "heldout_scene": "DynamicOcclusion",
+      "checkpoint_path": "source-sha256:8c39e9d34cce1a9d051371472a1329f7a6a20f14fd7f3b2bb2833bf01fad0ada",
+      "checkpoint_sha256": "8c39e9d34cce1a9d051371472a1329f7a6a20f14fd7f3b2bb2833bf01fad0ada",
+      "fold_unit_state_path": "source-id:unit_state.json:locator-sha256:ce38d48b4df957b3ff359654d3755158cf6823efa2416e5579b173508ce0028f",
+      "fold_status": "VALIDATED",
+      "training_scenes": [
+        "Arcade",
+        "Bunny",
+        "ChiaroscuroStudio",
+        "CornellBox",
+        "FiligreeWorkshop",
+        "GlossyMaterials",
+        "HFGeometry",
+        "IrregularAtrium",
+        "LayeredMesaVista",
+        "MovingOcclusionGallery",
+        "ReflectiveTransitHall"
+      ],
+      "training_label_count": 20880,
+      "heldout_label_count": 1080,
+      "fold_fingerprint": "821be9476549b7e0ffe1eca477357db7eab712f4fc5291f03a50ba995371a903",
+      "training_labels_csv_sha256": "e37a521c273a048d90e4f05fb40efcad32b1aa79f5b246d39332838ce11c9766",
+      "training_labels_manifest_sha256": "436c59accdbd70baf188aae0b0e991c4f85f2d07027e680b3f91a05cd8662ceb",
+      "repository_checkpoint_path": "results/feature_predictor/models/loso/model_heldout_DynamicOcclusion.json",
+      "repository_checkpoint_sha256": "2726e5a46d3d7c9cc4a61a9fbde7baa82f9e78b31706b44e27b7a068ff116998",
+      "repository_checkpoint_byte_identical": false,
+      "repository_model_parameters_identical": true,
+      "repository_checkpoint_metadata_difference_fields": [
+        "trained_utc",
+        "training_labels_csv",
+        "training_labels_manifest"
+      ],
+      "ridge_alpha": 1.0,
+      "feature_names": [
+        "age",
+        "motion",
+        "input_change"
+      ],
+      "saved_training_feature_mean": [
+        5.6996168582375475,
+        5.334331587454116e-05,
+        0.010995259189893969
+      ],
+      "saved_training_feature_population_std": [
+        4.090382122350215,
+        0.0007782995641496966,
+        0.08323945246095835
+      ],
+      "saved_standardized_coefficients": [
+        0.3397591086165797,
+        -0.07319475089061998,
+        2.971389580550213
+      ],
+      "raw_feature_unit_coefficients": [
+        0.08306292626307588,
+        -94.04444543224986,
+        35.69689002872621
+      ],
+      "intercept_standardized_feature_coordinates": 0.4551617903503338,
+      "intercept_original_feature_units": -0.4057449800532835,
+      "target_transform": "none; target is unscaled gain_mse",
+      "preprocessing_stats_max_abs_error": 0.0,
+      "prediction_rows_checked": 1080,
+      "max_abs_prediction_discrepancy": 3.552713678800501e-15
+    },
+    {
+      "heldout_scene": "GlossyMaterials",
+      "checkpoint_path": "source-sha256:919a929d568c8fae4369d9d22112ad2de7b62c720a5974f7c803c0323d6b175c",
+      "checkpoint_sha256": "919a929d568c8fae4369d9d22112ad2de7b62c720a5974f7c803c0323d6b175c",
+      "fold_unit_state_path": "source-id:unit_state.json:locator-sha256:5e8ff577c6cd52f1c8d69b5d046aa775d600ef02a659da089773dbfc5742c221",
+      "fold_status": "VALIDATED",
+      "training_scenes": [
+        "Arcade",
+        "Bunny",
+        "ChiaroscuroStudio",
+        "CornellBox",
+        "DynamicOcclusion",
+        "FiligreeWorkshop",
+        "HFGeometry",
+        "IrregularAtrium",
+        "LayeredMesaVista",
+        "MovingOcclusionGallery",
+        "ReflectiveTransitHall"
+      ],
+      "training_label_count": 19800,
+      "heldout_label_count": 2160,
+      "fold_fingerprint": "327d4d8dcb4688f7734be4dafcf20df0befde791d91259e8198238c30b554dd2",
+      "training_labels_csv_sha256": "e37a521c273a048d90e4f05fb40efcad32b1aa79f5b246d39332838ce11c9766",
+      "training_labels_manifest_sha256": "436c59accdbd70baf188aae0b0e991c4f85f2d07027e680b3f91a05cd8662ceb",
+      "repository_checkpoint_path": "results/feature_predictor/models/loso/model_heldout_GlossyMaterials.json",
+      "repository_checkpoint_sha256": "d48fafb37223cec02b68628e3aca5f78660cc95cb92bbfe546696c5e265050df",
+      "repository_checkpoint_byte_identical": false,
+      "repository_model_parameters_identical": true,
+      "repository_checkpoint_metadata_difference_fields": [
+        "trained_utc",
+        "training_labels_csv",
+        "training_labels_manifest"
+      ],
+      "ridge_alpha": 1.0,
+      "feature_names": [
+        "age",
+        "motion",
+        "input_change"
+      ],
+      "saved_training_feature_mean": [
+        5.691313131313131,
+        5.625194710386499e-05,
+        0.011617493411787761
+      ],
+      "saved_training_feature_population_std": [
+        4.090302067446607,
+        0.0007991417706647046,
+        0.08589712709060289
+      ],
+      "saved_standardized_coefficients": [
+        0.35192862908505756,
+        -0.0745468884163504,
+        3.031200319685113
+      ],
+      "raw_feature_unit_coefficients": [
+        0.08603976510340003,
+        -93.28368401309358,
+        35.28872760188886
+      ],
+      "intercept_standardized_feature_coordinates": 0.47204521218426954,
+      "intercept_original_feature_units": -0.42235320433036694,
+      "target_transform": "none; target is unscaled gain_mse",
+      "preprocessing_stats_max_abs_error": 0.0,
+      "prediction_rows_checked": 2160,
+      "max_abs_prediction_discrepancy": 1.7763568394002505e-15
+    },
+    {
+      "heldout_scene": "HFGeometry",
+      "checkpoint_path": "source-sha256:a768139129b4f8db8a829f32e8dd97bb2c1b36603eae13a84569692d129a512e",
+      "checkpoint_sha256": "a768139129b4f8db8a829f32e8dd97bb2c1b36603eae13a84569692d129a512e",
+      "fold_unit_state_path": "source-id:unit_state.json:locator-sha256:589f9296264c4f76696b997c12b768951312977181bbba056d4c3ecbbb854583",
+      "fold_status": "VALIDATED",
+      "training_scenes": [
+        "Arcade",
+        "Bunny",
+        "ChiaroscuroStudio",
+        "CornellBox",
+        "DynamicOcclusion",
+        "FiligreeWorkshop",
+        "GlossyMaterials",
+        "IrregularAtrium",
+        "LayeredMesaVista",
+        "MovingOcclusionGallery",
+        "ReflectiveTransitHall"
+      ],
+      "training_label_count": 19800,
+      "heldout_label_count": 2160,
+      "fold_fingerprint": "1eb734c47085af9e679281f2d8fbdd585c09ab30372f7936db2787165835cf5d",
+      "training_labels_csv_sha256": "e37a521c273a048d90e4f05fb40efcad32b1aa79f5b246d39332838ce11c9766",
+      "training_labels_manifest_sha256": "436c59accdbd70baf188aae0b0e991c4f85f2d07027e680b3f91a05cd8662ceb",
+      "repository_checkpoint_path": "results/feature_predictor/models/loso/model_heldout_HFGeometry.json",
+      "repository_checkpoint_sha256": "f1da5007b4bb5a9ad447e8c20a02b7f6c00fc25a31fa1c96cf1cdaf3731213db",
+      "repository_checkpoint_byte_identical": false,
+      "repository_model_parameters_identical": true,
+      "repository_checkpoint_metadata_difference_fields": [
+        "trained_utc",
+        "training_labels_csv",
+        "training_labels_manifest"
+      ],
+      "ridge_alpha": 1.0,
+      "feature_names": [
+        "age",
+        "motion",
+        "input_change"
+      ],
+      "saved_training_feature_mean": [
+        5.691313131313131,
+        5.625204513315856e-05,
+        0.011606161526094595
+      ],
+      "saved_training_feature_population_std": [
+        4.090302067446607,
+        0.0007991417637709067,
+        0.08597472826899903
+      ],
+      "saved_standardized_coefficients": [
+        0.3612848809080348,
+        -0.07521743505399768,
+        3.0305237234587676
+      ],
+      "raw_feature_unit_coefficients": [
+        0.0883271882982395,
+        -94.12276827964727,
+        35.249006126274914
+      ],
+      "intercept_standardized_feature_coordinates": 0.4803292470200494,
+      "intercept_original_feature_units": -0.42617950012020867,
+      "target_transform": "none; target is unscaled gain_mse",
+      "preprocessing_stats_max_abs_error": 0.0,
+      "prediction_rows_checked": 2160,
+      "max_abs_prediction_discrepancy": 1.7763568394002505e-15
+    },
+    {
+      "heldout_scene": "ChiaroscuroStudio",
+      "checkpoint_path": "source-sha256:371aa392558d4c24bdd3f4200200cbc594c6f9476bc2eba6e09035381e46c8ca",
+      "checkpoint_sha256": "371aa392558d4c24bdd3f4200200cbc594c6f9476bc2eba6e09035381e46c8ca",
+      "fold_unit_state_path": "source-id:unit_state.json:locator-sha256:253a7c66dcdf066215c6fe9ebce9a097a192a8397705b0af2d516d3d1e1263ae",
+      "fold_status": "VALIDATED",
+      "training_scenes": [
+        "Arcade",
+        "Bunny",
+        "CornellBox",
+        "DynamicOcclusion",
+        "FiligreeWorkshop",
+        "GlossyMaterials",
+        "HFGeometry",
+        "IrregularAtrium",
+        "LayeredMesaVista",
+        "MovingOcclusionGallery",
+        "ReflectiveTransitHall"
+      ],
+      "training_label_count": 19800,
+      "heldout_label_count": 2160,
+      "fold_fingerprint": "27d75c55f93917cacb99edc126e1c906c2524b94508548579d1a7f719a0c23f0",
+      "training_labels_csv_sha256": "e37a521c273a048d90e4f05fb40efcad32b1aa79f5b246d39332838ce11c9766",
+      "training_labels_manifest_sha256": "436c59accdbd70baf188aae0b0e991c4f85f2d07027e680b3f91a05cd8662ceb",
+      "repository_checkpoint_path": "results/feature_predictor/models/loso/model_heldout_ChiaroscuroStudio.json",
+      "repository_checkpoint_sha256": "e2eaa6d77417ffb8bf7cb336ea0ce42ae4e75c6019a5794dc044a83c221c222e",
+      "repository_checkpoint_byte_identical": false,
+      "repository_model_parameters_identical": true,
+      "repository_checkpoint_metadata_difference_fields": [
+        "trained_utc",
+        "training_labels_csv",
+        "training_labels_manifest"
+      ],
+      "ridge_alpha": 1.0,
+      "feature_names": [
+        "age",
+        "motion",
+        "input_change"
+      ],
+      "saved_training_feature_mean": [
+        5.691313131313131,
+        5.6251727011710836e-05,
+        0.01076947972428324
+      ],
+      "saved_training_feature_population_std": [
+        4.090302067446608,
+        0.0007991417861504547,
+        0.0808971055947511
+      ],
+      "saved_standardized_coefficients": [
+        0.2772600966525621,
+        -0.07187626375869206,
+        3.040791381725337
+      ],
+      "raw_feature_unit_coefficients": [
+        0.06778474843195216,
+        -89.94181633890922,
+        37.588382913944876
+      ],
+      "intercept_standardized_feature_coordinates": 0.3789764307420928,
+      "intercept_original_feature_units": -0.4065557432721238,
+      "target_transform": "none; target is unscaled gain_mse",
+      "preprocessing_stats_max_abs_error": 0.0,
+      "prediction_rows_checked": 2160,
+      "max_abs_prediction_discrepancy": 7.105427357601002e-15
+    },
+    {
+      "heldout_scene": "FiligreeWorkshop",
+      "checkpoint_path": "source-sha256:dd345c99d61937b6b425f9cb714ef99559b8c3aa85a11017cfd024d75cc9a2ae",
+      "checkpoint_sha256": "dd345c99d61937b6b425f9cb714ef99559b8c3aa85a11017cfd024d75cc9a2ae",
+      "fold_unit_state_path": "source-id:unit_state.json:locator-sha256:e82af25d05802b4f18d42b214e4e8161d74e353286bc3c2b7223eb84bc3a8a8c",
+      "fold_status": "VALIDATED",
+      "training_scenes": [
+        "Arcade",
+        "Bunny",
+        "ChiaroscuroStudio",
+        "CornellBox",
+        "DynamicOcclusion",
+        "GlossyMaterials",
+        "HFGeometry",
+        "IrregularAtrium",
+        "LayeredMesaVista",
+        "MovingOcclusionGallery",
+        "ReflectiveTransitHall"
+      ],
+      "training_label_count": 19800,
+      "heldout_label_count": 2160,
+      "fold_fingerprint": "b72d18ccf14342ce8854b86ad90e46f1fafc5dde691588b1f3e86ed8984f7a57",
+      "training_labels_csv_sha256": "e37a521c273a048d90e4f05fb40efcad32b1aa79f5b246d39332838ce11c9766",
+      "training_labels_manifest_sha256": "436c59accdbd70baf188aae0b0e991c4f85f2d07027e680b3f91a05cd8662ceb",
+      "repository_checkpoint_path": "results/feature_predictor/models/loso/model_heldout_FiligreeWorkshop.json",
+      "repository_checkpoint_sha256": "74bb2e9e4b46138d2786486f874d297874ffbff206fbd28455bfa1f98d6d0242",
+      "repository_checkpoint_byte_identical": false,
+      "repository_model_parameters_identical": true,
+      "repository_checkpoint_metadata_difference_fields": [
+        "trained_utc",
+        "training_labels_csv",
+        "training_labels_manifest"
+      ],
+      "ridge_alpha": 1.0,
+      "feature_names": [
+        "age",
+        "motion",
+        "input_change"
+      ],
+      "saved_training_feature_mean": [
+        5.691313131313131,
+        5.6252226997520894e-05,
+        0.009068005579031297
+      ],
+      "saved_training_feature_population_std": [
+        4.090302067446607,
+        0.0007991417509795288,
+        0.08431879393292627
+      ],
+      "saved_standardized_coefficients": [
+        0.3683500276151766,
+        -0.08354580542605451,
+        3.1053148601586695
+      ],
+      "raw_feature_unit_coefficients": [
+        0.09005448046166456,
+        -104.54441320785736,
+        36.828264676424084
+      ],
+      "intercept_standardized_feature_coordinates": 0.480228292477386,
+      "intercept_original_feature_units": -0.3603780081964311,
+      "target_transform": "none; target is unscaled gain_mse",
+      "preprocessing_stats_max_abs_error": 0.0,
+      "prediction_rows_checked": 2160,
+      "max_abs_prediction_discrepancy": 1.7763568394002505e-15
+    },
+    {
+      "heldout_scene": "IrregularAtrium",
+      "checkpoint_path": "source-sha256:d025ecf2bfe78937b11b42364365aa2d19c5c13e82e5e6468235fa4fb648c44e",
+      "checkpoint_sha256": "d025ecf2bfe78937b11b42364365aa2d19c5c13e82e5e6468235fa4fb648c44e",
+      "fold_unit_state_path": "source-id:unit_state.json:locator-sha256:41c2037a9f05557b8896038452557992031e042e2dd978bb2cbcb46ca7591113",
+      "fold_status": "VALIDATED",
+      "training_scenes": [
+        "Arcade",
+        "Bunny",
+        "ChiaroscuroStudio",
+        "CornellBox",
+        "DynamicOcclusion",
+        "FiligreeWorkshop",
+        "GlossyMaterials",
+        "HFGeometry",
+        "LayeredMesaVista",
+        "MovingOcclusionGallery",
+        "ReflectiveTransitHall"
+      ],
+      "training_label_count": 19800,
+      "heldout_label_count": 2160,
+      "fold_fingerprint": "d0fdc92e67db675744421cb7d60f52168626ed882e134fa0a59f4c1b0ef24211",
+      "training_labels_csv_sha256": "e37a521c273a048d90e4f05fb40efcad32b1aa79f5b246d39332838ce11c9766",
+      "training_labels_manifest_sha256": "436c59accdbd70baf188aae0b0e991c4f85f2d07027e680b3f91a05cd8662ceb",
+      "repository_checkpoint_path": "results/feature_predictor/models/loso/model_heldout_IrregularAtrium.json",
+      "repository_checkpoint_sha256": "7ce4d2c281a402e2abe9db24f9873af6cbcac9920cb752c922b52c407221054d",
+      "repository_checkpoint_byte_identical": false,
+      "repository_model_parameters_identical": true,
+      "repository_checkpoint_metadata_difference_fields": [
+        "trained_utc",
+        "training_labels_csv",
+        "training_labels_manifest"
+      ],
+      "ridge_alpha": 1.0,
+      "feature_names": [
+        "age",
+        "motion",
+        "input_change"
+      ],
+      "saved_training_feature_mean": [
+        5.691313131313131,
+        5.6251381654190545e-05,
+        0.011826978251883873
+      ],
+      "saved_training_feature_population_std": [
+        4.090302067446607,
+        0.0007991418104333772,
+        0.08610422944564275
+      ],
+      "saved_standardized_coefficients": [
+        0.3577182299678429,
+        -0.0745133253112568,
+        3.0243957010006635
+      ],
+      "raw_feature_unit_coefficients": [
+        0.08745521090356792,
+        -93.24168043572641,
+        35.124821631554724
+      ],
+      "intercept_standardized_feature_coordinates": 0.4805099237795685,
+      "intercept_original_feature_units": -0.4274005946230967,
+      "target_transform": "none; target is unscaled gain_mse",
+      "preprocessing_stats_max_abs_error": 0.0,
+      "prediction_rows_checked": 2160,
+      "max_abs_prediction_discrepancy": 8.881784197001252e-16
+    },
+    {
+      "heldout_scene": "LayeredMesaVista",
+      "checkpoint_path": "source-sha256:af5245e12c81cd35765fca75416e1fb0b8ed496addc57399ac16d4f90794236c",
+      "checkpoint_sha256": "af5245e12c81cd35765fca75416e1fb0b8ed496addc57399ac16d4f90794236c",
+      "fold_unit_state_path": "source-id:unit_state.json:locator-sha256:5e7ef94549b4540aeab00b4d15d4f2ffdc1b2e9eea91c32f2924029e1e483eab",
+      "fold_status": "VALIDATED",
+      "training_scenes": [
+        "Arcade",
+        "Bunny",
+        "ChiaroscuroStudio",
+        "CornellBox",
+        "DynamicOcclusion",
+        "FiligreeWorkshop",
+        "GlossyMaterials",
+        "HFGeometry",
+        "IrregularAtrium",
+        "MovingOcclusionGallery",
+        "ReflectiveTransitHall"
+      ],
+      "training_label_count": 19800,
+      "heldout_label_count": 2160,
+      "fold_fingerprint": "c160958e30e9c6381189709736fb97a205f585b80108c19f631b2b29dfdf67b7",
+      "training_labels_csv_sha256": "e37a521c273a048d90e4f05fb40efcad32b1aa79f5b246d39332838ce11c9766",
+      "training_labels_manifest_sha256": "436c59accdbd70baf188aae0b0e991c4f85f2d07027e680b3f91a05cd8662ceb",
+      "repository_checkpoint_path": "results/feature_predictor/models/loso/model_heldout_LayeredMesaVista.json",
+      "repository_checkpoint_sha256": "062cf3ead0b1b48e2e951e473840895fc79b6fc654116f0b8f33598ed673ba81",
+      "repository_checkpoint_byte_identical": false,
+      "repository_model_parameters_identical": true,
+      "repository_checkpoint_metadata_difference_fields": [
+        "trained_utc",
+        "training_labels_csv",
+        "training_labels_manifest"
+      ],
+      "ridge_alpha": 1.0,
+      "feature_names": [
+        "age",
+        "motion",
+        "input_change"
+      ],
+      "saved_training_feature_mean": [
+        5.691313131313131,
+        5.624989804813927e-05,
+        0.011847064747158418
+      ],
+      "saved_training_feature_population_std": [
+        4.090302067446607,
+        0.0007991419147346229,
+        0.08614227395634272
+      ],
+      "saved_standardized_coefficients": [
+        0.3585935371186822,
+        -0.07444148433332687,
+        3.0230430212736064
+      ],
+      "raw_feature_unit_coefficients": [
+        0.08766920662721034,
+        -93.15177061892345,
+        35.0936059896178
+      ],
+      "intercept_standardized_feature_coordinates": 0.4805327935370367,
+      "intercept_original_feature_units": -0.42893655812216014,
+      "target_transform": "none; target is unscaled gain_mse",
+      "preprocessing_stats_max_abs_error": 0.0,
+      "prediction_rows_checked": 2160,
+      "max_abs_prediction_discrepancy": 8.881784197001252e-16
+    },
+    {
+      "heldout_scene": "MovingOcclusionGallery",
+      "checkpoint_path": "source-sha256:5ffd0d61be6de6e24230404352b2a34f6183d85b4303d47a33dca05fe23f01e3",
+      "checkpoint_sha256": "5ffd0d61be6de6e24230404352b2a34f6183d85b4303d47a33dca05fe23f01e3",
+      "fold_unit_state_path": "source-id:unit_state.json:locator-sha256:746b04014beff4bea3097672769fae63f0405c808d85ce2e579c0bee258fc0aa",
+      "fold_status": "VALIDATED",
+      "training_scenes": [
+        "Arcade",
+        "Bunny",
+        "ChiaroscuroStudio",
+        "CornellBox",
+        "DynamicOcclusion",
+        "FiligreeWorkshop",
+        "GlossyMaterials",
+        "HFGeometry",
+        "IrregularAtrium",
+        "LayeredMesaVista",
+        "ReflectiveTransitHall"
+      ],
+      "training_label_count": 19800,
+      "heldout_label_count": 2160,
+      "fold_fingerprint": "f439a32c2e49997f40b52e4e889a68a0cd8c4ce3e3ff55294516ac485d3b8eb8",
+      "training_labels_csv_sha256": "e37a521c273a048d90e4f05fb40efcad32b1aa79f5b246d39332838ce11c9766",
+      "training_labels_manifest_sha256": "436c59accdbd70baf188aae0b0e991c4f85f2d07027e680b3f91a05cd8662ceb",
+      "repository_checkpoint_path": "results/feature_predictor/models/loso/model_heldout_MovingOcclusionGallery.json",
+      "repository_checkpoint_sha256": "9b6350966b4cf5f0e03e7baf3073bf5a227e9a2bd9b40658a1be2db53a142711",
+      "repository_checkpoint_byte_identical": false,
+      "repository_model_parameters_identical": true,
+      "repository_checkpoint_metadata_difference_fields": [
+        "trained_utc",
+        "training_labels_csv",
+        "training_labels_manifest"
+      ],
+      "ridge_alpha": 1.0,
+      "feature_names": [
+        "age",
+        "motion",
+        "input_change"
+      ],
+      "saved_training_feature_mean": [
+        5.691313131313131,
+        5.2863270423519906e-05,
+        0.012219730259306602
+      ],
+      "saved_training_feature_population_std": [
+        4.090302067446607,
+        0.0007918441637928239,
+        0.08621389089495328
+      ],
+      "saved_standardized_coefficients": [
+        0.3552720631596634,
+        -0.07048223099361553,
+        3.018002626446861
+      ],
+      "raw_feature_unit_coefficients": [
+        0.08685717027775504,
+        -89.01022981089537,
+        35.0059902774151
+      ],
+      "intercept_standardized_feature_coordinates": 0.4808695869794554,
+      "intercept_original_feature_units": -0.4365201535720014,
+      "target_transform": "none; target is unscaled gain_mse",
+      "preprocessing_stats_max_abs_error": 0.0,
+      "prediction_rows_checked": 2160,
+      "max_abs_prediction_discrepancy": 2.220446049250313e-16
+    },
+    {
+      "heldout_scene": "ReflectiveTransitHall",
+      "checkpoint_path": "source-sha256:ebe47ac45c5406d8b69826ea80d81544cc6354a3813f855c183da8c518c49bd8",
+      "checkpoint_sha256": "ebe47ac45c5406d8b69826ea80d81544cc6354a3813f855c183da8c518c49bd8",
+      "fold_unit_state_path": "source-id:unit_state.json:locator-sha256:9024fe3389d5cc212acf10b5a6d4974d7d936fa0789867d07961d6b3990e5251",
+      "fold_status": "VALIDATED",
+      "training_scenes": [
+        "Arcade",
+        "Bunny",
+        "ChiaroscuroStudio",
+        "CornellBox",
+        "DynamicOcclusion",
+        "FiligreeWorkshop",
+        "GlossyMaterials",
+        "HFGeometry",
+        "IrregularAtrium",
+        "LayeredMesaVista",
+        "MovingOcclusionGallery"
+      ],
+      "training_label_count": 19800,
+      "heldout_label_count": 2160,
+      "fold_fingerprint": "6a9d6a7dfd2fce166aab607ab836bbf64256d740f766fab77867576af34d33e3",
+      "training_labels_csv_sha256": "e37a521c273a048d90e4f05fb40efcad32b1aa79f5b246d39332838ce11c9766",
+      "training_labels_manifest_sha256": "436c59accdbd70baf188aae0b0e991c4f85f2d07027e680b3f91a05cd8662ceb",
+      "repository_checkpoint_path": "results/feature_predictor/models/loso/model_heldout_ReflectiveTransitHall.json",
+      "repository_checkpoint_sha256": "2dc0db70963e25471080a19595c6ed8f2f6da09a4784d2d99abcef4abf623195",
+      "repository_checkpoint_byte_identical": false,
+      "repository_model_parameters_identical": true,
+      "repository_checkpoint_metadata_difference_fields": [
+        "trained_utc",
+        "training_labels_csv",
+        "training_labels_manifest"
+      ],
+      "ridge_alpha": 1.0,
+      "feature_names": [
+        "age",
+        "motion",
+        "input_change"
+      ],
+      "saved_training_feature_mean": [
+        5.691313131313131,
+        5.6251666008919835e-05,
+        0.009659452980526253
+      ],
+      "saved_training_feature_population_std": [
+        4.090302067446607,
+        0.0007991417904430689,
+        0.06914033711933071
+      ],
+      "saved_standardized_coefficients": [
+        0.2546985715986593,
+        -0.08318769948781891,
+        3.214215810202181
+      ],
+      "raw_feature_unit_coefficients": [
+        0.06226889051195582,
+        -104.09629490368296,
+        46.48828663728817
+      ],
+      "intercept_standardized_feature_coordinates": 0.34942029166643535,
+      "intercept_original_feature_units": -0.4481672914809824,
+      "target_transform": "none; target is unscaled gain_mse",
+      "preprocessing_stats_max_abs_error": 0.0,
+      "prediction_rows_checked": 2160,
+      "max_abs_prediction_discrepancy": 2.842170943040401e-14
+    }
+  ],
+  "coefficient_summary_standardized_space": [
+    {
+      "feature": "age",
+      "standardized_mean": 0.32174482452760933,
+      "standardized_sd_sample": 0.0636908720681803,
+      "standardized_min": 0.153353563560205,
+      "standardized_max": 0.3683500276151766,
+      "positive_folds": 12,
+      "negative_folds": 0,
+      "zero_folds": 0,
+      "mean_abs_standardized_coefficient": 0.32174482452760933,
+      "mean_signed_l1_standardized": 0.10262745929317497,
+      "sd_signed_l1_standardized_sample": 0.01932177638651321,
+      "raw_unit_mean": 0.07865833846054487,
+      "raw_unit_sd_sample": 0.015568196306010857,
+      "mean_signed_l1_original_unit": 0.0006070301924894357,
+      "sd_signed_l1_original_unit_sample": 0.00012523674314242995
+    },
+    {
+      "feature": "motion",
+      "standardized_mean": -0.06744249231809703,
+      "standardized_sd_sample": 0.018464519002979254,
+      "standardized_min": -0.08354580542605451,
+      "standardized_max": -0.02663012255877565,
+      "positive_folds": 0,
+      "negative_folds": 12,
+      "zero_folds": 0,
+      "mean_abs_standardized_coefficient": 0.06744249231809703,
+      "mean_signed_l1_standardized": -0.021434644722574888,
+      "sd_signed_l1_standardized_sample": 0.005212833805185242,
+      "raw_unit_mean": -102.55072918379017,
+      "raw_unit_sd_sample": 47.24525895063331,
+      "mean_signed_l1_original_unit": -0.73631735426622,
+      "sd_signed_l1_original_unit_sample": 0.04641346316988699
+    },
+    {
+      "feature": "input_change",
+      "standardized_mean": 2.8504538418175254,
+      "standardized_sd_sample": 0.6472128282453594,
+      "standardized_min": 0.807700298435642,
+      "standardized_max": 3.214215810202181,
+      "positive_folds": 12,
+      "negative_folds": 0,
+      "zero_folds": 0,
+      "mean_abs_standardized_coefficient": 2.8504538418175254,
+      "mean_signed_l1_standardized": 0.8759378959842502,
+      "sd_signed_l1_standardized_sample": 0.02200210193610789,
+      "raw_unit_mean": 34.60504328983367,
+      "raw_unit_sd_sample": 7.582983403291586,
+      "mean_signed_l1_original_unit": 0.26307561554129055,
+      "sd_signed_l1_original_unit_sample": 0.04634882789357087
+    }
+  ],
+  "arcade_fold_comparison": [
+    {
+      "feature": "age",
+      "arcade_heldout_standardized_coefficient": 0.3530981231557973,
+      "other_11_mean_standardized_coefficient": 0.31889452465231954,
+      "arcade_minus_other_mean": 0.03420359850347776,
+      "other_11_min": 0.153353563560205,
+      "other_11_max": 0.3683500276151766,
+      "arcade_heldout_signed_l1_standardized": 0.10384270815389463,
+      "other_11_mean_signed_l1_standardized": 0.10251698212401865
+    },
+    {
+      "feature": "motion",
+      "arcade_heldout_standardized_coefficient": -0.02663012255877565,
+      "other_11_mean_standardized_coefficient": -0.0711527077507626,
+      "arcade_minus_other_mean": 0.04452258519198695,
+      "other_11_min": -0.08354580542605451,
+      "other_11_max": -0.03141961665318745,
+      "arcade_heldout_signed_l1_standardized": -0.007831658860880532,
+      "other_11_mean_signed_l1_standardized": -0.022671279800910736
+    },
+    {
+      "feature": "input_change",
+      "arcade_heldout_standardized_coefficient": 3.0205887282274664,
+      "other_11_mean_standardized_coefficient": 2.834987033962076,
+      "arcade_minus_other_mean": 0.1856016942653902,
+      "other_11_min": 0.807700298435642,
+      "other_11_max": 3.214215810202181,
+      "arcade_heldout_signed_l1_standardized": 0.8883256329852249,
+      "other_11_mean_signed_l1_standardized": 0.8748117380750706
+    }
+  ],
+  "arcade_exclusion_summary": [
+    {
+      "feature": "age",
+      "folds": 11,
+      "standardized_mean_delta": 0.0370926205740881,
+      "standardized_mean_absolute_delta": 0.0370926205740881,
+      "raw_unit_mean_delta": 0.00902635486950298,
+      "raw_unit_mean_absolute_delta": 0.00902635486950298,
+      "standardized_sign_flips": 0
+    },
+    {
+      "feature": "motion",
+      "folds": 11,
+      "standardized_mean_delta": 0.03546125885074479,
+      "standardized_mean_absolute_delta": 0.04343114920494304,
+      "raw_unit_mean_delta": -529612.3268732753,
+      "raw_unit_mean_absolute_delta": 529612.3268732753,
+      "standardized_sign_flips": 0
+    },
+    {
+      "feature": "input_change",
+      "folds": 11,
+      "standardized_mean_delta": 0.1640824984772449,
+      "standardized_mean_absolute_delta": 0.1640824984772449,
+      "raw_unit_mean_delta": 0.0069590889819907435,
+      "raw_unit_mean_absolute_delta": 0.010072336523934052,
+      "standardized_sign_flips": 0
+    }
+  ],
+  "figure": {
+    "created": true,
+    "path": "loso_signed_normalized_coefficients.png",
+    "coefficient_space": "standardized features"
+  },
+  "outputs": [
+    "loso_model_coefficients.csv",
+    "loso_arcade_exclusion_diagnostic.csv",
+    "loso_coefficient_diagnostics.md",
+    "supplementary_table_s27.tex",
+    "loso_signed_normalized_coefficients.png"
+  ],
+  "limitations": [
+    "Fold coefficients depend on different training-scene distributions and fold-specific feature means and standard deviations.",
+    "Correlated predictors can redistribute coefficients without changing predictions proportionally.",
+    "Original-unit coefficients depend on feature units; their magnitudes are not directly comparable as feature importance.",
+    "Signed L1-normalized coefficients are descriptive summaries, not causal effects or isolated feature importance.",
+    "The Arcade-exclusion models are retrospective CPU diagnostics and were not used in the published streaming evaluation."
+  ],
+  "reproduction_command": "python src/research_pipeline/publication/loso_interpretability_coefficients.py --output-dir runs/publication/loso_interpretability_coefficients"
+}

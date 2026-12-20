@@ -1,0 +1,25 @@
+{
+  "design_fingerprint": "72780379cfce310c8575e2be4e4cfb05a87a6441bf33e4f4e482eaa19a28115c",
+  "expected_units": 150,
+  "experiment_id": "denoising_controlled_cross_backend_timing_20261114",
+  "process_level_csv_sha256": "bae39de3f1770d4e78a3a543d7d989afcf1893701fb7736d70f219ea222e927e",
+  "process_level_rows": 240,
+  "schema": "controlled_backend_timing_aggregate_v1",
+  "speedup_csv_sha256": "4710f3297b4905bc449f3ce488aeb5dd2ea09b9b7568a7c129c6b4acd369fca2",
+  "tables": [
+    "source-id:process_level_timing.csv:locator-sha256:be456270e0ced28cbb94baab680de3965a0e23bb24dd10a79b4c8f3b461302d2",
+    "source-id:trajectory_timing_summary.csv:locator-sha256:a8a4004ab04d82aae11c0b27c25ce1117b6326ac4a6da96f6411b9282f2214b2",
+    "source-id:speedup_summary.csv:locator-sha256:7e4ead596af77b1996c35daec944b42731a3a7c5acdaae45e8d4c2aa3571c683"
+  ],
+  "timing_validity": "EXPLORATORY_WDDM",
+  "trajectory_summary_rows": 24,
+  "trajectory_summary_sha256": "be82d1a8fc252415893e80342e2f1475471d87bd8d28c40272bdf519b00e6fb0",
+  "valid_units": 150,
+  "oidn_worker_provenance": {
+    "historical_worker_module": "src.research_pipeline.streaming_worker",
+    "historical_source_id": "source-id:streaming_worker.py:locator-sha256:df346bad64d5387cb5ed8e3dfc57cf5ab12e0d7e913ba46362901df2aa49b678",
+    "historical_sha256": "5a25686b8a9762ae57d16523263f3cbe641bf5c3b2629f165cf69cf006e1b05c",
+    "process_units": 120,
+    "historical_source_included": false
+  }
+}

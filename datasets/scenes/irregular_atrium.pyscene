@@ -1,0 +1,104 @@
+from falcor import *
+
+floor_mat = StandardMaterial("AtriumFloor")
+floor_mat.baseColor = float4(0.34, 0.36, 0.38, 1.0)
+floor_mat.roughness = 0.86
+
+stone_mat = StandardMaterial("AtriumStone")
+stone_mat.baseColor = float4(0.62, 0.56, 0.46, 1.0)
+stone_mat.roughness = 0.72
+
+accent_mat = StandardMaterial("AtriumOxide")
+accent_mat.baseColor = float4(0.18, 0.38, 0.42, 1.0)
+accent_mat.roughness = 0.44
+
+dark_mat = StandardMaterial("AtriumShadow")
+dark_mat.baseColor = float4(0.08, 0.09, 0.10, 1.0)
+dark_mat.roughness = 0.91
+
+cube = TriangleMesh.createCube()
+quad = TriangleMesh.createQuad()
+floor_mesh = sceneBuilder.addTriangleMesh(quad, floor_mat)
+stone_mesh = sceneBuilder.addTriangleMesh(cube, stone_mat)
+accent_mesh = sceneBuilder.addTriangleMesh(cube, accent_mat)
+dark_mesh = sceneBuilder.addTriangleMesh(cube, dark_mat)
+ground = sceneBuilder.addNode(
+    "Ground",
+    Transform(
+        scaling=float3(9.0, 1.0, 8.0),
+        translation=float3(0, -0.08, 0),
+        rotationEulerDeg=float3(0, 0, 0),
+    ),
+)
+sceneBuilder.addMeshInstance(ground, floor_mesh)
+
+piers = [
+    (-3.1, 0.15, -1.8, 0.42, 2.9, 0.48),
+    (-1.65, -0.20, -0.7, 0.32, 2.1, 0.36),
+    (0.05, 0.25, -2.2, 0.55, 3.5, 0.52),
+    (1.85, -0.05, -0.9, 0.36, 2.5, 0.45),
+    (3.05, 0.30, -2.5, 0.48, 3.2, 0.40),
+]
+for index, (x, y, z, sx, sy, sz) in enumerate(piers):
+    node = sceneBuilder.addNode(
+        "IrregularPier_{:02d}".format(index),
+        Transform(
+            scaling=float3(sx, sy, sz),
+            translation=float3(x, y + sy * 0.5, z),
+            rotationEulerDeg=float3(0, (index % 3 - 1) * 7.0, (index % 2) * 2.0),
+        ),
+    )
+    sceneBuilder.addMeshInstance(node, stone_mesh if index % 2 == 0 else accent_mesh)
+
+for index, (x, z, length, height) in enumerate((
+    (-2.2, -2.0, 2.4, 2.45),
+    (0.95, -1.2, 2.8, 2.85),
+    (2.2, -2.7, 1.8, 2.1),
+)):
+    node = sceneBuilder.addNode(
+        "CrossBeam_{:02d}".format(index),
+        Transform(
+            scaling=float3(length, 0.22, 0.34),
+            translation=float3(x, height, z),
+            rotationEulerDeg=float3(0, (index - 1) * 11.0, 0),
+        ),
+    )
+    sceneBuilder.addMeshInstance(node, dark_mesh if index == 1 else stone_mesh)
+
+for index, (x, y, z, scale) in enumerate((
+    (-2.5, 0.35, 0.15, 0.34),
+    (-0.65, 0.45, 1.25, 0.43),
+    (1.55, 0.31, 0.30, 0.28),
+    (2.75, 0.55, 1.7, 0.48),
+)):
+    sphere_mesh = sceneBuilder.addTriangleMesh(
+        TriangleMesh.createSphere(),
+        accent_mat if index % 2 == 0 else stone_mat,
+    )
+    node = sceneBuilder.addNode(
+        "OccludedProp_{:02d}".format(index),
+        Transform(
+            scaling=scale,
+            translation=float3(x, y, z),
+        ),
+    )
+    sceneBuilder.addMeshInstance(node, sphere_mesh)
+
+key = DistantLight("AtriumKey")
+key.direction = float3(-0.42, -1.0, -0.28)
+key.intensity = float3(3.7, 3.45, 3.1)
+key.angle = 0.11
+sceneBuilder.addLight(key)
+
+fill = DistantLight("AtriumFill")
+fill.direction = float3(0.65, -0.65, 0.3)
+fill.intensity = float3(0.38, 0.5, 0.62)
+fill.angle = 0.16
+sceneBuilder.addLight(fill)
+
+camera = Camera("IrregularAtriumCamera")
+camera.position = float3(0.0, 2.65, 8.8)
+camera.target = float3(0.0, 1.1, -0.9)
+camera.up = float3(0.0, 1.0, 0.0)
+camera.focalLength = 38.0
+sceneBuilder.addCamera(camera)

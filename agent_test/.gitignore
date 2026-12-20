@@ -1,0 +1,6 @@
+vendor/
+tmp/
+.venv/
+logs/
+__pycache__/
+*.pyc

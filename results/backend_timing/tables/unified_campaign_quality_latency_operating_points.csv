@@ -1,0 +1,5 @@
+method,configuration,scene_count,trajectory_count,scene_macro_hdr_rmse,scene_macro_hdr_flip,scene_macro_host_wall_latency_ms,latency_reduction_vs_fullrun_pct,quality_source,timing_source
+FullRUN,FullRUN_HIGH,12,24,0.18079624365544877,0.0822701200740994,14.942662499999999,0.0,fresh 2026-11-26 validated quality outputs,fresh randomized-within-block 2026-11-26 unified K4 host-wall campaign
+FeaturePredictor,FeaturePredictor_K4_H48_HIGH,12,24,0.20476392488932343,0.12004109411888446,11.646577083333334,22.05822032496997,fresh 2026-11-26 validated quality outputs,fresh randomized-within-block 2026-11-26 unified K4 host-wall campaign
+Round-Robin,RoundRobinK4,12,24,0.5307423149551448,0.11441976125206565,11.580554166666667,22.50006204271382,fresh 2026-11-26 validated quality outputs,fresh randomized-within-block 2026-11-26 unified K4 host-wall campaign
+Age/Motion,AgeMotion_K4_H48_HIGH,12,24,0.5095726962185997,0.1338206988342184,10.671204166666666,28.585657564930838,fresh 2026-11-26 validated quality outputs,fresh randomized-within-block 2026-11-26 unified K4 host-wall campaign

@@ -1,0 +1,1769 @@
+{
+  "schema": "feature_matched_control_experiment_manifest_v1",
+  "created_utc": "2026-12-15T09:59:42.520065+00:00",
+  "status": "QUALITY_COMPLETE_VALIDATED",
+  "experiment_id": "quality_feature_matched_control_amc_20261215",
+  "configuration_id": "AgeMotionChange_K4_H48_HIGH",
+  "output_root": "runs/benchmark/feature_matched_control",
+  "software_revision": {
+    "git_head": null,
+    "source_sha256": {
+      "scheduler": "b5fe10248028b2fb0353b6d2c8bb77038dae8fa8d3e0e4d6f8b64cce08b435df",
+      "streaming_worker": "6ac540fd8756b27aacc83b1a4ac955e302655279eb2a1c36d73a354f8a92cbf0",
+      "runner": "8469a06548793cc25935664ebcd6c52945de44d770a642299dd2bb6fff93d6ee",
+      "analysis": "eef7250f07f7a930868f6d6201b977bc1b7141af196d8e15941b2a068ebdd46b",
+      "lock_preparation": "d431f1939739dbd24b6ddc218913322ccb3e7884cf3a43c40bea6f992189d1da",
+      "regression_test": "aea8cb1e08912210aa338f4a671b8bd1380ea644b372a25948df4d19b1199e49",
+      "as_run_config": "66a2b6ddacb0eae5791d592e4da300e828d443c0c88d98e03304495d9f9b27f7",
+      "protocol_lock": "183252e74ce255785627164e3315f516119c8eb41b0ea29292cf96a41abc1f0e"
+    },
+    "configuration_sha256": "66a2b6ddacb0eae5791d592e4da300e828d443c0c88d98e03304495d9f9b27f7",
+    "design_fingerprint": "49afef6a85da12274a9b17bf9cb8100a685cfae470b075524133c36cfe51ef99"
+  },
+  "execution_environment": {
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "numpy": "2.3.5",
+    "opencv_python": "4.13.0.92",
+    "pyyaml": "6.0.3",
+    "flip_evaluator": null,
+    "hdr_flip_version": "1.7",
+    "hdr_flip_wheel_sha256": "12ccbc9e91eed9b0e6422dddcfaa2836a0b0edac1bbc241d9058742188af88c5",
+    "oidn": "2.5.1",
+    "cuda_runtime": "13.2",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "gpu_driver": "617.42",
+    "gpu_mode": "WDDM; shared/interference monitoring retained",
+    "all_units_same_gpu_and_driver": true
+  },
+  "protocol_freeze_environment": {
+    "python": "3.14.0",
+    "packages": {
+      "numpy": "2.3.5",
+      "opencv-python": "4.13.0.92",
+      "PyYAML": "6.0.3",
+      "pytest": "8.4.2"
+    },
+    "platform": "win32",
+    "git_head": null,
+    "worktree_status_sha256": "5cc062de36eaa5840fe9a60949c6a45660b78d15dd969acdaaab4696a168fcde",
+    "source_sha256": {
+      "scheduler": "b5fe10248028b2fb0353b6d2c8bb77038dae8fa8d3e0e4d6f8b64cce08b435df",
+      "worker": "6ac540fd8756b27aacc83b1a4ac955e302655279eb2a1c36d73a354f8a92cbf0",
+      "runner": "8469a06548793cc25935664ebcd6c52945de44d770a642299dd2bb6fff93d6ee",
+      "runtime_config": "02c0bbe088463db68999abe9ba005ac72ca224b89fc1a41f7831107542dfb490"
+    },
+    "native_runtime_sha256": {
+      "oidn_core": "64ceb78b1e10342a5323ead6f346d7f2b2e1c69fe17c399bebbcef3df26bed16",
+      "oidn_cuda": "2216a1f96ae5c1c0b0a879b6a1f6c5fdaee409473dafb96751b1c27c29d321ba",
+      "oidn_runner": "5442dc395301081342e84caf82de9ef5576654cf14f66d1acddadbe39c2634be",
+      "cuda_runtime": "7c50bf7f7398b5d1b654af19ff6a679988cf251cab677dbd8abac69fa1cce310"
+    },
+    "runner_runtime_preflight": "PASS",
+    "environment_variables_required": [
+      "RESEARCH_DATA_ROOT",
+      "RESEARCH_EXISTING_VIEW_ROOT",
+      "RESEARCH_EXISTING_VIEW_MANIFEST",
+      "RESEARCH_OIDN_BINARY_DIR",
+      "RESEARCH_OIDN_RUNNER",
+      "RESEARCH_CUDART_DLL",
+      "RESEARCH_REFERENCE_FINAL_RUN"
+    ]
+  },
+  "policy": {
+    "policy": "AgeMotionChange",
+    "score": "Rank01(age) + Rank01(motion) + Rank01(input_change)",
+    "rank": "shared stable ordinal rank routine; constant-valued features receive zero rank",
+    "selection": "exactly four highest scores; final score ties by ascending core ID",
+    "features": {
+      "age": "nonnegative elapsed frames since last core refresh",
+      "motion": "mean per-pixel magnitude from motion AOV channels 0 and 1 within clipped core",
+      "input_change": "mean absolute RGB difference between current and preceding noisy input within clipped core"
+    },
+    "weights": "unit weights; no fitted coefficients, area weighting, positivity cutoff, or tuning",
+    "decision_information": "pre-decision features only; no references, future frames, predictions, or oracle gains",
+    "cache": "each trajectory starts with the same full-frame initialization; continuous policy-specific state; no cut reset",
+    "quality_aggregation": "mean frame RMSE and HDR-FLIP over frames 24-39; mean two trajectories per scene; equal scene macro",
+    "uncertainty": "paired scene-cluster bootstrap, 20,000 percentile resamples, seed 20261118; pointwise descriptive intervals",
+    "retrospective_status": "additional retrospective control; not preregistered; not a new proposed method"
+  },
+  "cohort": [
+    {
+      "trajectory_id": "arcade_camera_cut_independent_128spp",
+      "scene_id": "Arcade",
+      "sequence_type": "camera_cut",
+      "resolution": [
+        1600,
+        900
+      ],
+      "input_manifest_sha256": "dcb18622fac50d9fc53e97449b3d27aa7c703eacae8aa13b74959fdade3c7872",
+      "dataset_audit_sha256": "66e7fe2bd4a50a263c524d8c3bd9927befd5e25834dc90fa6700cb907de6eec8",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "arcade_lateral_pan_independent_128spp",
+      "scene_id": "Arcade",
+      "sequence_type": "lateral_pan",
+      "resolution": [
+        1600,
+        900
+      ],
+      "input_manifest_sha256": "dd1e94fe1f61a00cde184db4393cd1e8e58742bcf90983edc1acab2946c8d3d1",
+      "dataset_audit_sha256": "757e2b2ac28862cd6e2a9e22c006cb35fd449ead882af5bb3cf5b4a7d5b9d9bc",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "bunny_camera_cut_independent_128spp",
+      "scene_id": "Bunny",
+      "sequence_type": "camera_cut",
+      "resolution": [
+        960,
+        540
+      ],
+      "input_manifest_sha256": "3efc0fc94e9fe1bdf231fa6b748376512f6a589270f4f8af1adf8e448f876464",
+      "dataset_audit_sha256": "863ef31899dbd0fa8cc39b0c8bb564422892d2ff4fd574514d71a719367cf788",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "bunny_lateral_pan_independent_128spp",
+      "scene_id": "Bunny",
+      "sequence_type": "lateral_pan",
+      "resolution": [
+        960,
+        540
+      ],
+      "input_manifest_sha256": "7a7dea710a224d1e67e7cfa0813db37da6fd33595608f0ff8dc6609506762d9a",
+      "dataset_audit_sha256": "ca201b66b425847b47e8cdcd398c442102b4cfab18d3a88d9da347645b081cbd",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "cornell_box_camera_cut_independent_128spp",
+      "scene_id": "CornellBox",
+      "sequence_type": "camera_cut",
+      "resolution": [
+        960,
+        540
+      ],
+      "input_manifest_sha256": "15b00fec6209b6dd3523c832810a43f78c80efb16c05b146d2c0bfd68a042ef4",
+      "dataset_audit_sha256": "5e5283bc05949ab2909052b82ffe0ca15b543bda0df09915acd52a0afe2a2d2e",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "cornell_box_lateral_pan_independent_128spp",
+      "scene_id": "CornellBox",
+      "sequence_type": "lateral_pan",
+      "resolution": [
+        960,
+        540
+      ],
+      "input_manifest_sha256": "2f5cded0a49369533823e69ad69ec87d135a5926e6c27162fba99edaae6b5d4a",
+      "dataset_audit_sha256": "ae72a0883ea87bedcf04de7d4dafcb56b4367748e25aa40cd5944c8348fd9e05",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "extension_dynamic_occlusion_camera_cut",
+      "scene_id": "DynamicOcclusion",
+      "sequence_type": "camera_cut",
+      "resolution": [
+        960,
+        540
+      ],
+      "input_manifest_sha256": "92381a5868bfca284682b4df7389f7b74393bfa04ceafd18b5e0a01e6e290d5c",
+      "dataset_audit_sha256": "78e9a8fc52beab8646dc4845ea99993a182be490aec7b57dacab3ca23b3d0402",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "dynamic_occlusion_lateral_pan_prepared_only",
+      "scene_id": "DynamicOcclusion",
+      "sequence_type": "lateral_pan",
+      "resolution": [
+        960,
+        540
+      ],
+      "input_manifest_sha256": "abe7964cd7aac02450faa3a23d33df3db8ba7b6452073d7a46e641871d7812b8",
+      "dataset_audit_sha256": "ca2d1eb86dcede920651fef8e3bb030b54636b1322a4eab56afe8c1055d84dc0",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "extension_glossy_materials_camera_cut",
+      "scene_id": "GlossyMaterials",
+      "sequence_type": "camera_cut",
+      "resolution": [
+        960,
+        540
+      ],
+      "input_manifest_sha256": "3acc5819bf7dc113b660ef2f02f2664734c0bc5b5325eae8dc16edeb7bc4edb0",
+      "dataset_audit_sha256": "e229ba34177a33b8fb64fe61f9969d0360ab3e16d91a047ddc461bbdc27c5849",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "extension_glossy_materials_lateral_pan",
+      "scene_id": "GlossyMaterials",
+      "sequence_type": "lateral_pan",
+      "resolution": [
+        960,
+        540
+      ],
+      "input_manifest_sha256": "98e2c11d9fbd84a429e8cbdd82a3078f6abb4e15c68b64e738ee8afbc7c87e08",
+      "dataset_audit_sha256": "ec9a29caf0541e47e252b94bcc22d2769798c487b4c3120d66332aba71c233f1",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "extension_hf_geometry_camera_cut",
+      "scene_id": "HFGeometry",
+      "sequence_type": "camera_cut",
+      "resolution": [
+        960,
+        540
+      ],
+      "input_manifest_sha256": "9d497f0c05b4de691e24ba09b0a2ebaf0324d91d04ca694c1d763d719548308f",
+      "dataset_audit_sha256": "5a448278fb80a9afbe462d7ae3743c967fc614dcd983f71aa040c507aa3855b8",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "extension_hf_geometry_lateral_pan",
+      "scene_id": "HFGeometry",
+      "sequence_type": "lateral_pan",
+      "resolution": [
+        960,
+        540
+      ],
+      "input_manifest_sha256": "4d03abc063aa7624945af82cd5d5e83762fb88477fe059b18b27c6c42801098e",
+      "dataset_audit_sha256": "603816627bf6d5b55562162192483e9845738a2205711d6393913c7c93315eb8",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "irregular_atrium_cut",
+      "scene_id": "IrregularAtrium",
+      "sequence_type": "camera_cut",
+      "resolution": [
+        960,
+        540
+      ],
+      "input_manifest_sha256": "96594e6d26088da7043d37d874f28a0dce8db0d63624918f01d028cfa585e9a5",
+      "dataset_audit_sha256": "801edfe2ed6406f705ae59e5d28cdca00ef27db49b44fa7a837742842e9372a7",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "irregular_atrium_pan",
+      "scene_id": "IrregularAtrium",
+      "sequence_type": "lateral_pan",
+      "resolution": [
+        960,
+        540
+      ],
+      "input_manifest_sha256": "c54d2dd2fd1d8559f80b39df2ff852a6352384d6ae84ae4ba1c5f8a8ab08a7b4",
+      "dataset_audit_sha256": "6b0f5be1ac0f9bdcd0f19d022e019d06a12b9f269a2ee35846fa1aea50510376",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "reflective_transit_cut",
+      "scene_id": "ReflectiveTransitHall",
+      "sequence_type": "camera_cut",
+      "resolution": [
+        960,
+        540
+      ],
+      "input_manifest_sha256": "f5ed7efefa3b12230d8d46ef303ecfabf589b06650926f6fe06772eb120cfc12",
+      "dataset_audit_sha256": "788a78ba1f0864c1aea6768683610347f67c7cf010633dadd05ee478920726e4",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "reflective_transit_pan",
+      "scene_id": "ReflectiveTransitHall",
+      "sequence_type": "lateral_pan",
+      "resolution": [
+        960,
+        540
+      ],
+      "input_manifest_sha256": "1fadcb156852a340be33f2a1fcd9848205c7f7c1e7e9ee1acbeff83dd02c71f3",
+      "dataset_audit_sha256": "1ef6946a234d798d38db9fdb0fca388a58bf3231e4f3629ee145a2365d5d7c03",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "filigree_workshop_cut",
+      "scene_id": "FiligreeWorkshop",
+      "sequence_type": "camera_cut",
+      "resolution": [
+        960,
+        540
+      ],
+      "input_manifest_sha256": "49c969e2dd1110a0b9a089b9017eefa0420e43dcb30bb2f406648baab2abe4f5",
+      "dataset_audit_sha256": "72319728c099b4fe4a7d9cc5f74d6b1d5036f0255034350475d3247109ac0db5",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "filigree_workshop_pan",
+      "scene_id": "FiligreeWorkshop",
+      "sequence_type": "lateral_pan",
+      "resolution": [
+        960,
+        540
+      ],
+      "input_manifest_sha256": "13dccfecb391f0984d26c1ad04101f14d9789688d559c5614338bed52021ffff",
+      "dataset_audit_sha256": "f5ced8cbe2bb03408412c6368910c98199538e342fbc65aa54fcb5c020c3cdf2",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "layered_mesa_cut",
+      "scene_id": "LayeredMesaVista",
+      "sequence_type": "camera_cut",
+      "resolution": [
+        960,
+        540
+      ],
+      "input_manifest_sha256": "59a879b2cd79024e69d5776fc1a17cfebade3f2a92e1c8b47c83a5b27bf77dcc",
+      "dataset_audit_sha256": "93530bcd3a45719046fc6271d60286f318cc0da08ede83d477d850d7e36562ce",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "layered_mesa_pan",
+      "scene_id": "LayeredMesaVista",
+      "sequence_type": "lateral_pan",
+      "resolution": [
+        960,
+        540
+      ],
+      "input_manifest_sha256": "aae7a2be1a58a4d8f90786b73ce328eed4d031a55babef2a2677d53cf7afcc26",
+      "dataset_audit_sha256": "2fb5615b6925764e2946d8b375d4a16073f215690a536417f3adedcef6837891",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "chiaroscuro_studio_cut",
+      "scene_id": "ChiaroscuroStudio",
+      "sequence_type": "camera_cut",
+      "resolution": [
+        960,
+        540
+      ],
+      "input_manifest_sha256": "9671ad31f677d59157da1ccc8ee03fa14258b5ecd8af48984512d62f43570252",
+      "dataset_audit_sha256": "92a6cc7e40650bc86a6ed37b07e427e8349f0576d81ed7d9ea57e9c20a23157e",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "chiaroscuro_studio_pan",
+      "scene_id": "ChiaroscuroStudio",
+      "sequence_type": "lateral_pan",
+      "resolution": [
+        960,
+        540
+      ],
+      "input_manifest_sha256": "f9c811ed52eda2b29a70ba73126cc9ea75c4710262e9a4b5be1676ec9176ae8a",
+      "dataset_audit_sha256": "4b19e730727015f19427afb85a0ff88b44ba1f4d197fbd0612bd61a59e71aed8",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "moving_gallery_cut",
+      "scene_id": "MovingOcclusionGallery",
+      "sequence_type": "camera_cut",
+      "resolution": [
+        960,
+        540
+      ],
+      "input_manifest_sha256": "ab52b5653c160a38ee95681355951c781593fae16c5f1d6efaadc37671edac45",
+      "dataset_audit_sha256": "0179558211d80b4ef7b32b2e2dcfd4d380129cfa0353b055ebdb5f1927af86d8",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    },
+    {
+      "trajectory_id": "moving_gallery_pan",
+      "scene_id": "MovingOcclusionGallery",
+      "sequence_type": "lateral_pan",
+      "resolution": [
+        960,
+        540
+      ],
+      "input_manifest_sha256": "3d13018f65be5e3340c9f62bc586b944efab427aebb203d8e3126543052c7c02",
+      "dataset_audit_sha256": "bd7c1f4e73594c08ab2caac20815687b0838a370c9dddb922ae87501345f46b2",
+      "reference_spp_by_frame": {
+        "24": 512,
+        "25": 512,
+        "26": 512,
+        "27": 512,
+        "28": 512,
+        "29": 512,
+        "30": 512,
+        "31": 512,
+        "32": 512,
+        "33": 512,
+        "34": 512,
+        "35": 512,
+        "36": 512,
+        "37": 512,
+        "38": 512,
+        "39": 512
+      }
+    }
+  ],
+  "references": {
+    "reference_kind": "independent PathTracer finite-sample reference means",
+    "nominal_spp_per_frame": 512,
+    "per_trajectory_input_reference_manifest_sha256": {
+      "arcade_camera_cut_independent_128spp": "dcb18622fac50d9fc53e97449b3d27aa7c703eacae8aa13b74959fdade3c7872",
+      "arcade_lateral_pan_independent_128spp": "dd1e94fe1f61a00cde184db4393cd1e8e58742bcf90983edc1acab2946c8d3d1",
+      "bunny_camera_cut_independent_128spp": "3efc0fc94e9fe1bdf231fa6b748376512f6a589270f4f8af1adf8e448f876464",
+      "bunny_lateral_pan_independent_128spp": "7a7dea710a224d1e67e7cfa0813db37da6fd33595608f0ff8dc6609506762d9a",
+      "cornell_box_camera_cut_independent_128spp": "15b00fec6209b6dd3523c832810a43f78c80efb16c05b146d2c0bfd68a042ef4",
+      "cornell_box_lateral_pan_independent_128spp": "2f5cded0a49369533823e69ad69ec87d135a5926e6c27162fba99edaae6b5d4a",
+      "extension_dynamic_occlusion_camera_cut": "92381a5868bfca284682b4df7389f7b74393bfa04ceafd18b5e0a01e6e290d5c",
+      "dynamic_occlusion_lateral_pan_prepared_only": "abe7964cd7aac02450faa3a23d33df3db8ba7b6452073d7a46e641871d7812b8",
+      "extension_glossy_materials_camera_cut": "3acc5819bf7dc113b660ef2f02f2664734c0bc5b5325eae8dc16edeb7bc4edb0",
+      "extension_glossy_materials_lateral_pan": "98e2c11d9fbd84a429e8cbdd82a3078f6abb4e15c68b64e738ee8afbc7c87e08",
+      "extension_hf_geometry_camera_cut": "9d497f0c05b4de691e24ba09b0a2ebaf0324d91d04ca694c1d763d719548308f",
+      "extension_hf_geometry_lateral_pan": "4d03abc063aa7624945af82cd5d5e83762fb88477fe059b18b27c6c42801098e",
+      "irregular_atrium_cut": "96594e6d26088da7043d37d874f28a0dce8db0d63624918f01d028cfa585e9a5",
+      "irregular_atrium_pan": "c54d2dd2fd1d8559f80b39df2ff852a6352384d6ae84ae4ba1c5f8a8ab08a7b4",
+      "reflective_transit_cut": "f5ed7efefa3b12230d8d46ef303ecfabf589b06650926f6fe06772eb120cfc12",
+      "reflective_transit_pan": "1fadcb156852a340be33f2a1fcd9848205c7f7c1e7e9ee1acbeff83dd02c71f3",
+      "filigree_workshop_cut": "49c969e2dd1110a0b9a089b9017eefa0420e43dcb30bb2f406648baab2abe4f5",
+      "filigree_workshop_pan": "13dccfecb391f0984d26c1ad04101f14d9789688d559c5614338bed52021ffff",
+      "layered_mesa_cut": "59a879b2cd79024e69d5776fc1a17cfebade3f2a92e1c8b47c83a5b27bf77dcc",
+      "layered_mesa_pan": "aae7a2be1a58a4d8f90786b73ce328eed4d031a55babef2a2677d53cf7afcc26",
+      "chiaroscuro_studio_cut": "9671ad31f677d59157da1ccc8ee03fa14258b5ecd8af48984512d62f43570252",
+      "chiaroscuro_studio_pan": "f9c811ed52eda2b29a70ba73126cc9ea75c4710262e9a4b5be1676ec9176ae8a",
+      "moving_gallery_cut": "ab52b5653c160a38ee95681355951c781593fae16c5f1d6efaadc37671edac45",
+      "moving_gallery_pan": "3d13018f65be5e3340c9f62bc586b944efab427aebb203d8e3126543052c7c02"
+    },
+    "input_view_catalog_sha256": "9f897635095d2182dd1212f0643690d7743c335772d76f4f8c4c64a39bf3ca13",
+    "quality_metric": "HDR RMSE and official HDR-FLIP v1.7; 67 PPD; ACES; saved reference exposures"
+  },
+  "controls": {
+    "sources": [
+      {
+        "method": "Age/Motion",
+        "path": "results/streaming/tables/high_quality_frame_rows.csv",
+        "sha256": "aa818fe299421290630771aed0289f9b41ba964bf276fdf609d738837c9147b5",
+        "configuration_id": "AgeMotion_K4_H48_HIGH"
+      },
+      {
+        "method": "FullRUN",
+        "path": "results/streaming/tables/high_quality_frame_rows.csv",
+        "sha256": "aa818fe299421290630771aed0289f9b41ba964bf276fdf609d738837c9147b5",
+        "configuration_id": "FullRUN_HIGH"
+      },
+      {
+        "method": "FeaturePredictor",
+        "path": "results/streaming/tables/loso_quality_frame_rows.csv",
+        "sha256": "17efe7492002e4a71c99fe497d47a56404652b84bc430f73cd4ff45471e72469",
+        "configuration_id": "FeaturePredictor_K4_H48_HIGH"
+      },
+      {
+        "method": "Round-Robin",
+        "path": "results/round_robin/tables/independent_session/round_robin_per_frame.csv",
+        "sha256": "327619901948699b9741035b81f1c9afe9229c76b9b63d934a4fe2414918481b",
+        "experiment_manifest": "results/round_robin/tables/independent_session/round_robin_per_frame.csv",
+        "manifest_sha256": "c3618aa5b0e2b8f140091bbce7779c9ce37069f443c4b615cb99a2546432ed6a",
+        "configuration_id": "RoundRobinK4"
+      }
+    ],
+    "verification": {
+      "status": "PASS",
+      "archived_final_quality_units_validated": 72,
+      "existing_scheduler_decisions_replayed_exactly": 720,
+      "final_loso_folds_matched": 12,
+      "loso_folds": [
+        {
+          "scene_id": "Arcade",
+          "fold_fingerprint": "11bae73c20cd7326defbf087d1fe808e75c6c891a5536dabc5a4286778799f44",
+          "checkpoint_sha256": "d5fe992ecf2fa3cf7d7e2b10a6dac26ce946b98239c93a0b3097e81836b9622e",
+          "packaged_checkpoint_sha256": "a8cd1ad7c87db68ace9e7107e257073a6caf519a9a4c6a9f662282497c5d0cfb",
+          "training_rows": 19800
+        },
+        {
+          "scene_id": "Bunny",
+          "fold_fingerprint": "d9e497065a2e70df129511fbe2ea297020b56fb96ad6d6b97bdf965973aadede",
+          "checkpoint_sha256": "1317ada57bdb5a3a58fc9baec8fdf93aa895fcd0f05119a3ecee69bbc5257651",
+          "packaged_checkpoint_sha256": "98a3cdf01b73cd63d78cd912ab52ff58cdd2a81fbd0b0d940923022394e93307",
+          "training_rows": 21240
+        },
+        {
+          "scene_id": "ChiaroscuroStudio",
+          "fold_fingerprint": "27d75c55f93917cacb99edc126e1c906c2524b94508548579d1a7f719a0c23f0",
+          "checkpoint_sha256": "371aa392558d4c24bdd3f4200200cbc594c6f9476bc2eba6e09035381e46c8ca",
+          "packaged_checkpoint_sha256": "e2eaa6d77417ffb8bf7cb336ea0ce42ae4e75c6019a5794dc044a83c221c222e",
+          "training_rows": 19800
+        },
+        {
+          "scene_id": "CornellBox",
+          "fold_fingerprint": "17261cb848befed8781e363ab2cb3b59e2c3f7af6eccdf54a552b8a72df3de4d",
+          "checkpoint_sha256": "145b22d480e0d7fe9f8b4068e16ef25a2fd199b1bfa26b9456285cde6f2584d1",
+          "packaged_checkpoint_sha256": "a9bfc66c8ce973ab9915fb4ae7bc99b25a498a5fd993927d5460bdeaba651da6",
+          "training_rows": 21240
+        },
+        {
+          "scene_id": "DynamicOcclusion",
+          "fold_fingerprint": "821be9476549b7e0ffe1eca477357db7eab712f4fc5291f03a50ba995371a903",
+          "checkpoint_sha256": "8c39e9d34cce1a9d051371472a1329f7a6a20f14fd7f3b2bb2833bf01fad0ada",
+          "packaged_checkpoint_sha256": "2726e5a46d3d7c9cc4a61a9fbde7baa82f9e78b31706b44e27b7a068ff116998",
+          "training_rows": 20880
+        },
+        {
+          "scene_id": "FiligreeWorkshop",
+          "fold_fingerprint": "b72d18ccf14342ce8854b86ad90e46f1fafc5dde691588b1f3e86ed8984f7a57",
+          "checkpoint_sha256": "dd345c99d61937b6b425f9cb714ef99559b8c3aa85a11017cfd024d75cc9a2ae",
+          "packaged_checkpoint_sha256": "74bb2e9e4b46138d2786486f874d297874ffbff206fbd28455bfa1f98d6d0242",
+          "training_rows": 19800
+        },
+        {
+          "scene_id": "GlossyMaterials",
+          "fold_fingerprint": "327d4d8dcb4688f7734be4dafcf20df0befde791d91259e8198238c30b554dd2",
+          "checkpoint_sha256": "919a929d568c8fae4369d9d22112ad2de7b62c720a5974f7c803c0323d6b175c",
+          "packaged_checkpoint_sha256": "d48fafb37223cec02b68628e3aca5f78660cc95cb92bbfe546696c5e265050df",
+          "training_rows": 19800
+        },
+        {
+          "scene_id": "HFGeometry",
+          "fold_fingerprint": "1eb734c47085af9e679281f2d8fbdd585c09ab30372f7936db2787165835cf5d",
+          "checkpoint_sha256": "a768139129b4f8db8a829f32e8dd97bb2c1b36603eae13a84569692d129a512e",
+          "packaged_checkpoint_sha256": "f1da5007b4bb5a9ad447e8c20a02b7f6c00fc25a31fa1c96cf1cdaf3731213db",
+          "training_rows": 19800
+        },
+        {
+          "scene_id": "IrregularAtrium",
+          "fold_fingerprint": "d0fdc92e67db675744421cb7d60f52168626ed882e134fa0a59f4c1b0ef24211",
+          "checkpoint_sha256": "d025ecf2bfe78937b11b42364365aa2d19c5c13e82e5e6468235fa4fb648c44e",
+          "packaged_checkpoint_sha256": "7ce4d2c281a402e2abe9db24f9873af6cbcac9920cb752c922b52c407221054d",
+          "training_rows": 19800
+        },
+        {
+          "scene_id": "LayeredMesaVista",
+          "fold_fingerprint": "c160958e30e9c6381189709736fb97a205f585b80108c19f631b2b29dfdf67b7",
+          "checkpoint_sha256": "af5245e12c81cd35765fca75416e1fb0b8ed496addc57399ac16d4f90794236c",
+          "packaged_checkpoint_sha256": "062cf3ead0b1b48e2e951e473840895fc79b6fc654116f0b8f33598ed673ba81",
+          "training_rows": 19800
+        },
+        {
+          "scene_id": "MovingOcclusionGallery",
+          "fold_fingerprint": "f439a32c2e49997f40b52e4e889a68a0cd8c4ce3e3ff55294516ac485d3b8eb8",
+          "checkpoint_sha256": "5ffd0d61be6de6e24230404352b2a34f6183d85b4303d47a33dca05fe23f01e3",
+          "packaged_checkpoint_sha256": "9b6350966b4cf5f0e03e7baf3073bf5a227e9a2bd9b40658a1be2db53a142711",
+          "training_rows": 19800
+        },
+        {
+          "scene_id": "ReflectiveTransitHall",
+          "fold_fingerprint": "6a9d6a7dfd2fce166aab607ab836bbf64256d740f766fab77867576af34d33e3",
+          "checkpoint_sha256": "ebe47ac45c5406d8b69826ea80d81544cc6354a3813f855c183da8c518c49bd8",
+          "packaged_checkpoint_sha256": "2dc0db70963e25471080a19595c6ed8f2f6da09a4784d2d99abcef4abf623195",
+          "training_rows": 19800
+        }
+      ],
+      "max_raw_to_published_metric_absolute_difference": {
+        "rmse": 0.0,
+        "hdr_flip_mean": 0.0
+      },
+      "metric_comparison_tolerance": 1e-12,
+      "oidn_cuda_runtime_hashes_match_final_controls": true,
+      "round_robin_status": "QUALITY_COMPLETE_LATENCY_NOT_RUN",
+      "round_robin_quality_units_validated": 24,
+      "round_robin_input_identities_matched": 24
+    },
+    "round_robin_recovery_sha256": "e43b9da23e344c840a84b9fdfdb614a6d548d4b4ef7a4fcca11e607bc6c80edb",
+    "round_robin_coverage_sha256": "e1858ac87b9b366e12a8245df70c1514d0374270534bde63c3ebb9d4300b41a0"
+  },
+  "execution": {
+    "planned_quality_units": 24,
+    "validated_quality_units": 24,
+    "successful_attempts": 24,
+    "failed_attempts_preserved": 1,
+    "retry_attempts": 1,
+    "quality_frame_records": 384,
+    "post_initialization_decisions": 360,
+    "region_refresh_events": 1440,
+    "timing_measured": false,
+    "pareto_update_allowed": false,
+    "failed_attempt_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/arcade_camera_cut_independent_128spp__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+    "failed_attempt_excluded_from_analysis": true,
+    "actual_commands": [
+      "python research.py run --config publication/feature_matched_control/as_run_runner.yaml --stage quality --configuration AgeMotionChange_K4_H48_HIGH --trajectory arcade_camera_cut_independent_128spp --execute-gpu --retry-failed",
+      "python research.py run --config publication/feature_matched_control/as_run_runner.yaml --stage quality --configuration AgeMotionChange_K4_H48_HIGH --trajectory bunny_camera_cut_independent_128spp --execute-gpu",
+      "python research.py run --config publication/feature_matched_control/as_run_runner.yaml --stage quality --configuration AgeMotionChange_K4_H48_HIGH --all --include-optional --execute-gpu",
+      "python research.py validate --scope unit --config publication/feature_matched_control/as_run_runner.yaml --unit-key <trajectory_id>__AgeMotionChange_K4_H48_HIGH__rep001 --experiment-id quality_feature_matched_control_amc_20261215",
+      "python publication/feature_matched_control/analyze.py"
+    ]
+  },
+  "validation": {
+    "input_data": {
+      "status": "DATA_AUDIT_COMPLETE",
+      "trajectories": 24,
+      "files": 1920,
+      "command": "python research.py validate --scope data --config publication/feature_matched_control/as_run_runner.yaml --all --include-optional"
+    },
+    "worker_units": {
+      "status": "PASS",
+      "validated": 24
+    },
+    "smoke_runs": {
+      "status": "PASS",
+      "trajectories": [
+        "arcade_camera_cut_independent_128spp",
+        "bunny_camera_cut_independent_128spp"
+      ],
+      "included_in_final_24": true
+    },
+    "official_hdr_flip": {
+      "status": "PASS",
+      "version": "1.7",
+      "python": "3.11.9",
+      "cpu_api_smoke": "PASS"
+    },
+    "regression_suite": {
+      "status": "PASS",
+      "command": "python research.py test",
+      "passed": 107,
+      "failed": 0
+    },
+    "release_packet": {
+      "status": "PASS",
+      "files_expected": 297,
+      "files_hash_validated": 297,
+      "command": "python research.py validate --scope release"
+    },
+    "manifest_preflight": {
+      "status": "STATIC_CONFIG_READY_UNTESTED",
+      "errors": 0,
+      "command": "python research.py validate --scope manifests",
+      "external_runtime_tested": false,
+      "runtime_override_applied": true
+    },
+    "benchmark_plan": {
+      "status": "PASS",
+      "design_fingerprint": "49afef6a85da12274a9b17bf9cb8100a685cfae470b075524133c36cfe51ef99",
+      "plan_sha256": "1bb68933d6a72c2efcc5d90a63cec02dd793643e32ff99ffe8eebecc0b9f4245"
+    },
+    "old_policy_replay": {
+      "status": "PASS",
+      "archived_final_quality_units_validated": 72,
+      "existing_scheduler_decisions_replayed_exactly": 720,
+      "final_loso_folds_matched": 12,
+      "loso_folds": [
+        {
+          "scene_id": "Arcade",
+          "fold_fingerprint": "11bae73c20cd7326defbf087d1fe808e75c6c891a5536dabc5a4286778799f44",
+          "checkpoint_sha256": "d5fe992ecf2fa3cf7d7e2b10a6dac26ce946b98239c93a0b3097e81836b9622e",
+          "packaged_checkpoint_sha256": "a8cd1ad7c87db68ace9e7107e257073a6caf519a9a4c6a9f662282497c5d0cfb",
+          "training_rows": 19800
+        },
+        {
+          "scene_id": "Bunny",
+          "fold_fingerprint": "d9e497065a2e70df129511fbe2ea297020b56fb96ad6d6b97bdf965973aadede",
+          "checkpoint_sha256": "1317ada57bdb5a3a58fc9baec8fdf93aa895fcd0f05119a3ecee69bbc5257651",
+          "packaged_checkpoint_sha256": "98a3cdf01b73cd63d78cd912ab52ff58cdd2a81fbd0b0d940923022394e93307",
+          "training_rows": 21240
+        },
+        {
+          "scene_id": "ChiaroscuroStudio",
+          "fold_fingerprint": "27d75c55f93917cacb99edc126e1c906c2524b94508548579d1a7f719a0c23f0",
+          "checkpoint_sha256": "371aa392558d4c24bdd3f4200200cbc594c6f9476bc2eba6e09035381e46c8ca",
+          "packaged_checkpoint_sha256": "e2eaa6d77417ffb8bf7cb336ea0ce42ae4e75c6019a5794dc044a83c221c222e",
+          "training_rows": 19800
+        },
+        {
+          "scene_id": "CornellBox",
+          "fold_fingerprint": "17261cb848befed8781e363ab2cb3b59e2c3f7af6eccdf54a552b8a72df3de4d",
+          "checkpoint_sha256": "145b22d480e0d7fe9f8b4068e16ef25a2fd199b1bfa26b9456285cde6f2584d1",
+          "packaged_checkpoint_sha256": "a9bfc66c8ce973ab9915fb4ae7bc99b25a498a5fd993927d5460bdeaba651da6",
+          "training_rows": 21240
+        },
+        {
+          "scene_id": "DynamicOcclusion",
+          "fold_fingerprint": "821be9476549b7e0ffe1eca477357db7eab712f4fc5291f03a50ba995371a903",
+          "checkpoint_sha256": "8c39e9d34cce1a9d051371472a1329f7a6a20f14fd7f3b2bb2833bf01fad0ada",
+          "packaged_checkpoint_sha256": "2726e5a46d3d7c9cc4a61a9fbde7baa82f9e78b31706b44e27b7a068ff116998",
+          "training_rows": 20880
+        },
+        {
+          "scene_id": "FiligreeWorkshop",
+          "fold_fingerprint": "b72d18ccf14342ce8854b86ad90e46f1fafc5dde691588b1f3e86ed8984f7a57",
+          "checkpoint_sha256": "dd345c99d61937b6b425f9cb714ef99559b8c3aa85a11017cfd024d75cc9a2ae",
+          "packaged_checkpoint_sha256": "74bb2e9e4b46138d2786486f874d297874ffbff206fbd28455bfa1f98d6d0242",
+          "training_rows": 19800
+        },
+        {
+          "scene_id": "GlossyMaterials",
+          "fold_fingerprint": "327d4d8dcb4688f7734be4dafcf20df0befde791d91259e8198238c30b554dd2",
+          "checkpoint_sha256": "919a929d568c8fae4369d9d22112ad2de7b62c720a5974f7c803c0323d6b175c",
+          "packaged_checkpoint_sha256": "d48fafb37223cec02b68628e3aca5f78660cc95cb92bbfe546696c5e265050df",
+          "training_rows": 19800
+        },
+        {
+          "scene_id": "HFGeometry",
+          "fold_fingerprint": "1eb734c47085af9e679281f2d8fbdd585c09ab30372f7936db2787165835cf5d",
+          "checkpoint_sha256": "a768139129b4f8db8a829f32e8dd97bb2c1b36603eae13a84569692d129a512e",
+          "packaged_checkpoint_sha256": "f1da5007b4bb5a9ad447e8c20a02b7f6c00fc25a31fa1c96cf1cdaf3731213db",
+          "training_rows": 19800
+        },
+        {
+          "scene_id": "IrregularAtrium",
+          "fold_fingerprint": "d0fdc92e67db675744421cb7d60f52168626ed882e134fa0a59f4c1b0ef24211",
+          "checkpoint_sha256": "d025ecf2bfe78937b11b42364365aa2d19c5c13e82e5e6468235fa4fb648c44e",
+          "packaged_checkpoint_sha256": "7ce4d2c281a402e2abe9db24f9873af6cbcac9920cb752c922b52c407221054d",
+          "training_rows": 19800
+        },
+        {
+          "scene_id": "LayeredMesaVista",
+          "fold_fingerprint": "c160958e30e9c6381189709736fb97a205f585b80108c19f631b2b29dfdf67b7",
+          "checkpoint_sha256": "af5245e12c81cd35765fca75416e1fb0b8ed496addc57399ac16d4f90794236c",
+          "packaged_checkpoint_sha256": "062cf3ead0b1b48e2e951e473840895fc79b6fc654116f0b8f33598ed673ba81",
+          "training_rows": 19800
+        },
+        {
+          "scene_id": "MovingOcclusionGallery",
+          "fold_fingerprint": "f439a32c2e49997f40b52e4e889a68a0cd8c4ce3e3ff55294516ac485d3b8eb8",
+          "checkpoint_sha256": "5ffd0d61be6de6e24230404352b2a34f6183d85b4303d47a33dca05fe23f01e3",
+          "packaged_checkpoint_sha256": "9b6350966b4cf5f0e03e7baf3073bf5a227e9a2bd9b40658a1be2db53a142711",
+          "training_rows": 19800
+        },
+        {
+          "scene_id": "ReflectiveTransitHall",
+          "fold_fingerprint": "6a9d6a7dfd2fce166aab607ab836bbf64256d740f766fab77867576af34d33e3",
+          "checkpoint_sha256": "ebe47ac45c5406d8b69826ea80d81544cc6354a3813f855c183da8c518c49bd8",
+          "packaged_checkpoint_sha256": "2dc0db70963e25471080a19595c6ed8f2f6da09a4784d2d99abcef4abf623195",
+          "training_rows": 19800
+        }
+      ],
+      "max_raw_to_published_metric_absolute_difference": {
+        "rmse": 0.0,
+        "hdr_flip_mean": 0.0
+      },
+      "metric_comparison_tolerance": 1e-12,
+      "oidn_cuda_runtime_hashes_match_final_controls": true,
+      "round_robin_status": "QUALITY_COMPLETE_LATENCY_NOT_RUN",
+      "round_robin_quality_units_validated": 24,
+      "round_robin_input_identities_matched": 24
+    }
+  },
+  "artifacts": {
+    "README.md": {
+      "path": "README.md",
+      "sha256": "d05c693ff800022725a8f370f69aff7e373d55affb48d43d8db0b8fd20b26cd8"
+    },
+    "analyze.py": {
+      "path": "analyze.py",
+      "sha256": "eef7250f07f7a930868f6d6201b977bc1b7141af196d8e15941b2a068ebdd46b"
+    },
+    "prepare_lock.py": {
+      "path": "prepare_lock.py",
+      "sha256": "d431f1939739dbd24b6ddc218913322ccb3e7884cf3a43c40bea6f992189d1da"
+    },
+    "as_run_runner.yaml": {
+      "path": "as_run_runner.yaml",
+      "sha256": "66a2b6ddacb0eae5791d592e4da300e828d443c0c88d98e03304495d9f9b27f7"
+    },
+    "protocol_lock.json": {
+      "path": "protocol_lock.json",
+      "sha256": "183252e74ce255785627164e3315f516119c8eb41b0ea29292cf96a41abc1f0e"
+    },
+    "frame_metrics.csv": {
+      "path": "frame_metrics.csv",
+      "sha256": "53cbce49d56f6cdc12c0190940546f320fdd07b40be70d075c7f49a1367fb92d"
+    },
+    "region_selections.csv": {
+      "path": "region_selections.csv",
+      "sha256": "cf6adf79ca966aa039b5853e3c537787fcc5b282733a78155d6f9f4c53490b1f"
+    },
+    "trajectory_summary.csv": {
+      "path": "trajectory_summary.csv",
+      "sha256": "c2f33cbc50ad7ff1bea310500f381ccdd7d7deabbf944023895314918a080330"
+    },
+    "scene_summary.csv": {
+      "path": "scene_summary.csv",
+      "sha256": "77ad5293fea6d523c159e25c51ad0b206190d02c162b4cad24ca562051797ef4"
+    },
+    "quality_summary.csv": {
+      "path": "quality_summary.csv",
+      "sha256": "545f6baef148f470bb7c480c81d8ac8b043eb47882180837b84e75bb0bbf9da5"
+    },
+    "paired_contrasts.csv": {
+      "path": "paired_contrasts.csv",
+      "sha256": "e6986a66f2f4eb68d4da03395aefa7f60d44c2e05fbe39fb2b5f0dae3f68d9e9"
+    },
+    "recovery_coverage.csv": {
+      "path": "recovery_coverage.csv",
+      "sha256": "a7e18820d88d58426fccdb53f226c85ce9bda5569f8f3b0b11c63dc73c30edb7"
+    },
+    "recovery_coverage_summary.csv": {
+      "path": "recovery_coverage_summary.csv",
+      "sha256": "3d34f5388e131fdf918eeb1c88162c8282314c685a71bd2d3af90959b537b73b"
+    }
+  },
+  "units": [
+    {
+      "unit_key": "arcade_camera_cut_independent_128spp__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "arcade_camera_cut_independent_128spp",
+      "scene_id": "Arcade",
+      "sequence_type": "camera_cut",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_002",
+      "summary_sha256": "2278cb11a946fd369004c8c7cf8ff82faf3d793b2ead5265e244621a8d82bacc",
+      "quality_sha256": "ac2019347ed872055be7892e5fe4ef4f4b8570412193df1a496528db22c0b853",
+      "actions_sha256": "19f7489f6210a476e9c23792efa97916e70bd5aa231f04224be23021054a3441",
+      "input_manifest_sha256": "dcb18622fac50d9fc53e97449b3d27aa7c703eacae8aa13b74959fdade3c7872",
+      "unit_fingerprint": "98354b82c012476be4faff55488be4e3439251c727825e50daa3bd2e1228a259",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "FAILED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/arcade_camera_cut_independent_128spp__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "84dc6d48d8a97b6779fb0dacf2a31bdced8694e2b17349c43fe1487a69d03c78",
+          "summary_sha256": null,
+          "error_type": "RuntimeError"
+        },
+        {
+          "attempt": 2,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/arcade_camera_cut_independent_128spp__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_002/worker.log",
+          "worker_log_sha256": "505f3f5053e73747e55e06fedfd6263e65fde6b43381bfca72ab1b9f0f82d57a",
+          "summary_sha256": "2278cb11a946fd369004c8c7cf8ff82faf3d793b2ead5265e244621a8d82bacc",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "arcade_lateral_pan_independent_128spp__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "arcade_lateral_pan_independent_128spp",
+      "scene_id": "Arcade",
+      "sequence_type": "lateral_pan",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "11747edb9736ea4025e326f6d9bb22eb049f481f9cc311027332a8590e5a7da9",
+      "quality_sha256": "54913a7e0668e24b75a6aea3dbe250231dc9a1deddf4fc0a5aa56b092bbe5a0d",
+      "actions_sha256": "79edffa70ccdf051fcd40a1f355f4e4f3a50c1ab46d72b52fccfb6e2479ec942",
+      "input_manifest_sha256": "dd1e94fe1f61a00cde184db4393cd1e8e58742bcf90983edc1acab2946c8d3d1",
+      "unit_fingerprint": "57136772541895e56ef983b927a7d8725aca31deb6779093561b35d78f4ce15d",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/arcade_lateral_pan_independent_128spp__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "43592cb1509c86502dd0b61cbe532303719df09f317d26032c94a623276499e9",
+          "summary_sha256": "11747edb9736ea4025e326f6d9bb22eb049f481f9cc311027332a8590e5a7da9",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "bunny_camera_cut_independent_128spp__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "bunny_camera_cut_independent_128spp",
+      "scene_id": "Bunny",
+      "sequence_type": "camera_cut",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "c3e22f82362f4ca8246adfc74b24be82759205f455927b44c016fa5f6ca9f3eb",
+      "quality_sha256": "2eaba69e905a58def16f03daa3c360bf236df2ead38200ec8301cfdda8c9be0e",
+      "actions_sha256": "f749f728d40a6bd29bc88086299a9423d31ee228aa2c84bb31c214ec49a59006",
+      "input_manifest_sha256": "3efc0fc94e9fe1bdf231fa6b748376512f6a589270f4f8af1adf8e448f876464",
+      "unit_fingerprint": "98299588a4c81439cfbf4fea7a36851f6e7827021fe8d67bb9deacabbc338349",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/bunny_camera_cut_independent_128spp__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "745c8f1e8fe3fed1afc5bd260d6e41873ae009fc59ca73ec87ec3ecb556167f8",
+          "summary_sha256": "c3e22f82362f4ca8246adfc74b24be82759205f455927b44c016fa5f6ca9f3eb",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "bunny_lateral_pan_independent_128spp__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "bunny_lateral_pan_independent_128spp",
+      "scene_id": "Bunny",
+      "sequence_type": "lateral_pan",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "3ac4adcddced35613474c0bfd4454659aab4a57cf21968f3b2feb94a30166026",
+      "quality_sha256": "9313cf99c0ce48a76f656d9e4c3e685a7f9206db3ccddbc72496f4dfaf297a6c",
+      "actions_sha256": "08e2534338fd50e2c32d4eb2757927a6e64a5bd5765537ad7476b65bf1d06e18",
+      "input_manifest_sha256": "7a7dea710a224d1e67e7cfa0813db37da6fd33595608f0ff8dc6609506762d9a",
+      "unit_fingerprint": "6bb94064c31c4ad7b8e745ff18b5cfce12b2ad69aa36b0efc412e1cdeab85de1",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/bunny_lateral_pan_independent_128spp__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "442e808b1a73baf3a468f0f3c2bfa4a5b076eb6e5e483be753d7287b4b88e581",
+          "summary_sha256": "3ac4adcddced35613474c0bfd4454659aab4a57cf21968f3b2feb94a30166026",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "chiaroscuro_studio_cut__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "chiaroscuro_studio_cut",
+      "scene_id": "ChiaroscuroStudio",
+      "sequence_type": "camera_cut",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "0a2de3b279ce5160f6fde32e7ebac105fd9311c554d82127d954235dbebc1887",
+      "quality_sha256": "885f9abea80e9491b0f7afd986ccf936c6d512f13a33171054180bc87c4e4ba0",
+      "actions_sha256": "52fcd18a4037283dd058e0218e454af99ce10b1d079449fe6fc0ba8248315230",
+      "input_manifest_sha256": "9671ad31f677d59157da1ccc8ee03fa14258b5ecd8af48984512d62f43570252",
+      "unit_fingerprint": "09d551a9e9dca98f908751bccfdc4a51ad280d34a9fe35051c5f8597885ec41c",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/chiaroscuro_studio_cut__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "ede3be40f0d663e9d213c5bd9875c29a9f0bdf4a5d73a399d0d74152745c0ee9",
+          "summary_sha256": "0a2de3b279ce5160f6fde32e7ebac105fd9311c554d82127d954235dbebc1887",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "chiaroscuro_studio_pan__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "chiaroscuro_studio_pan",
+      "scene_id": "ChiaroscuroStudio",
+      "sequence_type": "lateral_pan",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "40b1c10e43ba6f7d0b1ad85c70606597940ebefbebda5d0bb9722e89e7a34049",
+      "quality_sha256": "96fd3553e0728d92438e0c9578aeaaadca6a73beb3cf9920b435a3038a4eca20",
+      "actions_sha256": "e50ff5cc05c93f2594ff7638006a209dbf5659ad27132f7be9836340cf9478d6",
+      "input_manifest_sha256": "f9c811ed52eda2b29a70ba73126cc9ea75c4710262e9a4b5be1676ec9176ae8a",
+      "unit_fingerprint": "de8bcd0bacffe0130d1dfdf6b051f05718b22cfe7646d2d30e6e67ac8ffa4092",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/chiaroscuro_studio_pan__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "6777e467df74648814c163f1821a1bf61f34b22bfb55561a75b541a70e501b56",
+          "summary_sha256": "40b1c10e43ba6f7d0b1ad85c70606597940ebefbebda5d0bb9722e89e7a34049",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "cornell_box_camera_cut_independent_128spp__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "cornell_box_camera_cut_independent_128spp",
+      "scene_id": "CornellBox",
+      "sequence_type": "camera_cut",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "04bc4838c65e5f1658bd087af8eca9319fb8a755385c804a73c7a8bdce28c2c7",
+      "quality_sha256": "3f449c6ba366695b53a8d704ff0dbdd9cf3783ec9d92d9b07b2f9181561aed40",
+      "actions_sha256": "17725b55a2977ba5682b4ee04f5d1e274e4504bbba3a54bd8919416dfd14091f",
+      "input_manifest_sha256": "15b00fec6209b6dd3523c832810a43f78c80efb16c05b146d2c0bfd68a042ef4",
+      "unit_fingerprint": "4216b90017ef16365040f262946a9a0e9ee76d6bf89e68143b7c7d9e866cb786",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/cornell_box_camera_cut_independent_128spp__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "b1a06cec7bc4e898ea775b86cd1a47346f217c57da7f5fe2e112d8ec28114ab3",
+          "summary_sha256": "04bc4838c65e5f1658bd087af8eca9319fb8a755385c804a73c7a8bdce28c2c7",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "cornell_box_lateral_pan_independent_128spp__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "cornell_box_lateral_pan_independent_128spp",
+      "scene_id": "CornellBox",
+      "sequence_type": "lateral_pan",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "8a4d80a389afa084fca37336bc2bd3fdb8397639f463f83698e1d50fdc7e9e61",
+      "quality_sha256": "8cc038bcaa1719842494dcb64fae585f5cc6da21fe233f62106ebff36637ba71",
+      "actions_sha256": "30bb0f8f92a89b51d14382ab072edddcd71c45433f52c9fdc4d4e1d502452b9e",
+      "input_manifest_sha256": "2f5cded0a49369533823e69ad69ec87d135a5926e6c27162fba99edaae6b5d4a",
+      "unit_fingerprint": "c9e3367debafa2fdbc6f0c8574f2b9e03dfc05202b1b95d9d10e3256903170fb",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/cornell_box_lateral_pan_independent_128spp__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "527701ee364f9b73d8f883ad4c5ebf7479e2535e2ef23e25aa3c6a30a6690e8f",
+          "summary_sha256": "8a4d80a389afa084fca37336bc2bd3fdb8397639f463f83698e1d50fdc7e9e61",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "dynamic_occlusion_lateral_pan_prepared_only__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "dynamic_occlusion_lateral_pan_prepared_only",
+      "scene_id": "DynamicOcclusion",
+      "sequence_type": "lateral_pan",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "475647277fdea039ec7384b718daabfbc9898ba2d1118ca7f94d074b887492a9",
+      "quality_sha256": "ee3b5c4c62ba2dba89105701b3b537df0ba8869421e4e8171920fe812fa7d3c0",
+      "actions_sha256": "e484b600147b583f4ef457fa213a96868783eab5afb0184bcdd6e3ea5165a17c",
+      "input_manifest_sha256": "abe7964cd7aac02450faa3a23d33df3db8ba7b6452073d7a46e641871d7812b8",
+      "unit_fingerprint": "8a9812e2cb3ca39bafe5eaaf6e7f22e613a7cae31baec8cb86cd1f3f608912d6",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/dynamic_occlusion_lateral_pan_prepared_only__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "a9562f34797af0b8d0e98515df81ea0319b9a24817e7a7dd7a0f28f320edb3d7",
+          "summary_sha256": "475647277fdea039ec7384b718daabfbc9898ba2d1118ca7f94d074b887492a9",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "extension_dynamic_occlusion_camera_cut__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "extension_dynamic_occlusion_camera_cut",
+      "scene_id": "DynamicOcclusion",
+      "sequence_type": "camera_cut",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "0b7e0a38471c2487f978e3ddc947d83e1437c0b540920a0d8dcc6c8ae70ce571",
+      "quality_sha256": "9213f2b28e097c18b91cbe0b6e8da19a910c033ab9675cc314b386dfe238660f",
+      "actions_sha256": "6accfe48ee6135e04082aed1dc49c3d7056034072ffd839745187a651da341e0",
+      "input_manifest_sha256": "92381a5868bfca284682b4df7389f7b74393bfa04ceafd18b5e0a01e6e290d5c",
+      "unit_fingerprint": "217c57e0d4c332b1d8cdd9604247875b00630b0887565f09c5de5b40ca19f07f",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/extension_dynamic_occlusion_camera_cut__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "2c596dda1731ad3d1e03dc9e1a3821722d43591c756fd8d40febbb2ddee88743",
+          "summary_sha256": "0b7e0a38471c2487f978e3ddc947d83e1437c0b540920a0d8dcc6c8ae70ce571",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "extension_glossy_materials_camera_cut__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "extension_glossy_materials_camera_cut",
+      "scene_id": "GlossyMaterials",
+      "sequence_type": "camera_cut",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "2b1fea6ea5b174fe0228e01992acbc328069221d8d228cfc2442b2a1aa97f66e",
+      "quality_sha256": "8f37353c721ca1d3f4a4ee3f5f724bfa509176909f9839c0c2b9147913a171fc",
+      "actions_sha256": "d5765f01d846cff14a9c91e8c819a9657b20ddb0240b59d65fc6d1a4d97b6a90",
+      "input_manifest_sha256": "3acc5819bf7dc113b660ef2f02f2664734c0bc5b5325eae8dc16edeb7bc4edb0",
+      "unit_fingerprint": "e501b3956d2cb329d9961a19820052681a03905e462933f53d784a727dc4b96e",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/extension_glossy_materials_camera_cut__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "cc790eb90332f5c287589044bfa2965ddb5ea478a923f8730f8154d5ab126da9",
+          "summary_sha256": "2b1fea6ea5b174fe0228e01992acbc328069221d8d228cfc2442b2a1aa97f66e",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "extension_glossy_materials_lateral_pan__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "extension_glossy_materials_lateral_pan",
+      "scene_id": "GlossyMaterials",
+      "sequence_type": "lateral_pan",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "3160a10bf4c86b747fee21e5d7f7a4276ed9c5194332f88e9e770f1b23059494",
+      "quality_sha256": "32e41e02df6ee3632f95b364797e03eda0c48ce43b7cadf50b3595b5798e7977",
+      "actions_sha256": "39d8529b2f6c24e1cf1e32ec524204f3c5f6871835b60bc22a6b3d7ef0508976",
+      "input_manifest_sha256": "98e2c11d9fbd84a429e8cbdd82a3078f6abb4e15c68b64e738ee8afbc7c87e08",
+      "unit_fingerprint": "c8d1888cbf84213465a8c73c74651b7f9772a61a65c3522b49d55847b43801d4",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/extension_glossy_materials_lateral_pan__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "e052bbd21addcd9ab57a83a1ea95525679c08c408b1ec28f23198bfbfa6bb62a",
+          "summary_sha256": "3160a10bf4c86b747fee21e5d7f7a4276ed9c5194332f88e9e770f1b23059494",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "extension_hf_geometry_camera_cut__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "extension_hf_geometry_camera_cut",
+      "scene_id": "HFGeometry",
+      "sequence_type": "camera_cut",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "6c111d8bc24f15661c6a5730007553b0afd56c469dada2a4ac77b3e8b8d06ea0",
+      "quality_sha256": "96a90b35d48f39e6acbb56bb32d90d64a52aca5ea4f5392041f9935683d977f3",
+      "actions_sha256": "ae59e24168b03faee6e7b435296b92a64b8e0fba4108f6df9aa399e2dd4c67e2",
+      "input_manifest_sha256": "9d497f0c05b4de691e24ba09b0a2ebaf0324d91d04ca694c1d763d719548308f",
+      "unit_fingerprint": "d7a99cf61774746afcf03299bbea7ce2c908fd336cce53e08e7d0dac62cbd19c",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/extension_hf_geometry_camera_cut__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "6a3220009e9d0d01c6abe73aab94d1bfe70b7eca9fdd1c6484d215db8c94cd5b",
+          "summary_sha256": "6c111d8bc24f15661c6a5730007553b0afd56c469dada2a4ac77b3e8b8d06ea0",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "extension_hf_geometry_lateral_pan__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "extension_hf_geometry_lateral_pan",
+      "scene_id": "HFGeometry",
+      "sequence_type": "lateral_pan",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "6d6f4b714841703cb27c020276ad589b08cdc23fb81c1504e6089b111cf4e045",
+      "quality_sha256": "1e042215ec6ccf6fd1a2756506a35e3bc5ebec41fa1073848afe7909d598cd30",
+      "actions_sha256": "09cd28621724ac7712ef6b4f3b820db192c8d6e6038e47c16e98a92cad6062a0",
+      "input_manifest_sha256": "4d03abc063aa7624945af82cd5d5e83762fb88477fe059b18b27c6c42801098e",
+      "unit_fingerprint": "579801b4145be5b878977d8acad6c675687110519f41676f0f716a0dac495fee",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/extension_hf_geometry_lateral_pan__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "2a927b07ca0c3da05bf4aef472b8fec259d2110f18f1132149cb7dbcb3383d11",
+          "summary_sha256": "6d6f4b714841703cb27c020276ad589b08cdc23fb81c1504e6089b111cf4e045",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "filigree_workshop_cut__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "filigree_workshop_cut",
+      "scene_id": "FiligreeWorkshop",
+      "sequence_type": "camera_cut",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "224b2729f0bfcc02f77415f100ab48ea28e936f0f510db7db15375f5519517cf",
+      "quality_sha256": "ebbb4524b1ee34cce3d7b19c262a647ae0cc0730d1ffa52454b61839fc12994f",
+      "actions_sha256": "d35b8b9268dd6ea35f265934734cfc1aa3b4b1269d7e6f53b5a6476a73e5ded2",
+      "input_manifest_sha256": "49c969e2dd1110a0b9a089b9017eefa0420e43dcb30bb2f406648baab2abe4f5",
+      "unit_fingerprint": "c368e6321668acf9584a0ed82d227b28683201032ceb6168e1142799eaad2db4",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/filigree_workshop_cut__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "64f8139c1a5600e5b0bdb53afdc6dea55fa97a2cca118df4649d9f0be01c319e",
+          "summary_sha256": "224b2729f0bfcc02f77415f100ab48ea28e936f0f510db7db15375f5519517cf",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "filigree_workshop_pan__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "filigree_workshop_pan",
+      "scene_id": "FiligreeWorkshop",
+      "sequence_type": "lateral_pan",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "59ccaf1dfc31d77ffd1c71e249ae31d1013405be063745fef6d1b9be15c779c9",
+      "quality_sha256": "d1cb4cafc8407c953956c256f44d1c3d7670a7aa373d6afe117acd2054aaf01c",
+      "actions_sha256": "9d831d82d19f2e4d9f4c746c785d61e656d5f0bfff7bece46331dc30249255dd",
+      "input_manifest_sha256": "13dccfecb391f0984d26c1ad04101f14d9789688d559c5614338bed52021ffff",
+      "unit_fingerprint": "5631f345a1b872e1bdc4877ab5b96b3aa3a6a11ae21db362f2d52cfa8f2f4cc8",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/filigree_workshop_pan__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "76ab9b5de3aab4b16c8a861df99527cf23bb6d485759f43dcba47c338ada6635",
+          "summary_sha256": "59ccaf1dfc31d77ffd1c71e249ae31d1013405be063745fef6d1b9be15c779c9",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "irregular_atrium_cut__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "irregular_atrium_cut",
+      "scene_id": "IrregularAtrium",
+      "sequence_type": "camera_cut",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "a4706f3907644dd10b35ce6892d32d8a39f9db851570566ac0fc5aa1a4c27272",
+      "quality_sha256": "d376c34ab9ec66926c8233785acc6edd85a7585fb9a01bf5c6e8d4350e1ad70d",
+      "actions_sha256": "ac37bfba5c0981b439c9688cc2254038f1dd64828d13d1f40aa99f07c994ddff",
+      "input_manifest_sha256": "96594e6d26088da7043d37d874f28a0dce8db0d63624918f01d028cfa585e9a5",
+      "unit_fingerprint": "b7962b8f3ccf5de39f887099eaf43d1d9a09a29e7b7fb40e0cc65bedadf1f676",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/irregular_atrium_cut__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "71fce940f9d7e6ec846a81ea526d2863eda8b938f132c2f9d3d12c6a8a4893d1",
+          "summary_sha256": "a4706f3907644dd10b35ce6892d32d8a39f9db851570566ac0fc5aa1a4c27272",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "irregular_atrium_pan__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "irregular_atrium_pan",
+      "scene_id": "IrregularAtrium",
+      "sequence_type": "lateral_pan",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "65ab40921e498198cdce8414cd4100ce537c43e90d6150746ca70f5720c0baf4",
+      "quality_sha256": "a524df13475664fc7c8125a782bc654aa272b79b2f646ec33b91164c3de043bf",
+      "actions_sha256": "c22819d41e66eaf3cb483960e6fdf1e142d3dfbb3bc2770beccf5c35c3f787ec",
+      "input_manifest_sha256": "c54d2dd2fd1d8559f80b39df2ff852a6352384d6ae84ae4ba1c5f8a8ab08a7b4",
+      "unit_fingerprint": "ae2d2c18a1d5dd1a5f9f28183307446221238c0961e7839fd908efb2f66f7bc2",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/irregular_atrium_pan__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "3bb5a1ea5f7653550bd363e51282ff1ea171062686d8c69c353e757cdcfe1667",
+          "summary_sha256": "65ab40921e498198cdce8414cd4100ce537c43e90d6150746ca70f5720c0baf4",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "layered_mesa_cut__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "layered_mesa_cut",
+      "scene_id": "LayeredMesaVista",
+      "sequence_type": "camera_cut",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "b8adbfafc89052753e566be156f5229ad4f7e5e684698aac1cce482e70945337",
+      "quality_sha256": "573d4186fb4a2f4190a62a798dad2a91be1baa91b995c5b2381c423958a58d76",
+      "actions_sha256": "a8aa0fcf65caf3f863fcdea2712133f8e801e3854c50d1ce1ee8e2c65762d1d4",
+      "input_manifest_sha256": "59a879b2cd79024e69d5776fc1a17cfebade3f2a92e1c8b47c83a5b27bf77dcc",
+      "unit_fingerprint": "a5a82edf966b25d2829efc236377adc20f8628d38fa8e7d207222e807568114e",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/layered_mesa_cut__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "ddf1d3d1401ff78369f51c6774f6f40a6aca5eba220890286cd3d0ad56275597",
+          "summary_sha256": "b8adbfafc89052753e566be156f5229ad4f7e5e684698aac1cce482e70945337",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "layered_mesa_pan__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "layered_mesa_pan",
+      "scene_id": "LayeredMesaVista",
+      "sequence_type": "lateral_pan",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "d6c87ba3d384b9d225a830419d688816cd232dc93f879c288c4ca694f29edaf6",
+      "quality_sha256": "f9f1e1e8aba0ab31d3bd1943a1c046d3c933042b1cc653eee9a692d7c62eb313",
+      "actions_sha256": "2a888164c8f0e2eacd29fc51c9d5555bf3afb17112273cf7ca06963525fe14ed",
+      "input_manifest_sha256": "aae7a2be1a58a4d8f90786b73ce328eed4d031a55babef2a2677d53cf7afcc26",
+      "unit_fingerprint": "4d2b8c94a4fd3d7d8c1b0eca8676d596cb6ee6ec6cf01199194dc45313edd1cb",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/layered_mesa_pan__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "3597844690fe26fd7f8c7807ad98f120011463dce6675fb623563ce5275a5e9f",
+          "summary_sha256": "d6c87ba3d384b9d225a830419d688816cd232dc93f879c288c4ca694f29edaf6",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "moving_gallery_cut__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "moving_gallery_cut",
+      "scene_id": "MovingOcclusionGallery",
+      "sequence_type": "camera_cut",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "4c46bd05a12503287afd46a9efa8cccb43f7ea7d9248c96dad1dd5bf553daede",
+      "quality_sha256": "4bc2dc1b580a991e5e73391df4813a8c2f1c69e94fb586888c4188c8a4388dc9",
+      "actions_sha256": "6d7e65fd734b474bd21c407e61ed31e5a843d337ee5501abc0cca512a5f1c3c4",
+      "input_manifest_sha256": "ab52b5653c160a38ee95681355951c781593fae16c5f1d6efaadc37671edac45",
+      "unit_fingerprint": "3b4bddc38ee599f4caaae41a861f091e1bf3f84b8e4c3e78e7dda5769fb74413",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/moving_gallery_cut__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "75218edbe4c595c53ec26e84142651e1f2fce4e5af17ecea0bbe09a1f5e05db2",
+          "summary_sha256": "4c46bd05a12503287afd46a9efa8cccb43f7ea7d9248c96dad1dd5bf553daede",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "moving_gallery_pan__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "moving_gallery_pan",
+      "scene_id": "MovingOcclusionGallery",
+      "sequence_type": "lateral_pan",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "1acdcf5f222e3b3c67594dc81abb4a6a8067bcb0ba6114f8cfb0a2a2d0d36c3f",
+      "quality_sha256": "a8f8095294c26b3e08374a34b3ec8505dd91538a54da17e7a532569f6a86a03f",
+      "actions_sha256": "098f5acca4f06e3df017cc986c0a37e46bdade72c9656645d2c456e9ad100a6b",
+      "input_manifest_sha256": "3d13018f65be5e3340c9f62bc586b944efab427aebb203d8e3126543052c7c02",
+      "unit_fingerprint": "a13a2aeb07c1fe840df7a109970fcc07f4c91b6ae955daed7e1fbe733a32209c",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/moving_gallery_pan__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "6d6e85e11856df8dcb82da6b973ab22205e183c4718f960bc5d9d0c4d36a537a",
+          "summary_sha256": "1acdcf5f222e3b3c67594dc81abb4a6a8067bcb0ba6114f8cfb0a2a2d0d36c3f",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "reflective_transit_cut__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "reflective_transit_cut",
+      "scene_id": "ReflectiveTransitHall",
+      "sequence_type": "camera_cut",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "0ecada212bb01db819b06cc21da832a7e6dcd7a176a5ad6ed8bce41126af8855",
+      "quality_sha256": "0dbb0b8d2080b4628de70aae8f2be60226186ef19d82bd5ebd4fd9cb8161c750",
+      "actions_sha256": "ef1205d0e633c6c7dbd3af8ee0877f26b29934d8de60599b3ba5d6af5c44e6f4",
+      "input_manifest_sha256": "f5ed7efefa3b12230d8d46ef303ecfabf589b06650926f6fe06772eb120cfc12",
+      "unit_fingerprint": "8c21f314e07b703800917cd4c734da12b7e4dfaae0c2d9dce7e1285256e556be",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/reflective_transit_cut__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "83a25762ddfb7c6b7d44a81b2bdee15a678846f4d18c95cb5c30c91ef0136fd2",
+          "summary_sha256": "0ecada212bb01db819b06cc21da832a7e6dcd7a176a5ad6ed8bce41126af8855",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    },
+    {
+      "unit_key": "reflective_transit_pan__AgeMotionChange_K4_H48_HIGH__rep001",
+      "trajectory_id": "reflective_transit_pan",
+      "scene_id": "ReflectiveTransitHall",
+      "sequence_type": "lateral_pan",
+      "status": "VALIDATED",
+      "successful_attempt": "attempt_001",
+      "summary_sha256": "ea8a16f25ec68b63980c58c4545dbf450e535c79d048243d06f6995cb5dddd13",
+      "quality_sha256": "b2088332d0d61814189b49c81e9e32a3689a2d154aa32dfc7a44baf487ef3ec1",
+      "actions_sha256": "06b79b901c260663690fed4328d24d300f25019bbef251809b0e84799d380027",
+      "input_manifest_sha256": "1fadcb156852a340be33f2a1fcd9848205c7f7c1e7e9ee1acbeff83dd02c71f3",
+      "unit_fingerprint": "19515a05c48e46432fb0a4dfbe05d4f2bee268d59f27b2bf9bc8a220687b56aa",
+      "attempt_history": [
+        {
+          "attempt": 1,
+          "status": "COMPLETED",
+          "worker_log": "runs/benchmark/feature_matched_control/runner/checkpoints/quality_feature_matched_control_amc_20261215/units/reflective_transit_pan__AgeMotionChange_K4_H48_HIGH__rep001/attempts/attempt_001/worker.log",
+          "worker_log_sha256": "ae098269aa9e3fe6a02c1a3dc59bb07a0e7d90cd4bce179c97e1541c22fb9909",
+          "summary_sha256": "ea8a16f25ec68b63980c58c4545dbf450e535c79d048243d06f6995cb5dddd13",
+          "error_type": null,
+          "error": null
+        }
+      ]
+    }
+  ],
+  "deviations": [
+    "DynamicOcclusion lateral pan uses backfill inputs and a reference identified in the protocol lock.",
+    "No latency campaign was run; worker timing fields are not reported as latency measurements."
+  ]
+}

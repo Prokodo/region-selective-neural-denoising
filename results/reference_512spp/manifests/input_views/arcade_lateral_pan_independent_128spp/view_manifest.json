@@ -1,0 +1,458 @@
+{
+  "dataset_id": "arcade_lateral_pan_independent_128spp",
+  "frames": [
+    {
+      "combined_spp": 512,
+      "frame": 24,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:4bb4a5044620cc3e1136324f276fa7a5109190ba979f8d163e9235684533222b",
+          "sha256": "4bb4a5044620cc3e1136324f276fa7a5109190ba979f8d163e9235684533222b",
+          "source": "source-sha256:4bb4a5044620cc3e1136324f276fa7a5109190ba979f8d163e9235684533222b"
+        },
+        "color": {
+          "path": "source-sha256:3c04047f7a4f8190faa3e21ac27b513d33a9bf6f604b85e2b0a58c8b6b5be226",
+          "sha256": "3c04047f7a4f8190faa3e21ac27b513d33a9bf6f604b85e2b0a58c8b6b5be226",
+          "source": "source-sha256:3c04047f7a4f8190faa3e21ac27b513d33a9bf6f604b85e2b0a58c8b6b5be226"
+        },
+        "normal": {
+          "path": "source-sha256:41ead53ab83d25564a09c20f42a10fbbfdc41e438fb236179ee12be160f0ceb4",
+          "sha256": "41ead53ab83d25564a09c20f42a10fbbfdc41e438fb236179ee12be160f0ceb4",
+          "source": "source-sha256:41ead53ab83d25564a09c20f42a10fbbfdc41e438fb236179ee12be160f0ceb4"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:7e41d50b6e5ad164d0b65674346c2d126f65514b682a65af9c26f769c954e575",
+        "sha256": "7e41d50b6e5ad164d0b65674346c2d126f65514b682a65af9c26f769c954e575",
+        "source": "source-sha256:7e41d50b6e5ad164d0b65674346c2d126f65514b682a65af9c26f769c954e575"
+      },
+      "state_id": "arcade_lateral_pan_independent_128spp__state00__frame0024"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 25,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:abbeacd370a0b2a7e393b6c87c316e2061d3cea5987dac2aa3ce1a67404a9f2d",
+          "sha256": "abbeacd370a0b2a7e393b6c87c316e2061d3cea5987dac2aa3ce1a67404a9f2d",
+          "source": "source-sha256:abbeacd370a0b2a7e393b6c87c316e2061d3cea5987dac2aa3ce1a67404a9f2d"
+        },
+        "color": {
+          "path": "source-sha256:7b4a893313fd4c53adaecfb48b1b9163d5bdd40ba35075d93f1304e46083c499",
+          "sha256": "7b4a893313fd4c53adaecfb48b1b9163d5bdd40ba35075d93f1304e46083c499",
+          "source": "source-sha256:7b4a893313fd4c53adaecfb48b1b9163d5bdd40ba35075d93f1304e46083c499"
+        },
+        "normal": {
+          "path": "source-sha256:155bd02ac11d95f340bb392ceff230c8fe12d40bc926a5e12d99f01fd4275b25",
+          "sha256": "155bd02ac11d95f340bb392ceff230c8fe12d40bc926a5e12d99f01fd4275b25",
+          "source": "source-sha256:155bd02ac11d95f340bb392ceff230c8fe12d40bc926a5e12d99f01fd4275b25"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:ccd7131a29dfe0ce42dae02276a067f433629cc1ba39e7bb4179cb6295fab8e4",
+        "sha256": "ccd7131a29dfe0ce42dae02276a067f433629cc1ba39e7bb4179cb6295fab8e4",
+        "source": "source-sha256:ccd7131a29dfe0ce42dae02276a067f433629cc1ba39e7bb4179cb6295fab8e4"
+      },
+      "state_id": "arcade_lateral_pan_independent_128spp__state01__frame0025"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 26,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:2715c46362ca55c6718121264b36f5d848f3a144c370499024bd7344f0461573",
+          "sha256": "2715c46362ca55c6718121264b36f5d848f3a144c370499024bd7344f0461573",
+          "source": "source-sha256:2715c46362ca55c6718121264b36f5d848f3a144c370499024bd7344f0461573"
+        },
+        "color": {
+          "path": "source-sha256:78a90014103ab3b8e8132bacd5e4ed16235ad67513c7dfcdab54243de68b71ae",
+          "sha256": "78a90014103ab3b8e8132bacd5e4ed16235ad67513c7dfcdab54243de68b71ae",
+          "source": "source-sha256:78a90014103ab3b8e8132bacd5e4ed16235ad67513c7dfcdab54243de68b71ae"
+        },
+        "normal": {
+          "path": "source-sha256:4b25c95c4ba6b4406b7e629810a48beb9b8735af386441ae1d6f78ef570c0288",
+          "sha256": "4b25c95c4ba6b4406b7e629810a48beb9b8735af386441ae1d6f78ef570c0288",
+          "source": "source-sha256:4b25c95c4ba6b4406b7e629810a48beb9b8735af386441ae1d6f78ef570c0288"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:895b4526b9a438f5afc4f2468b20e3c34b084b8e3b02f490dc4934e7f29689a9",
+        "sha256": "895b4526b9a438f5afc4f2468b20e3c34b084b8e3b02f490dc4934e7f29689a9",
+        "source": "source-sha256:895b4526b9a438f5afc4f2468b20e3c34b084b8e3b02f490dc4934e7f29689a9"
+      },
+      "state_id": "arcade_lateral_pan_independent_128spp__state02__frame0026"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 27,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:0b21034c7a422cfeda5d31de07b5a52c27d6567b7dc2f5310a6299b59c32234c",
+          "sha256": "0b21034c7a422cfeda5d31de07b5a52c27d6567b7dc2f5310a6299b59c32234c",
+          "source": "source-sha256:0b21034c7a422cfeda5d31de07b5a52c27d6567b7dc2f5310a6299b59c32234c"
+        },
+        "color": {
+          "path": "source-sha256:bbd2a9e920c0ec09d1b45a628d2cf667bb842bda4c1eb00a3437cc118863fc1f",
+          "sha256": "bbd2a9e920c0ec09d1b45a628d2cf667bb842bda4c1eb00a3437cc118863fc1f",
+          "source": "source-sha256:bbd2a9e920c0ec09d1b45a628d2cf667bb842bda4c1eb00a3437cc118863fc1f"
+        },
+        "normal": {
+          "path": "source-sha256:8ef134787495a0cb774b732ca06ae778528d0e32af2aeb94395607bafadacefe",
+          "sha256": "8ef134787495a0cb774b732ca06ae778528d0e32af2aeb94395607bafadacefe",
+          "source": "source-sha256:8ef134787495a0cb774b732ca06ae778528d0e32af2aeb94395607bafadacefe"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:17f76051af9cd9974a10ecdc3a9cae13239e31d94d193ba86ec57bb3813cf12c",
+        "sha256": "17f76051af9cd9974a10ecdc3a9cae13239e31d94d193ba86ec57bb3813cf12c",
+        "source": "source-sha256:17f76051af9cd9974a10ecdc3a9cae13239e31d94d193ba86ec57bb3813cf12c"
+      },
+      "state_id": "arcade_lateral_pan_independent_128spp__state03__frame0027"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 28,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:2a0dc1b17bc7e22b6ed13ceb973596d9b7737b13e027e999c7d32bfbb1426215",
+          "sha256": "2a0dc1b17bc7e22b6ed13ceb973596d9b7737b13e027e999c7d32bfbb1426215",
+          "source": "source-sha256:2a0dc1b17bc7e22b6ed13ceb973596d9b7737b13e027e999c7d32bfbb1426215"
+        },
+        "color": {
+          "path": "source-sha256:e043e2642add9b5aee62912db19b1632318872fb76c1500d43b3af7ed4ebef60",
+          "sha256": "e043e2642add9b5aee62912db19b1632318872fb76c1500d43b3af7ed4ebef60",
+          "source": "source-sha256:e043e2642add9b5aee62912db19b1632318872fb76c1500d43b3af7ed4ebef60"
+        },
+        "normal": {
+          "path": "source-sha256:00408904b5df57e7571e2e65762983ea48c5ca735c934676881a4274b269e2f6",
+          "sha256": "00408904b5df57e7571e2e65762983ea48c5ca735c934676881a4274b269e2f6",
+          "source": "source-sha256:00408904b5df57e7571e2e65762983ea48c5ca735c934676881a4274b269e2f6"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:6bef757796865f44b8563d72f53257512d44cc9ab9000f68403f8c0bfe52eb7b",
+        "sha256": "6bef757796865f44b8563d72f53257512d44cc9ab9000f68403f8c0bfe52eb7b",
+        "source": "source-sha256:6bef757796865f44b8563d72f53257512d44cc9ab9000f68403f8c0bfe52eb7b"
+      },
+      "state_id": "arcade_lateral_pan_independent_128spp__state04__frame0028"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 29,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:fbfbb8ebd3b41b09ab027a2019aec437b6d43091102f523a2584f480384b3abf",
+          "sha256": "fbfbb8ebd3b41b09ab027a2019aec437b6d43091102f523a2584f480384b3abf",
+          "source": "source-sha256:fbfbb8ebd3b41b09ab027a2019aec437b6d43091102f523a2584f480384b3abf"
+        },
+        "color": {
+          "path": "source-sha256:9f40d5e12240b6ab91ed9b323095f15b57edca3c6f0f2671e5bbb7620bfa6859",
+          "sha256": "9f40d5e12240b6ab91ed9b323095f15b57edca3c6f0f2671e5bbb7620bfa6859",
+          "source": "source-sha256:9f40d5e12240b6ab91ed9b323095f15b57edca3c6f0f2671e5bbb7620bfa6859"
+        },
+        "normal": {
+          "path": "source-sha256:78e39840c6d1d279c09341d62e91936e7385728e0156ceff8d35c8ee32e3ce7a",
+          "sha256": "78e39840c6d1d279c09341d62e91936e7385728e0156ceff8d35c8ee32e3ce7a",
+          "source": "source-sha256:78e39840c6d1d279c09341d62e91936e7385728e0156ceff8d35c8ee32e3ce7a"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:6f28627cd1b1365c9c9be4235974e589c998782a5d71a071bc3bb25f8826e72e",
+        "sha256": "6f28627cd1b1365c9c9be4235974e589c998782a5d71a071bc3bb25f8826e72e",
+        "source": "source-sha256:6f28627cd1b1365c9c9be4235974e589c998782a5d71a071bc3bb25f8826e72e"
+      },
+      "state_id": "arcade_lateral_pan_independent_128spp__state05__frame0029"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 30,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:4cf7028930c865db62182df7dd427f983277ebd39682790cd98672b9c7fcf779",
+          "sha256": "4cf7028930c865db62182df7dd427f983277ebd39682790cd98672b9c7fcf779",
+          "source": "source-sha256:4cf7028930c865db62182df7dd427f983277ebd39682790cd98672b9c7fcf779"
+        },
+        "color": {
+          "path": "source-sha256:82febc5fd0c4eb2de84f76da853a435a0c2d9bd75422422a59bd2bb04d8e96a1",
+          "sha256": "82febc5fd0c4eb2de84f76da853a435a0c2d9bd75422422a59bd2bb04d8e96a1",
+          "source": "source-sha256:82febc5fd0c4eb2de84f76da853a435a0c2d9bd75422422a59bd2bb04d8e96a1"
+        },
+        "normal": {
+          "path": "source-sha256:bda9c1cb43e2813a633379dcacef4256f6e7b43beca34a493353c783e650d594",
+          "sha256": "bda9c1cb43e2813a633379dcacef4256f6e7b43beca34a493353c783e650d594",
+          "source": "source-sha256:bda9c1cb43e2813a633379dcacef4256f6e7b43beca34a493353c783e650d594"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:6a0540c6cd1a348b701b24ad08f71d8c991d6550b68fa109162cd80a15f64656",
+        "sha256": "6a0540c6cd1a348b701b24ad08f71d8c991d6550b68fa109162cd80a15f64656",
+        "source": "source-sha256:6a0540c6cd1a348b701b24ad08f71d8c991d6550b68fa109162cd80a15f64656"
+      },
+      "state_id": "arcade_lateral_pan_independent_128spp__state06__frame0030"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 31,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:431a77620addf4d28db245fb21f6c8ff6379d7d110ef37e79028a2659b129484",
+          "sha256": "431a77620addf4d28db245fb21f6c8ff6379d7d110ef37e79028a2659b129484",
+          "source": "source-sha256:431a77620addf4d28db245fb21f6c8ff6379d7d110ef37e79028a2659b129484"
+        },
+        "color": {
+          "path": "source-sha256:81e0a5f7ed1678823d03157f966eea97edd53b5d7ef53e6857506ea3944925de",
+          "sha256": "81e0a5f7ed1678823d03157f966eea97edd53b5d7ef53e6857506ea3944925de",
+          "source": "source-sha256:81e0a5f7ed1678823d03157f966eea97edd53b5d7ef53e6857506ea3944925de"
+        },
+        "normal": {
+          "path": "source-sha256:910f5ef46a73e9e3698e227ad4fa0b9b0a691c5756c4068911495dffa7da3727",
+          "sha256": "910f5ef46a73e9e3698e227ad4fa0b9b0a691c5756c4068911495dffa7da3727",
+          "source": "source-sha256:910f5ef46a73e9e3698e227ad4fa0b9b0a691c5756c4068911495dffa7da3727"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:1875800ed01f766f199fc1f6f66c74bf738a1bc540bceef885588f5260af68a4",
+        "sha256": "1875800ed01f766f199fc1f6f66c74bf738a1bc540bceef885588f5260af68a4",
+        "source": "source-sha256:1875800ed01f766f199fc1f6f66c74bf738a1bc540bceef885588f5260af68a4"
+      },
+      "state_id": "arcade_lateral_pan_independent_128spp__state07__frame0031"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 32,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:69b73d74937e3935e59b41edede89a47bf85e1b81bf1ddad6f19d8a4ae7a8213",
+          "sha256": "69b73d74937e3935e59b41edede89a47bf85e1b81bf1ddad6f19d8a4ae7a8213",
+          "source": "source-sha256:69b73d74937e3935e59b41edede89a47bf85e1b81bf1ddad6f19d8a4ae7a8213"
+        },
+        "color": {
+          "path": "source-sha256:22ed226dadcbb6013bcb9398e18fafb5abff7cc1459b3f8e8a899a6e515a2cd3",
+          "sha256": "22ed226dadcbb6013bcb9398e18fafb5abff7cc1459b3f8e8a899a6e515a2cd3",
+          "source": "source-sha256:22ed226dadcbb6013bcb9398e18fafb5abff7cc1459b3f8e8a899a6e515a2cd3"
+        },
+        "normal": {
+          "path": "source-sha256:0d18e19c4c9c13c2bf300b0ef870e4dcae8353b20bfa19a5412a541800f67637",
+          "sha256": "0d18e19c4c9c13c2bf300b0ef870e4dcae8353b20bfa19a5412a541800f67637",
+          "source": "source-sha256:0d18e19c4c9c13c2bf300b0ef870e4dcae8353b20bfa19a5412a541800f67637"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:87afba31b2589353152357dde933767f1f10a388c8ec098c65aea6288ea405e5",
+        "sha256": "87afba31b2589353152357dde933767f1f10a388c8ec098c65aea6288ea405e5",
+        "source": "source-sha256:87afba31b2589353152357dde933767f1f10a388c8ec098c65aea6288ea405e5"
+      },
+      "state_id": "arcade_lateral_pan_independent_128spp__state08__frame0032"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 33,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:104dc5b9d32060b26b2bfbcc55114da4cfb8a934c46bae32dba66612de68b5c5",
+          "sha256": "104dc5b9d32060b26b2bfbcc55114da4cfb8a934c46bae32dba66612de68b5c5",
+          "source": "source-sha256:104dc5b9d32060b26b2bfbcc55114da4cfb8a934c46bae32dba66612de68b5c5"
+        },
+        "color": {
+          "path": "source-sha256:366909f22f0863c8bc78a043bb8099cc802cae783fcb0f2c7107341db0794341",
+          "sha256": "366909f22f0863c8bc78a043bb8099cc802cae783fcb0f2c7107341db0794341",
+          "source": "source-sha256:366909f22f0863c8bc78a043bb8099cc802cae783fcb0f2c7107341db0794341"
+        },
+        "normal": {
+          "path": "source-sha256:fafbe57ec756ab987b9675d60953ebdff3c38da3d8813c9272be6ad0be344885",
+          "sha256": "fafbe57ec756ab987b9675d60953ebdff3c38da3d8813c9272be6ad0be344885",
+          "source": "source-sha256:fafbe57ec756ab987b9675d60953ebdff3c38da3d8813c9272be6ad0be344885"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:f736652ebad99a6d0f215df1cf150b92deb71c8ab3dbbc6f0666905361913149",
+        "sha256": "f736652ebad99a6d0f215df1cf150b92deb71c8ab3dbbc6f0666905361913149",
+        "source": "source-sha256:f736652ebad99a6d0f215df1cf150b92deb71c8ab3dbbc6f0666905361913149"
+      },
+      "state_id": "arcade_lateral_pan_independent_128spp__state09__frame0033"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 34,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:db99c00cf6e31de2ae1ba86d78325fec0e19be72b492e677af8aae7b3db2be88",
+          "sha256": "db99c00cf6e31de2ae1ba86d78325fec0e19be72b492e677af8aae7b3db2be88",
+          "source": "source-sha256:db99c00cf6e31de2ae1ba86d78325fec0e19be72b492e677af8aae7b3db2be88"
+        },
+        "color": {
+          "path": "source-sha256:98962fe7eaca45c35c753559290732714a49497d073c91c6eeb643fedbe10800",
+          "sha256": "98962fe7eaca45c35c753559290732714a49497d073c91c6eeb643fedbe10800",
+          "source": "source-sha256:98962fe7eaca45c35c753559290732714a49497d073c91c6eeb643fedbe10800"
+        },
+        "normal": {
+          "path": "source-sha256:adbc042d4957f708e03d2e5283eb49084b2416f05920a830ef4bff048eb36cb7",
+          "sha256": "adbc042d4957f708e03d2e5283eb49084b2416f05920a830ef4bff048eb36cb7",
+          "source": "source-sha256:adbc042d4957f708e03d2e5283eb49084b2416f05920a830ef4bff048eb36cb7"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:e74acb1859f4c3d63f0c4c6268e6d0eb0c12cc5e97136ff20c0e30d37c148455",
+        "sha256": "e74acb1859f4c3d63f0c4c6268e6d0eb0c12cc5e97136ff20c0e30d37c148455",
+        "source": "source-sha256:e74acb1859f4c3d63f0c4c6268e6d0eb0c12cc5e97136ff20c0e30d37c148455"
+      },
+      "state_id": "arcade_lateral_pan_independent_128spp__state10__frame0034"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 35,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:cec8683d26b43b7db6568870ec7aaed07aeda6ffab8ddf56b6bfcfc33b03746e",
+          "sha256": "cec8683d26b43b7db6568870ec7aaed07aeda6ffab8ddf56b6bfcfc33b03746e",
+          "source": "source-sha256:cec8683d26b43b7db6568870ec7aaed07aeda6ffab8ddf56b6bfcfc33b03746e"
+        },
+        "color": {
+          "path": "source-sha256:d3973ea58197c20511411d5a41711499eb07311e05529004996938171074e82e",
+          "sha256": "d3973ea58197c20511411d5a41711499eb07311e05529004996938171074e82e",
+          "source": "source-sha256:d3973ea58197c20511411d5a41711499eb07311e05529004996938171074e82e"
+        },
+        "normal": {
+          "path": "source-sha256:b4af9fc2a755e3fbba3b3702ce1675b294a821b60ed6413daf98cb10b58e73d9",
+          "sha256": "b4af9fc2a755e3fbba3b3702ce1675b294a821b60ed6413daf98cb10b58e73d9",
+          "source": "source-sha256:b4af9fc2a755e3fbba3b3702ce1675b294a821b60ed6413daf98cb10b58e73d9"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:56f7fb525eeae0cc370921fac724dbe187fc6f8ef78e5ec18a95f7bd1abbd27b",
+        "sha256": "56f7fb525eeae0cc370921fac724dbe187fc6f8ef78e5ec18a95f7bd1abbd27b",
+        "source": "source-sha256:56f7fb525eeae0cc370921fac724dbe187fc6f8ef78e5ec18a95f7bd1abbd27b"
+      },
+      "state_id": "arcade_lateral_pan_independent_128spp__state11__frame0035"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 36,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:75e9f0754579edf1717be4d84b93ae8a854d671f629aa7a0340c8c80e452e8f5",
+          "sha256": "75e9f0754579edf1717be4d84b93ae8a854d671f629aa7a0340c8c80e452e8f5",
+          "source": "source-sha256:75e9f0754579edf1717be4d84b93ae8a854d671f629aa7a0340c8c80e452e8f5"
+        },
+        "color": {
+          "path": "source-sha256:9ce8a5dd690bc7e16a3ac194614d8ee370763defb8079641493413ef4a12c939",
+          "sha256": "9ce8a5dd690bc7e16a3ac194614d8ee370763defb8079641493413ef4a12c939",
+          "source": "source-sha256:9ce8a5dd690bc7e16a3ac194614d8ee370763defb8079641493413ef4a12c939"
+        },
+        "normal": {
+          "path": "source-sha256:babfa669ecac317dae88f01ef28dbd244580e480c7906090b874c6212644b514",
+          "sha256": "babfa669ecac317dae88f01ef28dbd244580e480c7906090b874c6212644b514",
+          "source": "source-sha256:babfa669ecac317dae88f01ef28dbd244580e480c7906090b874c6212644b514"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:5d7813d3597c132ec3e58bbe0f800a26f6005c44ecaa342c73c5f34ce81c79a6",
+        "sha256": "5d7813d3597c132ec3e58bbe0f800a26f6005c44ecaa342c73c5f34ce81c79a6",
+        "source": "source-sha256:5d7813d3597c132ec3e58bbe0f800a26f6005c44ecaa342c73c5f34ce81c79a6"
+      },
+      "state_id": "arcade_lateral_pan_independent_128spp__state12__frame0036"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 37,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:2dc750bba9fb5b1ac86ae349ec13cec8bdda174ca2f7bd816e7d9459b9fa4f6c",
+          "sha256": "2dc750bba9fb5b1ac86ae349ec13cec8bdda174ca2f7bd816e7d9459b9fa4f6c",
+          "source": "source-sha256:2dc750bba9fb5b1ac86ae349ec13cec8bdda174ca2f7bd816e7d9459b9fa4f6c"
+        },
+        "color": {
+          "path": "source-sha256:277036e98b565d2594a831741fad61d16bd0d36555a5432a3d05953d350a93cf",
+          "sha256": "277036e98b565d2594a831741fad61d16bd0d36555a5432a3d05953d350a93cf",
+          "source": "source-sha256:277036e98b565d2594a831741fad61d16bd0d36555a5432a3d05953d350a93cf"
+        },
+        "normal": {
+          "path": "source-sha256:117fdab023a088fb056ebfad9e41cc3b3f41f7a19ee34fbe2a3fa7755d46c116",
+          "sha256": "117fdab023a088fb056ebfad9e41cc3b3f41f7a19ee34fbe2a3fa7755d46c116",
+          "source": "source-sha256:117fdab023a088fb056ebfad9e41cc3b3f41f7a19ee34fbe2a3fa7755d46c116"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:9292af951edf28cf1744a7208286f5c2a36b425f052215d83fa5fd02c0d637e0",
+        "sha256": "9292af951edf28cf1744a7208286f5c2a36b425f052215d83fa5fd02c0d637e0",
+        "source": "source-sha256:9292af951edf28cf1744a7208286f5c2a36b425f052215d83fa5fd02c0d637e0"
+      },
+      "state_id": "arcade_lateral_pan_independent_128spp__state13__frame0037"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 38,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:10f82e17d803a12aaad475cff3b7fb05c3b0d4258107d35ea753672234d95d93",
+          "sha256": "10f82e17d803a12aaad475cff3b7fb05c3b0d4258107d35ea753672234d95d93",
+          "source": "source-sha256:10f82e17d803a12aaad475cff3b7fb05c3b0d4258107d35ea753672234d95d93"
+        },
+        "color": {
+          "path": "source-sha256:97e10c316646a2ecee40036eadf8176e82f2e0973dd1290ff817d6dbe5643ec4",
+          "sha256": "97e10c316646a2ecee40036eadf8176e82f2e0973dd1290ff817d6dbe5643ec4",
+          "source": "source-sha256:97e10c316646a2ecee40036eadf8176e82f2e0973dd1290ff817d6dbe5643ec4"
+        },
+        "normal": {
+          "path": "source-sha256:6919db21419db218b677c8f7a2097c84e106c4fcfd12384af14942ca6c5c13cf",
+          "sha256": "6919db21419db218b677c8f7a2097c84e106c4fcfd12384af14942ca6c5c13cf",
+          "source": "source-sha256:6919db21419db218b677c8f7a2097c84e106c4fcfd12384af14942ca6c5c13cf"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:e3f18428eaaa5a3e9814b46719fc052b12a2200618ac7272b65129045053deb0",
+        "sha256": "e3f18428eaaa5a3e9814b46719fc052b12a2200618ac7272b65129045053deb0",
+        "source": "source-sha256:e3f18428eaaa5a3e9814b46719fc052b12a2200618ac7272b65129045053deb0"
+      },
+      "state_id": "arcade_lateral_pan_independent_128spp__state14__frame0038"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 39,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:9108747471d7b493f6b3c4dca4c587a45c8fc64120fb7e498548f6c8c94124ad",
+          "sha256": "9108747471d7b493f6b3c4dca4c587a45c8fc64120fb7e498548f6c8c94124ad",
+          "source": "source-sha256:9108747471d7b493f6b3c4dca4c587a45c8fc64120fb7e498548f6c8c94124ad"
+        },
+        "color": {
+          "path": "source-sha256:c7559003dbd15eb86ac78717751d3fd1ee216cdafd471e4a014e7d0f1513a75a",
+          "sha256": "c7559003dbd15eb86ac78717751d3fd1ee216cdafd471e4a014e7d0f1513a75a",
+          "source": "source-sha256:c7559003dbd15eb86ac78717751d3fd1ee216cdafd471e4a014e7d0f1513a75a"
+        },
+        "normal": {
+          "path": "source-sha256:2a323cb667b6545ad0fc5eb56a94f2b37532da3082da7cbca44675a9411e66bc",
+          "sha256": "2a323cb667b6545ad0fc5eb56a94f2b37532da3082da7cbca44675a9411e66bc",
+          "source": "source-sha256:2a323cb667b6545ad0fc5eb56a94f2b37532da3082da7cbca44675a9411e66bc"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:15cacf95db6043c934de8bcda654e2d87f232d896cc4cdcc654a948d750b72f4",
+        "sha256": "15cacf95db6043c934de8bcda654e2d87f232d896cc4cdcc654a948d750b72f4",
+        "source": "source-sha256:15cacf95db6043c934de8bcda654e2d87f232d896cc4cdcc654a948d750b72f4"
+      },
+      "state_id": "arcade_lateral_pan_independent_128spp__state15__frame0039"
+    }
+  ],
+  "motion_vector_pattern": "source-sha256:724d895b080e597d49a75f88f4a1093f74b39cb773671f2f126bdb3d2b8b9f6d",
+  "schema": "reference_revalidation_input_view_v1",
+  "source_manifest_sha256": "724d895b080e597d49a75f88f4a1093f74b39cb773671f2f126bdb3d2b8b9f6d",
+  "source_motion_hashes": {
+    "source-sha256:4e6d311af514dead4b79174793b60a8fd338825af56c6d21960f09e29301fb8e": "4e6d311af514dead4b79174793b60a8fd338825af56c6d21960f09e29301fb8e",
+    "source-sha256:99132b05986692d11f07e712865c8b56698cfcc555f58b13d5c8b9cebc7080f2": "99132b05986692d11f07e712865c8b56698cfcc555f58b13d5c8b9cebc7080f2",
+    "source-sha256:cf2178f928f8a76e5ab47b299a913ba16591d4bb07c5922b7f2d6d91a4b5546b": "cf2178f928f8a76e5ab47b299a913ba16591d4bb07c5922b7f2d6d91a4b5546b",
+    "source-sha256:5999271516d361cb87b76c84d7bcd3951168752ca9015d73d6ee20977d3cc3e2": "5999271516d361cb87b76c84d7bcd3951168752ca9015d73d6ee20977d3cc3e2",
+    "source-sha256:59d3df31038bc5717596b23348436d9ab9931a1efa8a18c945418dba02659b81": "59d3df31038bc5717596b23348436d9ab9931a1efa8a18c945418dba02659b81",
+    "source-sha256:1d59acce8d11cf5c23d4b8a81a2e395f3906c44302096f672644a25f1d59ac26": "1d59acce8d11cf5c23d4b8a81a2e395f3906c44302096f672644a25f1d59ac26",
+    "source-sha256:39e3aa89face023896fbac11cbf4e90df89b36381f3305b053bb0f672ea4bbd4": "39e3aa89face023896fbac11cbf4e90df89b36381f3305b053bb0f672ea4bbd4",
+    "source-sha256:c001a2288633f55bf22d66bf28232df35b2db6597878c77b3d93219dfabea2d7": "c001a2288633f55bf22d66bf28232df35b2db6597878c77b3d93219dfabea2d7",
+    "source-sha256:6e91bc5789938f5bd710527d5d1fa29488456dd5abdd347fd27a1f719da9baa4": "6e91bc5789938f5bd710527d5d1fa29488456dd5abdd347fd27a1f719da9baa4",
+    "source-sha256:dd065a413b49ccd2d1b22fe6b56dd03604a13af9f8b8060da23ea96c260f8400": "dd065a413b49ccd2d1b22fe6b56dd03604a13af9f8b8060da23ea96c260f8400",
+    "source-sha256:a4815275e3d91c1eea960d9e0143236b72e5ba08aadc436a4658534069765a05": "a4815275e3d91c1eea960d9e0143236b72e5ba08aadc436a4658534069765a05",
+    "source-sha256:458dcd7645e32022d2db7d7cab1fe43fc4fc54e998b8e5ff14e231dc348a528d": "458dcd7645e32022d2db7d7cab1fe43fc4fc54e998b8e5ff14e231dc348a528d",
+    "source-sha256:4892027f2d7b091ecbd39d5e5403b61736817c3a42d5552d679f00ddb5cc8f87": "4892027f2d7b091ecbd39d5e5403b61736817c3a42d5552d679f00ddb5cc8f87",
+    "source-sha256:039da625c8e351d74cf77baf59826cb1db8976d3c964d9799b77579849f8dcba": "039da625c8e351d74cf77baf59826cb1db8976d3c964d9799b77579849f8dcba",
+    "source-sha256:c35a043e9a64787f273d13150506a6ab7631f75234ef3fd9a4eefcfa59b049c0": "c35a043e9a64787f273d13150506a6ab7631f75234ef3fd9a4eefcfa59b049c0",
+    "source-sha256:a19045766710657618cf32b47d9047b9464906cfae48bef9fa96943438dbf05e": "a19045766710657618cf32b47d9047b9464906cfae48bef9fa96943438dbf05e"
+  }
+}

@@ -1,0 +1,204 @@
+{
+  "features": [
+    "age",
+    "motion",
+    "input_change"
+  ],
+  "fit_gate": "six-to-six transfer evaluation must be frozen before any LOSO fold is fitted",
+  "labels_csv": "results/feature_predictor/tables/training_labels_twelve_scene.csv",
+  "labels_csv_sha256": "a8826042da63342e9bf2850e65f473199c61abd4d1b085399a891283d112e2b1",
+  "source_labels_csv_sha256": "e37a521c273a048d90e4f05fb40efcad32b1aa79f5b246d39332838ce11c9766",
+  "new_label_sources": [
+    {
+      "regions_csv": "results/feature_predictor/tables/label_sources/chiaroscuro_studio_cut_oracle_state_regions.csv",
+      "regions_csv_sha256": "da076a7ca3887a8f693f4df22a3ae823d0274c12f113104abe7064ed2e169b94",
+      "row_count": 1080,
+      "scene_id": "ChiaroscuroStudio",
+      "summary_path": "results/feature_predictor/tables/label_sources/chiaroscuro_studio_cut_summary.json",
+      "summary_sha256": "8aa6cc5d94d049c027cbe9aa51a0c0105abc5601913be936ca51ff5c01421502",
+      "trajectory_id": "chiaroscuro_studio_cut"
+    },
+    {
+      "regions_csv": "results/feature_predictor/tables/label_sources/chiaroscuro_studio_pan_oracle_state_regions.csv",
+      "regions_csv_sha256": "9f33d0b6f0d86169ee7eea29230042343d31774972f901f3f5ac1bfb5a4b5794",
+      "row_count": 1080,
+      "scene_id": "ChiaroscuroStudio",
+      "summary_path": "results/feature_predictor/tables/label_sources/chiaroscuro_studio_pan_summary.json",
+      "summary_sha256": "35caec710b8d4de7048c92ee3b8d4daf76b26c1e5356d8c903a11c322f003e9a",
+      "trajectory_id": "chiaroscuro_studio_pan"
+    },
+    {
+      "regions_csv": "results/feature_predictor/tables/label_sources/extension_dynamic_occlusion_camera_cut_oracle_state_regions.csv",
+      "regions_csv_sha256": "f309dcd85e233de186dcbf0591fe2b32c25bf3a15326299ea60a5160fd8b8e47",
+      "row_count": 1080,
+      "scene_id": "DynamicOcclusion",
+      "summary_path": "results/feature_predictor/tables/label_sources/extension_dynamic_occlusion_camera_cut_summary.json",
+      "summary_sha256": "2971d7f61394992a706b2135ac05b958919082e6eec0e01c0746c9957372bc23",
+      "trajectory_id": "extension_dynamic_occlusion_camera_cut"
+    },
+    {
+      "regions_csv": "results/feature_predictor/tables/label_sources/extension_glossy_materials_camera_cut_oracle_state_regions.csv",
+      "regions_csv_sha256": "35ebcddd44b1b8199029d377568eda028b18f3ee683aa174d4edd4633d86de06",
+      "row_count": 1080,
+      "scene_id": "GlossyMaterials",
+      "summary_path": "results/feature_predictor/tables/label_sources/extension_glossy_materials_camera_cut_summary.json",
+      "summary_sha256": "a00f1bbcb2a9ab05e68acfdb5690f7280986901dcc660cdd6c3f56a09f211653",
+      "trajectory_id": "extension_glossy_materials_camera_cut"
+    },
+    {
+      "regions_csv": "results/feature_predictor/tables/label_sources/extension_glossy_materials_lateral_pan_oracle_state_regions.csv",
+      "regions_csv_sha256": "4cb0e21a0b73bca6395d2d6aa168a95c94de3f6fd2fef72ea14b2b4816d2f084",
+      "row_count": 1080,
+      "scene_id": "GlossyMaterials",
+      "summary_path": "results/feature_predictor/tables/label_sources/extension_glossy_materials_lateral_pan_summary.json",
+      "summary_sha256": "1d71c9f609d89ea7f3ddf8a6c306f3faae974eee07ac3dd462a7a77a89517e51",
+      "trajectory_id": "extension_glossy_materials_lateral_pan"
+    },
+    {
+      "regions_csv": "results/feature_predictor/tables/label_sources/extension_hf_geometry_camera_cut_oracle_state_regions.csv",
+      "regions_csv_sha256": "c880383426a7a3af699f31bb74f882c1d0fc3746526de98cccbd4dd81dbd1de4",
+      "row_count": 1080,
+      "scene_id": "HFGeometry",
+      "summary_path": "results/feature_predictor/tables/label_sources/extension_hf_geometry_camera_cut_summary.json",
+      "summary_sha256": "b54a4940007dca86d0667dbfece6dde9e37d5528d408b5d85b19dc5c944d07ec",
+      "trajectory_id": "extension_hf_geometry_camera_cut"
+    },
+    {
+      "regions_csv": "results/feature_predictor/tables/label_sources/extension_hf_geometry_lateral_pan_oracle_state_regions.csv",
+      "regions_csv_sha256": "033b1f7edd0ff86c59cb886c9974c4b978a37f5b485eeb471e79b16122267ddc",
+      "row_count": 1080,
+      "scene_id": "HFGeometry",
+      "summary_path": "results/feature_predictor/tables/label_sources/extension_hf_geometry_lateral_pan_summary.json",
+      "summary_sha256": "c9cfc7fc23e095fdd4f1721d55fef7a791bcefdbaa26c84d5bd49ec610fabb68",
+      "trajectory_id": "extension_hf_geometry_lateral_pan"
+    },
+    {
+      "regions_csv": "results/feature_predictor/tables/label_sources/filigree_workshop_cut_oracle_state_regions.csv",
+      "regions_csv_sha256": "68a77fe88cd5143d9112b67af945eeaf331c284082477761692daa97c0a4879e",
+      "row_count": 1080,
+      "scene_id": "FiligreeWorkshop",
+      "summary_path": "results/feature_predictor/tables/label_sources/filigree_workshop_cut_summary.json",
+      "summary_sha256": "c10f6987ae431f33b5dcfbe5c4079019d6ceada4755051dca8f8743a36ca48a0",
+      "trajectory_id": "filigree_workshop_cut"
+    },
+    {
+      "regions_csv": "results/feature_predictor/tables/label_sources/filigree_workshop_pan_oracle_state_regions.csv",
+      "regions_csv_sha256": "6eac7ff393f232ecf3b66086bf4f81c10743ac11d659c3a371694f07f9f5e8d0",
+      "row_count": 1080,
+      "scene_id": "FiligreeWorkshop",
+      "summary_path": "results/feature_predictor/tables/label_sources/filigree_workshop_pan_summary.json",
+      "summary_sha256": "32b1a1bee8379627d2901ef59a540327d9605f63825bc501d914d43913ff1e23",
+      "trajectory_id": "filigree_workshop_pan"
+    },
+    {
+      "regions_csv": "results/feature_predictor/tables/label_sources/irregular_atrium_cut_oracle_state_regions.csv",
+      "regions_csv_sha256": "c538efa31a72f9e03a52146763a58ffbf80007b20b8483458efea01a5d76bef3",
+      "row_count": 1080,
+      "scene_id": "IrregularAtrium",
+      "summary_path": "results/feature_predictor/tables/label_sources/irregular_atrium_cut_summary.json",
+      "summary_sha256": "83fb54ad89ebab70a6e588a3ee098b2506b55a5b1349a9e5edaa9bfbc5466727",
+      "trajectory_id": "irregular_atrium_cut"
+    },
+    {
+      "regions_csv": "results/feature_predictor/tables/label_sources/irregular_atrium_pan_oracle_state_regions.csv",
+      "regions_csv_sha256": "233efabb5dcf99925e2dc6fe2b6e586efd28f315e3c91e608e37bb4e298e449f",
+      "row_count": 1080,
+      "scene_id": "IrregularAtrium",
+      "summary_path": "results/feature_predictor/tables/label_sources/irregular_atrium_pan_summary.json",
+      "summary_sha256": "e2de89b16b70ef1e5155da81637795a47ff91fc0373d7cbd0582d28a0c512dde",
+      "trajectory_id": "irregular_atrium_pan"
+    },
+    {
+      "regions_csv": "results/feature_predictor/tables/label_sources/layered_mesa_cut_oracle_state_regions.csv",
+      "regions_csv_sha256": "851ac0c61490a1ef62654ecffa82b2b31ad5831061ad204831431eff693c82ba",
+      "row_count": 1080,
+      "scene_id": "LayeredMesaVista",
+      "summary_path": "results/feature_predictor/tables/label_sources/layered_mesa_cut_summary.json",
+      "summary_sha256": "a970205e80f32d2f429b66b78205a654dcb979f604974a2b96917e438cf14348",
+      "trajectory_id": "layered_mesa_cut"
+    },
+    {
+      "regions_csv": "results/feature_predictor/tables/label_sources/layered_mesa_pan_oracle_state_regions.csv",
+      "regions_csv_sha256": "141bc3d5437de1c930c449f85c8cede0e16f7d97418272c1f56207f422e63a73",
+      "row_count": 1080,
+      "scene_id": "LayeredMesaVista",
+      "summary_path": "results/feature_predictor/tables/label_sources/layered_mesa_pan_summary.json",
+      "summary_sha256": "1f840e4993ee8dcbb9826bc98267b2b50b8762d36063ef074bc876be6309d0c9",
+      "trajectory_id": "layered_mesa_pan"
+    },
+    {
+      "regions_csv": "results/feature_predictor/tables/label_sources/moving_gallery_cut_oracle_state_regions.csv",
+      "regions_csv_sha256": "c16a4684dbf1a61678f4805e84e2234a03f6cede627b43a791fc183e9a04e9d0",
+      "row_count": 1080,
+      "scene_id": "MovingOcclusionGallery",
+      "summary_path": "results/feature_predictor/tables/label_sources/moving_gallery_cut_summary.json",
+      "summary_sha256": "9cf6d2d1627ce1c6887363497bf99453e2848f1bfa49ddc972982d0a2c94afe9",
+      "trajectory_id": "moving_gallery_cut"
+    },
+    {
+      "regions_csv": "results/feature_predictor/tables/label_sources/moving_gallery_pan_oracle_state_regions.csv",
+      "regions_csv_sha256": "a4d9dab4ed97f89c113af7a3ea7b6176f8fa9be9f28d29e5e32987fd40a44dd4",
+      "row_count": 1080,
+      "scene_id": "MovingOcclusionGallery",
+      "summary_path": "results/feature_predictor/tables/label_sources/moving_gallery_pan_summary.json",
+      "summary_sha256": "cece389c9ce1d2824373f349924f5e12c48f7473585f9271b533d2bdb73c4873",
+      "trajectory_id": "moving_gallery_pan"
+    },
+    {
+      "regions_csv": "results/feature_predictor/tables/label_sources/reflective_transit_cut_oracle_state_regions.csv",
+      "regions_csv_sha256": "489eee70f626d14deb46661e7b9e563add3050ead88abea50e4274009801ac28",
+      "row_count": 1080,
+      "scene_id": "ReflectiveTransitHall",
+      "summary_path": "results/feature_predictor/tables/label_sources/reflective_transit_cut_summary.json",
+      "summary_sha256": "f73b3a29e1574fe73cb429324922cb9d43398c3ed9bd440d125e22024ae2a3d2",
+      "trajectory_id": "reflective_transit_cut"
+    },
+    {
+      "regions_csv": "results/feature_predictor/tables/label_sources/reflective_transit_pan_oracle_state_regions.csv",
+      "regions_csv_sha256": "2712105046bed7b538e23adcadc1e673d466864c8f52ba7ca11b8a9470ece6ae",
+      "row_count": 1080,
+      "scene_id": "ReflectiveTransitHall",
+      "summary_path": "results/feature_predictor/tables/label_sources/reflective_transit_pan_summary.json",
+      "summary_sha256": "f68b5a2e0c18a62875ab633c116f981d22fa78970707faa1431f4e17691c56c5",
+      "trajectory_id": "reflective_transit_pan"
+    }
+  ],
+  "new_scene_rows": 18360,
+  "new_trajectory_count": 17,
+  "original_labels_csv": "results/feature_predictor/tables/training_labels_original_512spp.csv",
+  "original_labels_csv_sha256": "a97d75f7442ecc38c4e881da3f12af70027ff4e1fd2bc1b5079cd3784ec8532c",
+  "original_labels_manifest": "results/feature_predictor/tables/training_labels_original_512spp.manifest.json",
+  "original_labels_manifest_sha256": "db5f06fcae5e843ce184c493969677afd12e404b19c018f911ed41b6d54d4e34",
+  "original_rows": 3600,
+  "pinned_original_rows_retained": 3600,
+  "pinned_rows_replaced": 1800,
+  "protocol_id": "scene_expansion_12_geomv2_corrected_all_labels_20261117",
+  "protocol_sha256": "9b387c01b16a3e0656d71b2f90d2a7a70a81753058f2bc82ed28b74274511697",
+  "replacement_scene_ids": [
+    "DynamicOcclusion",
+    "GlossyMaterials",
+    "HFGeometry"
+  ],
+  "row_count": 21960,
+  "scene_count": 12,
+  "scene_split": "LOSO removes all rows for the held-out scene before fitting model and preprocessing",
+  "scenes": [
+    "Arcade",
+    "Bunny",
+    "ChiaroscuroStudio",
+    "CornellBox",
+    "DynamicOcclusion",
+    "FiligreeWorkshop",
+    "GlossyMaterials",
+    "HFGeometry",
+    "IrregularAtrium",
+    "LayeredMesaVista",
+    "MovingOcclusionGallery",
+    "ReflectiveTransitHall"
+  ],
+  "schema": "scene_expansion_12_training_labels_v1",
+  "selection_protocol": "existing shared-state oracle worker; all three predeclared common-state schedules; no new scheduler",
+  "status": "COMPLETE_VALIDATED",
+  "target": "gain_mse",
+  "source_manifest_sha256": "436c59accdbd70baf188aae0b0e991c4f85f2d07027e680b3f91a05cd8662ceb"
+}

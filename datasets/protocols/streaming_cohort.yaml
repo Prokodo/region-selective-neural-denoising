@@ -1,0 +1,203 @@
+counts:
+  new_scene_trajectories: 12
+  original_static_control_frames: 64
+  primary_trajectories_after_execution: 23
+  original_six_scene_valid_trajectories: 11
+  primary_frame_states_after_execution: 368
+  frame_states_after_optional_backfill: 384
+  after_optional_dynamic_occlusion_backfill: 24
+
+primary_trajectories:
+  - scene_id: Arcade
+    resolution: [1600, 900]
+    sequence_type: camera_cut
+    source_kind: existing_512spp_input_view
+    dataset_id: arcade_camera_cut_independent_128spp
+
+  - scene_id: Arcade
+    resolution: [1600, 900]
+    sequence_type: lateral_pan
+    source_kind: existing_512spp_input_view
+    dataset_id: arcade_lateral_pan_independent_128spp
+
+  - scene_id: Bunny
+    resolution: [960, 540]
+    sequence_type: camera_cut
+    source_kind: existing_512spp_input_view
+    dataset_id: bunny_camera_cut_independent_128spp
+
+  - scene_id: Bunny
+    resolution: [960, 540]
+    sequence_type: lateral_pan
+    source_kind: existing_512spp_input_view
+    dataset_id: bunny_lateral_pan_independent_128spp
+
+  - scene_id: CornellBox
+    resolution: [960, 540]
+    sequence_type: camera_cut
+    source_kind: existing_512spp_input_view
+    dataset_id: cornell_box_camera_cut_independent_128spp
+
+  - scene_id: CornellBox
+    resolution: [960, 540]
+    sequence_type: lateral_pan
+    source_kind: existing_512spp_input_view
+    dataset_id: cornell_box_lateral_pan_independent_128spp
+
+  - resolution: [960, 540]
+    sequence_type: camera_cut
+    scene_id: DynamicOcclusion
+    corrected_capture_override: true
+    scene_version: geometry_v2_20261116
+    source_kind: existing_512spp_input_view
+    dataset_id: extension_dynamic_occlusion_camera_cut
+    capture_source: Inputs, AOVs and references regenerated with geometry v2
+
+  - resolution: [960, 540]
+    scene_id: GlossyMaterials
+    sequence_type: camera_cut
+    corrected_capture_override: true
+    scene_version: geometry_v2_20261116
+    source_kind: existing_512spp_input_view
+    dataset_id: extension_glossy_materials_camera_cut
+    capture_source: Inputs, AOVs and references regenerated with geometry v2
+
+  - resolution: [960, 540]
+    scene_id: GlossyMaterials
+    sequence_type: lateral_pan
+    corrected_capture_override: true
+    scene_version: geometry_v2_20261116
+    source_kind: existing_512spp_input_view
+    dataset_id: extension_glossy_materials_lateral_pan
+    capture_source: Inputs, AOVs and references regenerated with geometry v2
+
+  - scene_id: HFGeometry
+    resolution: [960, 540]
+    sequence_type: camera_cut
+    corrected_capture_override: true
+    scene_version: geometry_v2_20261116
+    source_kind: existing_512spp_input_view
+    dataset_id: extension_hf_geometry_camera_cut
+    capture_source: Inputs, AOVs and references regenerated with geometry v2
+
+  - scene_id: HFGeometry
+    resolution: [960, 540]
+    sequence_type: lateral_pan
+    corrected_capture_override: true
+    scene_version: geometry_v2_20261116
+    source_kind: existing_512spp_input_view
+    dataset_id: extension_hf_geometry_lateral_pan
+    capture_source: Inputs, AOVs and references regenerated with geometry v2
+
+  - resolution: [960, 540]
+    scene_id: IrregularAtrium
+    sequence_type: camera_cut
+    dataset_id: irregular_atrium_cut
+    source_kind: generated_scene_expansion_dataset
+
+  - resolution: [960, 540]
+    scene_id: IrregularAtrium
+    sequence_type: lateral_pan
+    dataset_id: irregular_atrium_pan
+    source_kind: generated_scene_expansion_dataset
+
+  - resolution: [960, 540]
+    sequence_type: camera_cut
+    scene_id: ReflectiveTransitHall
+    dataset_id: reflective_transit_cut
+    source_kind: generated_scene_expansion_dataset
+
+  - resolution: [960, 540]
+    sequence_type: lateral_pan
+    scene_id: ReflectiveTransitHall
+    dataset_id: reflective_transit_pan
+    source_kind: generated_scene_expansion_dataset
+
+  - resolution: [960, 540]
+    sequence_type: camera_cut
+    scene_id: FiligreeWorkshop
+    dataset_id: filigree_workshop_cut
+    source_kind: generated_scene_expansion_dataset
+
+  - resolution: [960, 540]
+    scene_id: FiligreeWorkshop
+    sequence_type: lateral_pan
+    dataset_id: filigree_workshop_pan
+    source_kind: generated_scene_expansion_dataset
+
+  - resolution: [960, 540]
+    sequence_type: camera_cut
+    scene_id: LayeredMesaVista
+    dataset_id: layered_mesa_cut
+    source_kind: generated_scene_expansion_dataset
+
+  - resolution: [960, 540]
+    scene_id: LayeredMesaVista
+    sequence_type: lateral_pan
+    dataset_id: layered_mesa_pan
+    source_kind: generated_scene_expansion_dataset
+
+  - resolution: [960, 540]
+    sequence_type: camera_cut
+    scene_id: ChiaroscuroStudio
+    dataset_id: chiaroscuro_studio_cut
+    source_kind: generated_scene_expansion_dataset
+
+  - resolution: [960, 540]
+    sequence_type: lateral_pan
+    scene_id: ChiaroscuroStudio
+    dataset_id: chiaroscuro_studio_pan
+    source_kind: generated_scene_expansion_dataset
+
+  - resolution: [960, 540]
+    sequence_type: camera_cut
+    dataset_id: moving_gallery_cut
+    scene_id: MovingOcclusionGallery
+    source_kind: generated_scene_expansion_dataset
+
+  - resolution: [960, 540]
+    sequence_type: lateral_pan
+    dataset_id: moving_gallery_pan
+    scene_id: MovingOcclusionGallery
+    source_kind: generated_scene_expansion_dataset
+
+published_result_evidence:
+  timing:
+    trajectory_count: 24
+    reporting_state_count: 96
+    backfill_frame_ids: [33, 34, 37, 39]
+    path: results/streaming/tables/high_timing_frame_rows.csv
+    experiment_id: denoising_scene_expansion_12_timing_geometry_v2_20261117
+
+  quality:
+    trajectory_count: 24
+    frame_state_count: 384
+    path: results/streaming/tables/high_quality_frame_rows.csv
+    experiment_id: denoising_scene_expansion_12_quality_geometry_v2_20261117
+    backfill_frame_ids: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+  generation_status: COMPLETE
+  geometry_variant: geometry_v2
+  raw_inputs_distributed: false
+  archived_validated_artifact_count: 80
+  source_experiment_id: denoising_geometry_v2_revalidation_20261117
+  backfill_trajectory_id: dynamic_occlusion_lateral_pan_prepared_only
+  input_manifest_sha256: abe7964cd7aac02450faa3a23d33df3db8ba7b6452073d7a46e641871d7812b8
+  generation_complete_sha256: ef54be46c674bc3f7f4b5c65c70180a8773cb89e5ce203fde18221ee9f592a30
+
+manifest_id: streaming_cohort
+
+optional_not_in_primary_cohort:
+  - resolution: [960, 540]
+    default_enabled: false
+    scene_id: DynamicOcclusion
+    sequence_type: lateral_pan
+    source_kind: prepared_original_backfill
+    dataset_id: dynamic_occlusion_lateral_pan_prepared_only
+
+static_control: separate_from_streaming_cohort
+
+new_scene_dataset_root: runs/benchmark/datasets
+
+schema: region_denoising_combined_12_scene_streaming_manifest_v1
+
+frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]

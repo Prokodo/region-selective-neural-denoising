@@ -1,0 +1,88 @@
+{
+  "artifact_sha256": {
+    "source-sha256:c32dc715be91d92ab48eda3b504559abcd92f006824957c176b61b8edd4eba4e": "c32dc715be91d92ab48eda3b504559abcd92f006824957c176b61b8edd4eba4e",
+    "source-sha256:362cb9e34be8d5359ec5184d9c3b9f0cbe07e94b717507df77d410da005d62b9": "362cb9e34be8d5359ec5184d9c3b9f0cbe07e94b717507df77d410da005d62b9",
+    "source-sha256:57a135c84d8a51da6372748c761057e6b89eb818b8a9b4b85cee97d4cd02c3dd": "57a135c84d8a51da6372748c761057e6b89eb818b8a9b4b85cee97d4cd02c3dd",
+    "source-sha256:49747653d10f50426451e0d1b3f8600b5d4afd6cf0ba3f9dbec1fa4a1954b335": "49747653d10f50426451e0d1b3f8600b5d4afd6cf0ba3f9dbec1fa4a1954b335",
+    "source-sha256:c3a6f68f84583e7173d5a3ffc84d339fad777d59cc56347473bf4ae9383ed95f": "c3a6f68f84583e7173d5a3ffc84d339fad777d59cc56347473bf4ae9383ed95f"
+  },
+  "batch_disagreement_rmse": 0.012570446532010116,
+  "capture_validation_path": "source-sha256:7da827766e494439a08dde793037aee2d150eab17bbd5094e1476cce6461b540",
+  "capture_validation_sha256": "7da827766e494439a08dde793037aee2d150eab17bbd5094e1476cce6461b540",
+  "combined_spp": 512,
+  "dataset_id": "extension_glossy_materials_lateral_pan",
+  "design_fingerprint": "8f18093e04c98efa7f8edf519d0583f374dc7bde185499e7e45bd8ead54a0054",
+  "experiment_id": "denoising_reference_revalidation_20261113",
+  "frames_mapped": [
+    29
+  ],
+  "independence_scope": "Distinct non-overlapping deterministic PathTracer frameCount seed intervals; independent RNG streams are operationally disjoint but not proven statistically independent.",
+  "new_reference_spp_each": 256,
+  "pathtracer_passes_per_batch": 16,
+  "pathtracer_spp_per_frame": 16,
+  "reference_paths": {
+    "a": {
+      "path": "source-sha256:57a135c84d8a51da6372748c761057e6b89eb818b8a9b4b85cee97d4cd02c3dd",
+      "sha256": "57a135c84d8a51da6372748c761057e6b89eb818b8a9b4b85cee97d4cd02c3dd"
+    },
+    "b": {
+      "path": "source-sha256:49747653d10f50426451e0d1b3f8600b5d4afd6cf0ba3f9dbec1fa4a1954b335",
+      "sha256": "49747653d10f50426451e0d1b3f8600b5d4afd6cf0ba3f9dbec1fa4a1954b335"
+    },
+    "combined": {
+      "path": "source-sha256:c3a6f68f84583e7173d5a3ffc84d339fad777d59cc56347473bf4ae9383ed95f",
+      "sha256": "c3a6f68f84583e7173d5a3ffc84d339fad777d59cc56347473bf4ae9383ed95f"
+    }
+  },
+  "representative_source_frame": 29,
+  "resolution": [
+    960,
+    540
+  ],
+  "scene_id": "GlossyMaterials",
+  "scene_sha256": "a42c46e0528b1ec4a3c47d0dff830a3dbd3fd432bce050245f67c1f6505e5aa6",
+  "schedule_frame_zero_based": 28,
+  "schema": "revalidated_pathtracer_reference_v1",
+  "seed_ranges": {
+    "batch_a": [
+      160,
+      161,
+      162,
+      163,
+      164,
+      165,
+      166,
+      167,
+      168,
+      169,
+      170,
+      171,
+      172,
+      173,
+      174,
+      175
+    ],
+    "batch_b": [
+      176,
+      177,
+      178,
+      179,
+      180,
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191
+    ]
+  },
+  "source_aov_alignment": "Exact float32 EXR array equality for albedo and normal at both batches; motion AOV is retained from the source noisy capture because it is not used in the reference radiance.",
+  "source_capture_config_sha256": "22baa75836df6e5b7c2316e5ba366171cafe5b3fe85fcb2a6f62833d650e1625",
+  "state_id": "extension_glossy_materials_lateral_pan__state05__frame0029",
+  "status": "VALIDATED"
+}

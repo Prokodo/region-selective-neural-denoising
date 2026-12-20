@@ -1,0 +1,77 @@
+schema: region_selective_analysis_expansion_v1
+experiment_id: denoising_geometry_v2_revalidation_20261117
+
+output_root: runs/benchmark/analysis
+runner_config: configs/streaming/four_method_runner.yaml
+
+experiments:
+  input_and_reference: denoising_scene_expansion_12_20261114_geometry_v2_20261117
+  six_to_six_transfer: denoising_scene_expansion_12_transfer_original_six_geometry_v2_20261117_publication_final_run_20261126
+  twelve_scene_loso: denoising_scene_expansion_12_loso_twelve_geometry_v2_20261117_publication_final_run_20261126
+  predictor_labels: denoising_scene_expansion_12_predictor_labels_geometry_v2_20261117_publication_final_run_20261126
+  quality: denoising_scene_expansion_12_quality_geometry_v2_20261117_publication_final_run_20261126
+  timing: denoising_scene_expansion_12_timing_geometry_v2_20261117_publication_final_run_20261126
+  oidn_balanced_quality: denoising_scene_expansion_12_oidn_balanced_quality_geometry_v2_20261117_publication_final_run_20261126
+  oidn_balanced_timing: denoising_scene_expansion_12_oidn_balanced_timing_geometry_v2_20261117_publication_final_run_20261126
+  optix_spatial_aov: denoising_scene_expansion_12_optix_spatial_aov_geometry_v2_20261117_publication_final_run_20261126
+  optix_quality: denoising_scene_expansion_12_optix_quality_geometry_v2_20261117_publication_final_run_20261126
+  optix_timing: denoising_scene_expansion_12_optix_timing_geometry_v2_20261117_publication_final_run_20261126
+  analysis: denoising_scene_expansion_12_analysis_geometry_v2_20261117_publication_final_run_20261126
+
+cohorts:
+  original_streaming:
+    scenes: 6
+    valid_short_trajectories: 11
+    valid_frames: 176
+    missing: DynamicOcclusion_lateral_pan
+
+  prepared_new_scenes:
+    scenes: 6
+    trajectories: 12
+    frames: 192
+
+  prepared_missing_trajectory:
+    scenes: 1
+    trajectories: 1
+    frames: 16
+    status: NOT_COMPLETE
+
+  planned_after_new_scenes:
+    scenes: 12
+    completed_trajectories_without_backfill: 23
+    frames: 368
+
+  planned_after_backfill:
+    scenes: 12
+    trajectories: 24
+    frames: 384
+
+  original_static_control:
+    frames: 64
+    keep_separate: true
+
+metrics:
+  - name: HDR_MSE
+    weighting: global_pixel_weighted_linear_rgb
+
+  - name: HDR_RMSE
+    weighting: global_pixel_weighted_linear_rgb
+
+  - name: HDR_FLIP_v1_7
+    ppd: 67
+    tonemapper: ACES
+    exposure: per_reference_auto_reused_across_methods
+
+comparisons:
+  - FullRUN_vs_AgeMotion_K1_K4_K8
+  - AgeMotion_K4_vs_FeaturePredictor_K4
+  - post_cut_recovery_same_diagnostic_protocol
+  - quality_latency_and_discrete_pareto
+  - per_scene_not_pooled_absolute_HDR_RMSE
+
+reporting:
+  frames_not_independent: true
+  record_missing_and_failed_units: true
+  scenes_are_generalization_units: true
+  trajectories_nested_within_scene: true
+  do_not_retrain_or_tune_transfer_model_before_unseen_scene_evaluation: true

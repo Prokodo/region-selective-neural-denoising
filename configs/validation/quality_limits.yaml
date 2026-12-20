@@ -1,0 +1,68 @@
+schema: research_quality_limit_validation_config_v1
+
+study:
+  frozen_date: "2026-11-04"
+  frozen_before_worker_launch: true
+  base_experiment_id: denoising_independent_pilot_79f6192b19f8
+  designation: isolate_spatial_support_refresh_budget_oidn_residual
+  scope: Compare quality limits on existing scenes with independent references, using the same cache states for all conditions.
+
+grid:
+  origin: upper_left_0_0
+  nominal_core_width_pixels: 160
+  nominal_core_height_pixels: 160
+  target_unique_pixel_fraction: 0.5
+  full_support: all_cells_in_common_grid
+  halo_values_each_side_pixels: [48, 96]
+  input_context: core_plus_halo_clipped_at_frame_edges
+  terminal_edge_policy: clip_final_row_or_column_to_frame
+  original_subset: deterministic_prefix_ranked_by_overlap_with_registered_original_support
+
+candidate_batch_size: 8
+budgets_regions: [1, 4, 8]
+visual_map_frames: [33, 34]
+policies: [AlwaysReuse, Random, Age, Motion, AgeMotion, FeaturePredictor, ClairvoyantOracleAtMostK]
+random:
+  seed: 20261105
+  replicates: 5
+reference_variants:
+  - id: mean_128spp
+    source: registered_mean_reference_pfm
+    role: primary
+  - id: seed_a_64spp
+    source: raw_independent_pathtracer_exr
+    role: reference_sensitivity
+  - id: seed_b_64spp
+    source: raw_independent_pathtracer_exr
+    role: reference_sensitivity
+
+quality:
+  primary_metric: global_mean_linear_rgb_hdr_mse
+  derived_metric: global_linear_rgb_hdr_rmse
+  reference_floor: hypothetical_zero_error_inside_candidate_cores
+  fullrun_comparison: exact_same_frame_full_oidn
+  decomposition:
+    support: E_PERFECT_SUPPORT
+    quota: E_PERFECT_K_minus_E_PERFECT_SUPPORT
+    oidn_residual: E_OIDN_ORACLE_K_minus_E_PERFECT_K
+    decision: E_POLICY_K_minus_E_OIDN_ORACLE_K
+  quality_gate: strict_zero_delta_to_fullrun_is_diagnostic_only
+
+halo_analysis:
+  compare_regional_core_to_fullrun: true
+  boundary_band_width_pixels: 16
+  evaluate_multiple_frames_and_positions: true
+cache_states:
+  source: exact_hash_validated_shared_state_oracle_checkpoints
+  schedules: [hold, round_robin_1, round_robin_4]
+  preserve_base_reconstruction: true
+
+data:
+  no_new_rendering: true
+  expected_trajectories: 6
+  expected_frames_per_trajectory: 16
+  expected_scenes: [Arcade, Bunny, CornellBox]
+
+reporting:
+  aggregate_first_by_trajectory_then_scene: true
+  frames_and_pixels_are_independent_replicates: false

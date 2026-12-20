@@ -1,0 +1,62 @@
+schema: region_selective_streaming_expansion_v1
+source_scene_registry: datasets/protocols/scene_registry.yaml
+experiment_id: denoising_scene_expansion_12_preparation_20261114
+source_dataset_manifest: datasets/protocols/trajectory_manifest.yaml
+
+core_grid: [6, 4]
+quality_mode: HIGH
+resolution: [960, 540]
+halo_each_side_px: [48, 96]
+core_geometry_px: [160, 160]
+
+configurations:
+  - id: FullRUN_HIGH
+    method: FullRUN
+    K: null
+    halo: null
+
+  - id: AgeMotion_K1_H48_HIGH
+    method: AgeMotion
+    K: 1
+    halo: 48
+
+  - id: AgeMotion_K1_H96_HIGH
+    method: AgeMotion
+    K: 1
+    halo: 96
+
+  - id: AgeMotion_K4_H48_HIGH
+    method: AgeMotion
+    K: 4
+    halo: 48
+
+  - id: AgeMotion_K4_H96_HIGH
+    method: AgeMotion
+    K: 4
+    halo: 96
+
+  - id: AgeMotion_K8_H48_HIGH
+    method: AgeMotion
+    K: 8
+    halo: 48
+
+  - id: AgeMotion_K8_H96_HIGH
+    method: AgeMotion
+    K: 8
+    halo: 96
+
+  - id: FeaturePredictor_K4_H48_HIGH
+    method: FeaturePredictor
+    K: 4
+    halo: 48
+
+  - id: FeaturePredictor_K4_H96_HIGH
+    method: FeaturePredictor
+    K: 4
+    halo: 96
+process_repetitions: 10
+randomized_process_order: true
+
+quality_and_timing:
+  timing_runs_replay_same_inputs: true
+exclude_from_inference_matrix: [new denoisers, new schedulers, temporal reprojection, new perceptual thresholds]

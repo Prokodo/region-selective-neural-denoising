@@ -1,0 +1,74 @@
+from falcor import *
+import os
+from pathlib import Path
+
+project_root = Path(os.environ["REGION_RESEARCH_PROJECT_ROOT"])
+environment_path = (
+    project_root / "datasets" / "scenes" / "assets" / "procedural_environment.hdr"
+)
+environment = EnvMap(str(environment_path))
+environment.intensity = 1.0
+sceneBuilder.envMap = environment
+
+floor = StandardMaterial("GlossyStudyFloor")
+floor.baseColor = float4(0.23, 0.25, 0.28, 1.0)
+floor.roughness = 0.62
+quad_mesh = sceneBuilder.addTriangleMesh(TriangleMesh.createQuad(), floor)
+sceneBuilder.addMeshInstance(
+    sceneBuilder.addNode(
+        "Ground",
+        Transform(
+            scaling=float3(6.5, 1.0, 4.5),
+            translation=float3(0, -0.04, 0),
+            rotationEulerDeg=float3(-90, 0, 0),
+        ),
+    ),
+    quad_mesh,
+)
+
+sphere = TriangleMesh.createSphere()
+for row, roughness in enumerate((0.045, 0.12, 0.28)):
+    for column, metallic in enumerate((0.0, 0.45, 0.9, 1.0, 0.7)):
+        material = StandardMaterial("Sphere_r{}_m{}".format(row, column))
+        material.baseColor = float4(
+            0.34 + 0.11 * column,
+            0.38 + 0.07 * row,
+            0.52 - 0.06 * column,
+            1.0,
+        )
+        material.roughness = roughness
+        material.metallic = metallic
+        material_mesh = sceneBuilder.addTriangleMesh(sphere, material)
+        x = -2.8 + column * 1.4
+        z = -1.3 + row * 1.35
+        node = sceneBuilder.addNode(
+            "Sphere_{:02d}_{:02d}".format(row, column),
+            Transform(
+                scaling=0.48,
+                translation=float3(x, 0.48, z),
+            ),
+        )
+        sceneBuilder.addMeshInstance(node, material_mesh)
+
+emissive = StandardMaterial("AreaLight")
+emissive.baseColor = float4(1.0, 1.0, 1.0, 1.0)
+emissive.emissiveColor = float3(1.0, 0.82, 0.56)
+emissive.emissiveFactor = 15.0
+light_mesh = sceneBuilder.addTriangleMesh(TriangleMesh.createQuad(), emissive)
+for index, position in enumerate((float3(-2.1, 3.1, -0.2), float3(2.0, 2.8, -0.5))):
+    node = sceneBuilder.addNode(
+        "Emitter_{:02d}".format(index),
+        Transform(
+            scaling=float3(1.45, 0.12, 1.0),
+            translation=position,
+            rotationEulerDeg=float3(0, 15 if index else -15, 0),
+        ),
+    )
+    sceneBuilder.addMeshInstance(node, light_mesh)
+
+camera = Camera("GlossyMaterialsCamera")
+camera.position = float3(0.0, 2.0, 8.2)
+camera.target = float3(0.0, 0.65, -0.15)
+camera.up = float3(0.0, 1.0, 0.0)
+camera.focalLength = 38.0
+sceneBuilder.addCamera(camera)

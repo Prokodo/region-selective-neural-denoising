@@ -1,0 +1,140 @@
+grid:
+  width: 6
+  height: 4
+  actual_core_count: 24
+  edge_rule: clip output cores at image boundaries
+
+new_scenes:
+  - scene_number: 7
+    external_assets: []
+    moving_objects: false
+    scene_id: IrregularAtrium
+    redistribution: See docs/ASSET_LICENSES.md.
+    source: datasets/scenes/irregular_atrium.pyscene
+    illumination: two distant lights with cast shadows
+    geometry: unequal piers, cross-beams, spheres, floor
+    materials: rough stone, dark matte, muted oxide accent
+    design_focus: irregular interior geometry and partial occlusion
+    transparent_or_specular: "no transparent or specular materials"
+
+  - scene_number: 8
+    external_assets: []
+    moving_objects: false
+    scene_id: ReflectiveTransitHall
+    redistribution: See docs/ASSET_LICENSES.md.
+    source: datasets/scenes/reflective_transit_hall.pyscene
+    illumination: analytic distant light and emissive cards
+    materials: metallicity 0.08-1.0 and roughness 0.035-0.48
+    design_focus: glossy and specular reflections at varying surface roughness
+    transparent_or_specular: "specular metallic materials; no transparent surfaces"
+    geometry: enclosed corridor, staggered wall panels, spherical reflectors, emissive light cards
+
+  - scene_number: 9
+    external_assets: []
+    moving_objects: false
+    scene_id: FiligreeWorkshop
+    illumination: two distant lights
+    redistribution: See docs/ASSET_LICENSES.md.
+    source: datasets/scenes/filigree_workshop.pyscene
+    materials: metallic steel, copper accent, dark matte
+    design_focus: thin geometry and high-frequency spatial detail
+    geometry: dense narrow rods, orthogonal grille, diagonal bars
+    transparent_or_specular: "moderate metallic highlights; no transparent surfaces"
+
+  - scene_number: 10
+    external_assets: []
+    moving_objects: false
+    scene_id: LayeredMesaVista
+    redistribution: See docs/ASSET_LICENSES.md.
+    source: datasets/scenes/layered_mesa_vista.pyscene
+    materials: rough materials in earth and rock tones
+    illumination: directional key and weak sky-fill light
+    transparent_or_specular: "no; rough diffuse surfaces"
+    design_focus: open environment and depth-separated geometry
+    geometry: three depth bands, varied block terrain, distant ridge silhouettes
+
+  - scene_number: 11
+    external_assets: []
+    moving_objects: false
+    scene_id: ChiaroscuroStudio
+    redistribution: See docs/ASSET_LICENSES.md.
+    source: datasets/scenes/chiaroscuro_studio.pyscene
+    geometry: back wall, blockers, receivers, emissive cards
+    transparent_or_specular: "no; diffuse and emissive materials"
+    illumination: warm directional key, cool fill, emissive geometry
+    materials: rough wall and floor, colored matte objects, emissive panels
+    design_focus: high-contrast lighting, colored fill light, and hard shadows
+
+  - scene_number: 12
+    external_assets: []
+    moving_objects: true
+    scene_id: MovingOcclusionGallery
+    materials: USD display-color fallback
+    redistribution: See docs/ASSET_LICENSES.md.
+    illumination: analytic distant key and fill lights
+    source: datasets/scenes/moving_occlusion_gallery.pyscene
+    geometry_source: datasets/scenes/assets/moving_occlusion.usda
+    transparent_or_specular: "no; diffuse display-color geometry"
+    design_focus: local changes caused by crossing motion and changing occlusion
+    geometry: two independently moving colored blockers, static backdrop and foreground prop
+
+existing_scenes:
+  - preserve: true
+    scene_id: Arcade
+    resolution: [1600, 900]
+    source: existing_asset_registry
+
+  - preserve: true
+    scene_id: Bunny
+    resolution: [960, 540]
+    source: existing_asset_registry
+
+  - preserve: true
+    scene_id: CornellBox
+    resolution: [960, 540]
+    source: existing_asset_registry
+
+  - preserve: true
+    resolution: [960, 540]
+    scene_id: DynamicOcclusion
+    source: existing_asset_registry
+    historical_source_size_bytes: 2574
+    validation_method: python_ast_canonical_sha256_v1
+    path: datasets/scenes/dynamic_occlusion_original.pyscene
+    historical_source_id: original_geometry.dynamic_occlusion
+    current_ast_sha256: 8939fa82e8cba917a948c83ce0f7e115e6ca98476eed8c97cb51f73f4d2efb8f
+    historical_source_sha256: 8f483324f595fe1d72a072664fffe5d971242995fe4f4329c4defc99ef85e3d4
+    historical_source_ast_sha256: 2a040d80f6de7b21ca5f0873260b35f2b90fe9bbb9719f29db6ed9845df557f5
+
+  - preserve: true
+    resolution: [960, 540]
+    scene_id: GlossyMaterials
+    source: existing_asset_registry
+    historical_source_size_bytes: 2704
+    validation_method: python_ast_canonical_sha256_v1
+    path: datasets/scenes/glossy_materials_original.pyscene
+    historical_source_id: original_geometry.glossy_materials
+    current_ast_sha256: f1371c90f11ee5ec4fdd78923528f5414b0695ea546e8a656e1f5b8d695ffe44
+    historical_source_sha256: a42c46e0528b1ec4a3c47d0dff830a3dbd3fd432bce050245f67c1f6505e5aa6
+    historical_source_ast_sha256: f72e2c10397d82c7ca3e94bb8e727514897f32082f70aa6823b7ec8afbd586b6
+
+  - preserve: true
+    scene_id: HFGeometry
+    resolution: [960, 540]
+    source: existing_asset_registry
+    historical_source_size_bytes: 2610
+    validation_method: python_ast_canonical_sha256_v1
+    path: datasets/scenes/hf_geometry_original.pyscene
+    historical_source_id: original_geometry.hf_geometry
+    current_ast_sha256: 6bab698224509ca0dad62c65fb4954df2de4d989db69e0465af5275bbea48164
+    historical_source_sha256: 18123a3eb274604fbdaa9c2888237a2d266ad7ab53fea24e03f6372c83143842
+    historical_source_ast_sha256: 6bab698224509ca0dad62c65fb4954df2de4d989db69e0465af5275bbea48164
+
+registry_id: scene_registry
+
+core_geometry_px: [160, 160]
+
+schema: region_denoising_scene_registry_v1
+
+resolution_policy: Generated scenes use 960x540 with a clipped 6x4 grid of 160px cores. Arcade uses 1600x900 registered input
+  views.

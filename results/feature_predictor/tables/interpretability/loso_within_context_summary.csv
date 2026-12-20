@@ -1,0 +1,7 @@
+feature,method,total_contexts,valid_contexts,excluded_contexts,mean,median,q25_linear,q75_linear,aggregation
+age,pearson,1035,589,446,0.130137834268227,0.11357605867002479,-0.073807694568296126,0.36329765048814194,unweighted descriptive distribution across valid cache contexts
+age,spearman,1035,589,446,0.16145859446716415,0.13809315881882708,-0.090564963042296207,0.40719292905050808,unweighted descriptive distribution across valid cache contexts
+motion,pearson,1035,980,55,0.11186972494884527,0.1657888750731604,-0.2500612839061408,0.39976412131659622,unweighted descriptive distribution across valid cache contexts
+motion,spearman,1035,980,55,0.099271702310873872,0.15500827462456276,-0.2373710757644531,0.37847493129076515,unweighted descriptive distribution across valid cache contexts
+input_change,pearson,1035,558,477,0.70830114214721507,0.87367593122061615,0.73581639271186561,0.94855014990894582,unweighted descriptive distribution across valid cache contexts
+input_change,spearman,1035,558,477,0.74021115253739933,0.88506664039522009,0.73346792759046131,0.95692876516165271,unweighted descriptive distribution across valid cache contexts

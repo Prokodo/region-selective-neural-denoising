@@ -1,0 +1,93 @@
+from falcor import *
+
+floor_mat = StandardMaterial("FiligreeFloor")
+floor_mat.baseColor = float4(0.38, 0.39, 0.40, 1.0)
+floor_mat.roughness = 0.9
+
+wire_mat = StandardMaterial("FiligreeSteel")
+wire_mat.baseColor = float4(0.55, 0.67, 0.73, 1.0)
+wire_mat.metallic = 0.58
+wire_mat.roughness = 0.24
+
+accent_mat = StandardMaterial("FiligreeCopper")
+accent_mat.baseColor = float4(0.72, 0.29, 0.10, 1.0)
+accent_mat.metallic = 0.72
+accent_mat.roughness = 0.18
+
+dark_mat = StandardMaterial("FiligreeDark")
+dark_mat.baseColor = float4(0.065, 0.075, 0.085, 1.0)
+dark_mat.roughness = 0.72
+
+cube = TriangleMesh.createCube()
+floor_mesh = sceneBuilder.addTriangleMesh(TriangleMesh.createQuad(), floor_mat)
+wire_mesh = sceneBuilder.addTriangleMesh(cube, wire_mat)
+accent_mesh = sceneBuilder.addTriangleMesh(cube, accent_mat)
+dark_mesh = sceneBuilder.addTriangleMesh(cube, dark_mat)
+ground = sceneBuilder.addNode(
+    "Ground",
+    Transform(
+        scaling=float3(7.5, 1, 7.0),
+        translation=float3(0, -0.06, 0),
+        rotationEulerDeg=float3(0, 0, 0),
+    ),
+)
+sceneBuilder.addMeshInstance(ground, floor_mesh)
+
+for row in range(13):
+    z = -2.9 + row * 0.47
+    for column in range(15):
+        x = -2.8 + column * 0.4
+        width = 0.026 if (row + column) % 3 else 0.045
+        height = 0.68 + 0.16 * ((row * 5 + column * 3) % 4)
+        mesh = accent_mesh if (row * 7 + column) % 29 == 0 else wire_mesh
+        node = sceneBuilder.addNode(
+            "FinePost_{:02d}_{:02d}".format(row, column),
+            Transform(
+                scaling=float3(width, height, 0.035),
+                translation=float3(x, height * 0.5, z),
+            ),
+        )
+        sceneBuilder.addMeshInstance(node, mesh)
+
+for index in range(11):
+    x = -2.8 + index * 0.56
+    node = sceneBuilder.addNode(
+        "FineCrossbar_{:02d}".format(index),
+        Transform(
+            scaling=float3(0.035, 0.035, 4.9),
+            translation=float3(x, 1.62, 0.0),
+            rotationEulerDeg=float3(0, 0, -5.0 if index % 2 else 5.0),
+        ),
+    )
+    sceneBuilder.addMeshInstance(node, dark_mesh if index % 4 == 0 else wire_mesh)
+
+for index in range(8):
+    x = -2.45 + index * 0.7
+    node = sceneBuilder.addNode(
+        "ThinDiagonal_{:02d}".format(index),
+        Transform(
+            scaling=float3(0.025, 1.45, 0.035),
+            translation=float3(x, 1.3, -1.85 + (index % 3) * 1.65),
+            rotationEulerDeg=float3(0, 0, -18.0 if index % 2 else 18.0),
+        ),
+    )
+    sceneBuilder.addMeshInstance(node, accent_mesh if index % 3 == 0 else wire_mesh)
+
+key = DistantLight("WorkshopKey")
+key.direction = float3(-0.3, -1.0, -0.5)
+key.intensity = float3(4.6, 4.25, 3.8)
+key.angle = 0.045
+sceneBuilder.addLight(key)
+
+fill = DistantLight("WorkshopFill")
+fill.direction = float3(0.8, -0.5, 0.15)
+fill.intensity = float3(0.45, 0.58, 0.66)
+fill.angle = 0.07
+sceneBuilder.addLight(fill)
+
+camera = Camera("FiligreeWorkshopCamera")
+camera.position = float3(0.0, 2.05, 8.4)
+camera.target = float3(0.0, 1.0, -0.1)
+camera.up = float3(0, 1, 0)
+camera.focalLength = 43.0
+sceneBuilder.addCamera(camera)

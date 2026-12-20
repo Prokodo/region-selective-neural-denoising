@@ -1,0 +1,55 @@
+{
+  "feature_names": [
+    "age",
+    "motion",
+    "input_change"
+  ],
+  "fold_fingerprint": "42a6023379bffed4d045c573de0e0fdc708ed578ea46efccae7fb0a92ffc04bb",
+  "model": {
+    "alpha": 1.0,
+    "coef": [
+      1.0671412031345757,
+      -0.34133441324911906,
+      7.472145411314963
+    ],
+    "feature_names": [
+      "age",
+      "motion",
+      "input_change"
+    ],
+    "intercept": 0.9986890140855165,
+    "mean": [
+      4.842735042735042,
+      0.00022351441761460293,
+      0.010172277568666364
+    ],
+    "scale": [
+      3.9975487412093544,
+      0.0016169815339573284,
+      0.1170015570443738
+    ]
+  },
+  "parent_invalid_oracle_attempts_excluded": 14,
+  "ridge_alpha": 1.0,
+  "schema": "final_extension_feature_predictor_loso_v1",
+  "test_scene": "GlossyMaterials",
+  "training_label_csv_sha256": [
+    "21d813463f4d25b237538d9de17d2f6977a33bbd68623f9ce85c25bc5d07c67e",
+    "7f4c7ea6ed4dc1d321574e10aa1ce22cde8b518cd3dd8d4c7a66012dbddc5fc6",
+    "92e737ecdf8184fd4d9dbc69b2cb714b1dfb99a04de3fce33341fb59bfdf379d",
+    "b5e951d9d4b6e7e7c37a0b6ff3165745bddbe9ec4caa4c47953b64e65034b040",
+    "c35f812918c347f11eab5222eccf2b77ea35806f05231854c639f16a487a54c0",
+    "c4268b98f3bda91d2e500899686c5a9e6fc855bcb9c5bb3d8bbc4b3c3a10e29e",
+    "d95ebf6b2fffc6d3920a16ee8992c13a8db2cd4caeec6bb6c6969c352a2b02c8",
+    "dd9662c272f83dc483c9c75e9d39644d1c458174d3c431b8b754b80d1cb24d4c",
+    "efb1d1edb9f84c9f25596f7dbe7e15152001e462615320fffe0022553da318d0"
+  ],
+  "training_rows": 4680,
+  "training_scenes": [
+    "Arcade",
+    "Bunny",
+    "CornellBox",
+    "DynamicOcclusion",
+    "HFGeometry"
+  ]
+}

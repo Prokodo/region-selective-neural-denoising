@@ -1,0 +1,32 @@
+{
+  "schema": "publication_unified_k4_environment_public_v1",
+  "captured_utc": "2026-11-26T11:04:22.903056+00:00",
+  "python_version": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+  "os": {
+    "platform": "Windows-10-10.0.26200-SP0",
+    "windows_version": [
+      "10",
+      "10.0.26200",
+      "SP0",
+      "Multiprocessor Free"
+    ],
+    "build": "26200"
+  },
+  "cpu": {
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "logical_processors": 16
+  },
+  "gpu_query": "NVIDIA GeForce RTX 5060 Ti, 617.42, 16311 MiB, 13441 MiB, 41, 3 %, 315 MHz, 405 MHz, 8.62 W",
+  "nvidia_smi_header": [
+    "| NVIDIA-SMI 617.42                 KMD Version: 617.42        CUDA UMD Version: 13.4     |",
+    "+-----------------------------------------+------------------------+----------------------+"
+  ],
+  "runtime": {
+    "cuda_driver_header": "not reported",
+    "oidn": "OIDN 2.5.1 CUDA (doctor available; exact runtime hash in runtime hashes below)",
+    "optix": "native C-ABI DLL used by configured OptiX backend"
+  },
+  "gpu_load_before_timing": "low-load snapshot; record is environmental context, not an inclusion criterion",
+  "native_component_hashes_available": 16,
+  "source_environment_manifest_sha256": "4951cb2920cdd3358f463a64e0dc51a63c4ac6bd8085692a214d1a1a7b55dec4"
+}

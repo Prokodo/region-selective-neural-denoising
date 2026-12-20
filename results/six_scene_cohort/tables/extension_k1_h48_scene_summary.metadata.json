@@ -1,0 +1,11 @@
+{
+  "aggregation": "mean paired frame deltas within trajectory, then median/range across trajectories; timing is median paired frame ratio per process, then median within trajectory, then median/range across trajectories",
+  "design_fingerprint": "4fc31e4b0aac3791f79233ecd8be3120d5c64fa1c46330adfb80cc0a88a4b81b",
+  "independence": "frames and process repetitions are not independent scene replicates",
+  "source_tables": {
+    "paired_quality_deltas.csv": "13a4abcc364e11c91091defd4612c47f014b701704d1722e0c944cbdc46a07be",
+    "process_paired_speedups.csv": "8e16ab8ad24cb7d5b86296d817e7b4f3eb818b387d920638efe6c33bc3bc586e"
+  },
+  "status": "VALIDATED_REFERENCE_QUALITY_EXPLORATORY_WDDM_TIMING",
+  "table_sha256": "93953b18143cd0a541f39f4558a9750c0d76ac683f5e09a68a3e5a2ec87348ab"
+}

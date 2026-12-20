@@ -1,0 +1,10 @@
+{
+  "design_fingerprint": "8f18093e04c98efa7f8edf519d0583f374dc7bde185499e7e45bd8ead54a0054",
+  "experiment_id": "denoising_reference_revalidation_20261113",
+  "locked_utc": "2026-11-13T17:18:40.289542+00:00",
+  "plan_path": "results/reference_512spp/manifests/reference_rebuild_plan.json",
+  "plan_sha256": "8f0ed33724ce82e2a1e03209a3c582669454c94eee8cdca33089985038fdc929",
+  "schema": "reference_revalidation_lock_v1",
+  "source_mutation_policy": "Original experiment inputs and results are read-only.",
+  "status": "LOCKED_BEFORE_RENDER"
+}

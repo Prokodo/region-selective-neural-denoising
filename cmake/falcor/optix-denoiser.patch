@@ -1,0 +1,151 @@
+diff --git a/Source/RenderPasses/OptixDenoiser/CMakeLists.txt b/Source/RenderPasses/OptixDenoiser/CMakeLists.txt
+--- a/Source/RenderPasses/OptixDenoiser/CMakeLists.txt
++++ b/Source/RenderPasses/OptixDenoiser/CMakeLists.txt
+@@ -9,14 +9,14 @@
+     ConvertMotionVectorInputs.cs.slang
+     ConvertNormalsToBuf.cs.slang
+     ConvertTexToBuf.cs.slang
+-    OptixDenoiser.cpp
+-    OptixDenoiser.h
+-    OptixUtils.cpp
+-    OptixUtils.h
+ )
++
++if(NOT DEFINED REGION_SELECTIVE_SOURCE_ROOT)
++    message(FATAL_ERROR "Set REGION_SELECTIVE_SOURCE_ROOT to the public repository root.")
++endif()
++include("${REGION_SELECTIVE_SOURCE_ROOT}/cmake/falcor/OptixDenoiser.cmake")
+ 
+ target_copy_shaders(OptixDenoiser RenderPasses/OptixDenoiser)
+ 
+-target_link_libraries(OptixDenoiser PRIVATE optix)
++target_link_libraries(OptixDenoiser PRIVATE optix CUDA::cudart)
+ 
+-target_source_group(OptixDenoiser "RenderPasses")
+
+diff --git a/Source/Falcor/Core/API/CopyContext.h b/Source/Falcor/Core/API/CopyContext.h
+--- a/Source/Falcor/Core/API/CopyContext.h
++++ b/Source/Falcor/Core/API/CopyContext.h
+@@ -74,7 +74,7 @@
+      * @param[in] pDevice Graphics device.
+      * @param[in] pQueue Command queue.
+      */
+-    CopyContext(Device* pDevice, gfx::ICommandQueue* pQueue);
++    CopyContext(Device* pDevice, gfx::ICommandQueue* pQueue, gfx::ITransientResourceHeap* pTransientResourceHeap = nullptr);
+     virtual ~CopyContext();
+ 
+     ref<Device> getDevice() const;
+
+diff --git a/Source/Falcor/Core/API/CopyContext.cpp b/Source/Falcor/Core/API/CopyContext.cpp
+--- a/Source/Falcor/Core/API/CopyContext.cpp
++++ b/Source/Falcor/Core/API/CopyContext.cpp
+@@ -48,11 +48,11 @@
+ 
+ namespace Falcor
+ {
+-CopyContext::CopyContext(Device* pDevice, gfx::ICommandQueue* pQueue) : mpDevice(pDevice)
++CopyContext::CopyContext(Device* pDevice, gfx::ICommandQueue* pQueue, gfx::ITransientResourceHeap* pTransientResourceHeap) : mpDevice(pDevice)
+ {
+     FALCOR_ASSERT(mpDevice);
+     FALCOR_ASSERT(pQueue);
+-    mpLowLevelData = std::make_unique<LowLevelContextData>(mpDevice, pQueue);
++    mpLowLevelData = std::make_unique<LowLevelContextData>(mpDevice, pQueue, pTransientResourceHeap);
+ }
+ 
+ CopyContext::~CopyContext() = default;
+
+diff --git a/Source/Falcor/Core/API/ComputeContext.h b/Source/Falcor/Core/API/ComputeContext.h
+--- a/Source/Falcor/Core/API/ComputeContext.h
++++ b/Source/Falcor/Core/API/ComputeContext.h
+@@ -49,7 +49,7 @@
+      * @param[in] pDevice Graphics device.
+      * @param[in] pQueue Command queue.
+      */
+-    ComputeContext(Device* pDevice, gfx::ICommandQueue* pQueue);
++    ComputeContext(Device* pDevice, gfx::ICommandQueue* pQueue, gfx::ITransientResourceHeap* pTransientResourceHeap = nullptr);
+     ~ComputeContext();
+ 
+     /**
+
+diff --git a/Source/Falcor/Core/API/ComputeContext.cpp b/Source/Falcor/Core/API/ComputeContext.cpp
+--- a/Source/Falcor/Core/API/ComputeContext.cpp
++++ b/Source/Falcor/Core/API/ComputeContext.cpp
+@@ -32,7 +32,7 @@
+ 
+ namespace Falcor
+ {
+-ComputeContext::ComputeContext(Device* pDevice, gfx::ICommandQueue* pQueue) : CopyContext(pDevice, pQueue)
++ComputeContext::ComputeContext(Device* pDevice, gfx::ICommandQueue* pQueue, gfx::ITransientResourceHeap* pTransientResourceHeap) : CopyContext(pDevice, pQueue, pTransientResourceHeap)
+ {
+     bindDescriptorHeaps(); // TODO: Should this be done here?
+ }
+
+diff --git a/Source/Falcor/Core/API/RenderContext.h b/Source/Falcor/Core/API/RenderContext.h
+--- a/Source/Falcor/Core/API/RenderContext.h
++++ b/Source/Falcor/Core/API/RenderContext.h
+@@ -107,7 +107,7 @@
+      * @param[in] pDevice Graphics device.
+      * @param[in] pQueue Command queue.
+      */
+-    RenderContext(Device* pDevice, gfx::ICommandQueue* pQueue);
++    RenderContext(Device* pDevice, gfx::ICommandQueue* pQueue, gfx::ITransientResourceHeap* pTransientResourceHeap = nullptr);
+     ~RenderContext();
+ 
+     /**
+
+diff --git a/Source/Falcor/Core/API/RenderContext.cpp b/Source/Falcor/Core/API/RenderContext.cpp
+--- a/Source/Falcor/Core/API/RenderContext.cpp
++++ b/Source/Falcor/Core/API/RenderContext.cpp
+@@ -121,7 +121,7 @@
+ }
+ } // namespace
+ 
+-RenderContext::RenderContext(Device* pDevice, gfx::ICommandQueue* pQueue) : ComputeContext(pDevice, pQueue)
++RenderContext::RenderContext(Device* pDevice, gfx::ICommandQueue* pQueue, gfx::ITransientResourceHeap* pTransientResourceHeap) : ComputeContext(pDevice, pQueue, pTransientResourceHeap)
+ {
+     mpBlitContext = std::make_unique<BlitContext>(pDevice);
+ }
+
+diff --git a/Source/Falcor/Core/API/LowLevelContextData.h b/Source/Falcor/Core/API/LowLevelContextData.h
+--- a/Source/Falcor/Core/API/LowLevelContextData.h
++++ b/Source/Falcor/Core/API/LowLevelContextData.h
+@@ -47,7 +47,7 @@
+      * @param[in] pDevice Device.
+      * @param[in] pQueue Command queue.
+      */
+-    LowLevelContextData(Device* pDevice, gfx::ICommandQueue* pQueue);
++    LowLevelContextData(Device* pDevice, gfx::ICommandQueue* pQueue, gfx::ITransientResourceHeap* pTransientResourceHeap = nullptr);
+     ~LowLevelContextData();
+ 
+     gfx::ICommandQueue* getGfxCommandQueue() const { return mpGfxCommandQueue; }
+@@ -94,6 +94,7 @@
+ private:
+     Device* mpDevice;
+     gfx::ICommandQueue* mpGfxCommandQueue;
++    gfx::ITransientResourceHeap* mpTransientResourceHeap;
+     Slang::ComPtr<gfx::ICommandBuffer> mGfxCommandBuffer;
+     ref<Fence> mpFence;
+ 
+
+diff --git a/Source/Falcor/Core/API/LowLevelContextData.cpp b/Source/Falcor/Core/API/LowLevelContextData.cpp
+--- a/Source/Falcor/Core/API/LowLevelContextData.cpp
++++ b/Source/Falcor/Core/API/LowLevelContextData.cpp
+@@ -38,7 +38,7 @@
+ 
+ namespace Falcor
+ {
+-LowLevelContextData::LowLevelContextData(Device* pDevice, gfx::ICommandQueue* pQueue) : mpDevice(pDevice), mpGfxCommandQueue(pQueue)
++LowLevelContextData::LowLevelContextData(Device* pDevice, gfx::ICommandQueue* pQueue, gfx::ITransientResourceHeap* pTransientResourceHeap) : mpDevice(pDevice), mpGfxCommandQueue(pQueue), mpTransientResourceHeap(pTransientResourceHeap ? pTransientResourceHeap : pDevice->getCurrentTransientResourceHeap())
+ {
+     mpFence = mpDevice->createFence();
+     mpFence->breakStrongReferenceToDevice();
+@@ -105,7 +105,7 @@
+ void LowLevelContextData::openCommandBuffer()
+ {
+     mIsCommandBufferOpen = true;
+-    FALCOR_GFX_CALL(mpDevice->getCurrentTransientResourceHeap()->createCommandBuffer(mGfxCommandBuffer.writeRef()));
++    FALCOR_GFX_CALL(mpTransientResourceHeap->createCommandBuffer(mGfxCommandBuffer.writeRef()));
+     mpCommandBuffer = mGfxCommandBuffer.get();
+ }
+ 
+

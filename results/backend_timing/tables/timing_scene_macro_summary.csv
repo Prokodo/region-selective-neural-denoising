@@ -1,0 +1,5 @@
+method,scene_count,scene_macro_latency_ms,scene_macro_median_ms,aggregation
+FullRUN,12,14.942662499999999,12.9136125,median of 4 report frames per process; median of 10 process medians per trajectory; mean of 2 trajectory medians per scene; equal mean over 12 scenes
+Age/Motion,12,10.671204166666666,9.880675,median of 4 report frames per process; median of 10 process medians per trajectory; mean of 2 trajectory medians per scene; equal mean over 12 scenes
+FeaturePredictor,12,11.646577083333334,10.95230625,median of 4 report frames per process; median of 10 process medians per trajectory; mean of 2 trajectory medians per scene; equal mean over 12 scenes
+Round-Robin,12,11.580554166666667,10.9128375,median of 4 report frames per process; median of 10 process medians per trajectory; mean of 2 trajectory medians per scene; equal mean over 12 scenes

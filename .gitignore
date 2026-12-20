@@ -1,0 +1,80 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.pytest_tmp/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Build artifacts
+build/
+out/
+dist/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+
+*.o
+*.obj
+*.dll
+*.exe
+*.pdb
+*.lib
+*.so
+*.dylib
+*.a
+
+# External dependencies
+/vendor/
+/dependencies.lock.json
+
+# Image data
+*.exr
+*.pfm
+
+# Model weights
+*.onnx
+*.pt
+*.pth
+*.ckpt
+*.weights
+
+# Local runs and private working material are not part of the release.
+/runs/
+/internal/
+
+# Logs and crash dumps
+*.log
+*.dmp
+*.mdmp
+*.core
+*.etl
+
+# Temporary files
+tmp/
+/temp/
+/patches/
+
+# Credentials
+.env
+.env.*
+!.env.example
+.aws/
+*.pem
+*.pfx
+*.ppk
+
+# IDEs
+.idea/
+.vscode/
+/toolchain/
+
+# Operating system
+Thumbs.db
+.DS_Store

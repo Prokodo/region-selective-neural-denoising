@@ -1,0 +1,250 @@
+schema: scene_expansion_12_runner_v1
+dataset_config: configs/benchmark/dataset.yaml
+generation_jobs: datasets/protocols/generation_jobs.yaml
+scene_registry: datasets/protocols/scene_registry.yaml
+trajectory_manifest: datasets/protocols/trajectory_manifest.yaml
+streaming_manifest: configs/benchmark/streaming.yaml
+feature_predictor_manifest: configs/benchmark/feature_predictor.yaml
+analysis_manifest: configs/benchmark/analysis.yaml
+predictor_label_protocol: datasets/protocols/predictor_label_protocol.yaml
+combined_trajectory_manifest: datasets/protocols/streaming_cohort.yaml
+existing_512spp_view_root: source-id:input_views:locator-sha256:d417f259934f829ea3bdf17a50ae09541277d00e877c25560a34a1bfc9d850ec
+existing_512spp_view_manifest: source-id:input_view_manifest.json:locator-sha256:c1be971626a40a11cbcbe4ef94295b4d56afda74429cb05af27822f3c6576be7
+existing_runtime_config: configs/base_runtime.yaml
+output_root: runs/benchmark/timing
+
+experiments:
+  input_and_reference: denoising_scene_expansion_12_20261114_geometry_v2_20261117
+  six_to_six_transfer: denoising_scene_expansion_12_transfer_original_six_geometry_v2_20261117_publication_final_run_20261126
+  twelve_scene_loso: denoising_scene_expansion_12_loso_twelve_geometry_v2_20261117_publication_final_run_20261126_unified_k4_20261126
+  predictor_labels: denoising_scene_expansion_12_predictor_labels_geometry_v2_20261117_publication_final_run_20261126
+  quality: denoising_scene_expansion_12_quality_geometry_v2_20261117_publication_final_run_20261126
+  timing: denoising_scene_expansion_12_timing_geometry_v2_20261117_publication_final_run_20261126_unified_k4_20261126
+  oidn_balanced_quality: denoising_scene_expansion_12_oidn_balanced_quality_geometry_v2_20261117_publication_final_run_20261126
+  oidn_balanced_timing: denoising_scene_expansion_12_oidn_balanced_timing_geometry_v2_20261117_publication_final_run_20261126
+  optix_spatial_aov: denoising_scene_expansion_12_optix_spatial_aov_geometry_v2_20261117_publication_final_run_20261126
+  optix_quality: denoising_scene_expansion_12_optix_quality_geometry_v2_20261117_publication_final_run_20261126
+  optix_timing: denoising_scene_expansion_12_optix_timing_geometry_v2_20261117_publication_final_run_20261126
+  analysis: denoising_scene_expansion_12_analysis_geometry_v2_20261117_publication_final_run_20261126
+
+runtime:
+  worker: src/research_pipeline/streaming_worker.py
+  runtime_smoke_root: runs/benchmark/runtime_smoke
+  backend: oidn_cuda
+  oidn_quality_enum:
+    HIGH: 6
+    BALANCED: 5
+  oidn_input_scale: 1.0
+  lifecycle: persistent_slots
+  filter_sharing_mode: shape_slot
+  cuda_device_id: 0
+  cuda_stream_flags: 1
+  optix_native_library: tmp/optix_standalone/research_optix_backend.dll
+  optix_device_id: 0
+  optix_validate_cache_preservation: false
+  timeout_seconds: 1200
+  warmup_groups: 1
+  compute_hdr_flip: true
+  hdr_flip_ppd: 67
+
+dataset:
+  frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+  resolution: [960, 540]
+  core_px: [160, 160]
+  frame_capture_offset: 1
+  primary_trajectories: new_scene_trajectories
+  optional_trajectory: dynamic_occlusion_lateral_pan_prepared_only
+  optional_trajectory_default: false
+  static_control_separate: true
+
+  reference:
+    realizations: [A, B]
+    spp_per_realization: 256
+    spp_per_pass: 16
+    passes_per_realization: 16
+    combined_nominal_spp: 512
+    combination: arithmetic_mean_linear_hdr_rgb
+
+execution:
+  quality_process_repetitions: 1
+  timing_process_repetitions: 10
+  randomized_timing_order_seed: 20261115
+  random_seed: 20261115
+  sample_frames: [33, 34, 37, 39]
+  verify_frame: 34
+  quality_and_timing_are_separate_experiment_ids: true
+  timing_reuses_inputs_without_rerender: true
+  resume_policy: reuse_only_hash_valid_validated_units; preserve_failed_attempts
+  overwrite_validated_unit: false
+
+feature_predictor:
+  feature_names: [age, motion, input_change]
+  target: gain_mse
+  ridge_alpha: 1.0
+  K: 4
+  transfer_model: source-id:feature_predictor_six_scene.json:locator-sha256:468a055e01703236e8bf2f906c12dbad027012f8ac2896a991616f7450014fe5
+  transfer_training_scenes: [Arcade, Bunny, CornellBox, DynamicOcclusion, GlossyMaterials, HFGeometry]
+  transfer_test_scenes:
+    - IrregularAtrium
+    - ReflectiveTransitHall
+    - FiligreeWorkshop
+    - LayeredMesaVista
+    - ChiaroscuroStudio
+    - MovingOcclusionGallery
+  loso_model_root: source-id:loso:locator-sha256:a2b35015cbca70a8385215e80e856a7ef222a69e59bfc754f5e599f010831b6a
+  loso_training_labels_root: source-id:labels:locator-sha256:5ebcdd7175c34ffb52fbb4e34a29574a57916e03441781385e0e720971459d25
+  existing_training_labels_csv: source-sha256:a97d75f7442ecc38c4e881da3f12af70027ff4e1fd2bc1b5079cd3784ec8532c
+  existing_training_labels_sha256: a97d75f7442ecc38c4e881da3f12af70027ff4e1fd2bc1b5079cd3784ec8532c
+  existing_training_manifest: source-sha256:db5f06fcae5e843ce184c493969677afd12e404b19c018f911ed41b6d54d4e34
+  existing_training_manifest_sha256: db5f06fcae5e843ce184c493969677afd12e404b19c018f911ed41b6d54d4e34
+  combined_training_labels_manifest: source-id:training_labels_12_scene_corrected_geomv2_20261117.manifest.json:locator-sha256:51472b2ec8d1520084dd688d4cdde91e3fbd38715b7686122f466849fd4c8da4
+  transfer_before_any_new_scene_fit: true
+  loso_folds: 12
+  combined_training_labels_csv: source-id:training_labels_12_scene_corrected_geomv2_20261117.csv:locator-sha256:0f2ece79ae4506772c3fb2ab179097a58f4bdd0f0f74952391b49e6319e1b440
+
+primary_oidn_high:
+  - id: FullRUN_HIGH
+    method: FullRUN
+    K: null
+    halo: null
+    quality: HIGH
+    backend: oidn_cuda
+
+  - id: AgeMotion_K1_H48_HIGH
+    method: AgeMotion
+    K: 1
+    halo: 48
+    quality: HIGH
+    backend: oidn_cuda
+
+  - id: AgeMotion_K1_H96_HIGH
+    method: AgeMotion
+    K: 1
+    halo: 96
+    quality: HIGH
+    backend: oidn_cuda
+
+  - id: AgeMotion_K4_H48_HIGH
+    method: AgeMotion
+    K: 4
+    halo: 48
+    quality: HIGH
+    backend: oidn_cuda
+
+  - id: AgeMotion_K4_H96_HIGH
+    method: AgeMotion
+    K: 4
+    halo: 96
+    quality: HIGH
+    backend: oidn_cuda
+
+  - id: AgeMotion_K8_H48_HIGH
+    method: AgeMotion
+    K: 8
+    halo: 48
+    quality: HIGH
+    backend: oidn_cuda
+
+  - id: AgeMotion_K8_H96_HIGH
+    method: AgeMotion
+    K: 8
+    halo: 96
+    quality: HIGH
+    backend: oidn_cuda
+
+  - id: FeaturePredictor_K4_H48_HIGH
+    method: FeaturePredictor
+    K: 4
+    halo: 48
+    quality: HIGH
+    backend: oidn_cuda
+    model_mode: required
+
+  - id: FeaturePredictor_K4_H96_HIGH
+    method: FeaturePredictor
+    K: 4
+    halo: 96
+    quality: HIGH
+    backend: oidn_cuda
+    model_mode: required
+
+secondary_configurations:
+  oidn_balanced:
+    auto_run: false
+    configurations:
+      - id: FullRUN_BALANCED
+        method: FullRUN
+        K: null
+        halo: null
+        quality: BALANCED
+        backend: oidn_cuda
+
+      - id: AgeMotion_K1_H48_BALANCED
+        method: AgeMotion
+        K: 1
+        halo: 48
+        quality: BALANCED
+        backend: oidn_cuda
+
+      - id: AgeMotion_K4_H48_BALANCED
+        method: AgeMotion
+        K: 4
+        halo: 48
+        quality: BALANCED
+        backend: oidn_cuda
+
+      - id: AgeMotion_K8_H48_BALANCED
+        method: AgeMotion
+        K: 8
+        halo: 48
+        quality: BALANCED
+        backend: oidn_cuda
+
+      - id: FeaturePredictor_K4_H48_BALANCED
+        method: FeaturePredictor
+        K: 4
+        halo: 48
+        quality: BALANCED
+        backend: oidn_cuda
+        model_mode: required
+
+  optix_spatial_aov:
+    auto_run: false
+    adapter: src/research_pipeline/denoiser_backends.py:OptixDirectBackend
+    status: streaming_worker_opt_in_integration_cpu_tested_runtime_unverified
+    configurations:
+      - id: FullRUN_OptiX_spatial_AOV
+        method: FullRUN
+        K: null
+        halo: null
+        quality: OptiX_spatial_AOV
+        backend: optix_spatial_aov
+        context_contract: full_frame
+
+      - id: Regional_OptiX_spatial_AOV_K1
+        method: AgeMotion
+        K: 1
+        halo: SDK_overlap
+        quality: OptiX_spatial_AOV
+        backend: optix_spatial_aov
+        context_contract: sdk_owned_overlap
+
+      - id: Regional_OptiX_spatial_AOV_K4
+        method: AgeMotion
+        K: 4
+        halo: SDK_overlap
+        quality: OptiX_spatial_AOV
+        backend: optix_spatial_aov
+        context_contract: sdk_owned_overlap
+
+      - id: Regional_OptiX_spatial_AOV_K8
+        method: AgeMotion
+        K: 8
+        halo: SDK_overlap
+        quality: OptiX_spatial_AOV
+        backend: optix_spatial_aov
+        context_contract: sdk_owned_overlap
+
+checkpoint_states: [PENDING, RUNNING, COMPLETED, FAILED, VALIDATED]
+additional_corrected_capture_scene_ids: [DynamicOcclusion, GlossyMaterials, HFGeometry]
+source_experiment_root: source-id:geomv2_20261117:locator-sha256:623c75f7a49d75ae3bae18ecf2fd60e7ddb4b31c13437a8fb63e155a2b4b8321

@@ -1,0 +1,303 @@
+{
+  "backend_build": {
+    "build_dir": "source-sha256:a79eb3e64d86f499b624c21387a344abb65210d3bdf34b7103b8b109edeab450",
+    "build_stdout": "source-sha256:a79eb3e64d86f499b624c21387a344abb65210d3bdf34b7103b8b109edeab450",
+    "cmake_sha256": "ed3d236f11ee5734406f0ca31225d8807d59a2fad5b6f0c55b2db2e591ee9736",
+    "configure_stdout": "source-sha256:a79eb3e64d86f499b624c21387a344abb65210d3bdf34b7103b8b109edeab450",
+    "device": "NVIDIA GeForce RTX 5060 Ti",
+    "driver_runtime": {
+      "device": "NVIDIA GeForce RTX 5060 Ti",
+      "guides": [
+        "albedo",
+        "world_normal"
+      ],
+      "model": "AOV spatial",
+      "optix_header_version": 90000,
+      "region_overlap_pixels": 128,
+      "transport": "in-process C ABI"
+    },
+    "executable": "source-sha256:dd09c80324bb1e3ce69e8723b7807c0707050a46ae1cf6851b853f1e545e6d12",
+    "executable_sha256": "dd09c80324bb1e3ce69e8723b7807c0707050a46ae1cf6851b853f1e545e6d12",
+    "optix_header_sha256": "b008c86e963ab076270204d5847f3b0c2239152cab9a9c019f83c1621d93dbaf",
+    "optix_root": "source-sha256:a79eb3e64d86f499b624c21387a344abb65210d3bdf34b7103b8b109edeab450",
+    "overlap_pixels": 128,
+    "shared_library": "source-sha256:d2abee72048ae5738d711e7967c2dec225e2e0ecb3f699e3f911d8ad68557b7b",
+    "shared_library_sha256": "d2abee72048ae5738d711e7967c2dec225e2e0ecb3f699e3f911d8ad68557b7b",
+    "source_sha256": "a79eb3e64d86f499b624c21387a344abb65210d3bdf34b7103b8b109edeab450"
+  },
+  "created_utc": "2026-11-10T18:14:17.956770+00:00",
+  "design": {
+    "candidate_geometry": {
+      "core_height": 160,
+      "core_width": 160,
+      "grid": "row-major full-frame core grid; edge cores clipped"
+    },
+    "comparison_modes": [
+      "within-backend regional versus own FullRUN",
+      "cross-backend absolute quality and latency points"
+    ],
+    "data_inventory": [
+      {
+        "aov_alignment_verified": null,
+        "dataset_id": "arcade_camera_cut_independent_128spp",
+        "frame_count": 16,
+        "independent_reference_available": true,
+        "manifest_path": "source-sha256:fcc20bf0e017f3dd24a8adfbc55849860ec1e1c6a58ae55b9674f36957796511",
+        "manifest_sha256": "fcc20bf0e017f3dd24a8adfbc55849860ec1e1c6a58ae55b9674f36957796511",
+        "reference_kind": "independent_pathtracer_monte_carlo_mean",
+        "resolution": [
+          1600,
+          900
+        ],
+        "scene_id": "Arcade",
+        "sequence_id": "dev_camera_cut_64f_frames24_39",
+        "validity": "VALIDATED_REFERENCE"
+      },
+      {
+        "aov_alignment_verified": null,
+        "dataset_id": "arcade_lateral_pan_independent_128spp",
+        "frame_count": 16,
+        "independent_reference_available": true,
+        "manifest_path": "source-sha256:724d895b080e597d49a75f88f4a1093f74b39cb773671f2f126bdb3d2b8b9f6d",
+        "manifest_sha256": "724d895b080e597d49a75f88f4a1093f74b39cb773671f2f126bdb3d2b8b9f6d",
+        "reference_kind": "independent_pathtracer_monte_carlo_mean",
+        "resolution": [
+          1600,
+          900
+        ],
+        "scene_id": "Arcade",
+        "sequence_id": "dev_lateral_pan_64f_frames24_39",
+        "validity": "VALIDATED_REFERENCE"
+      },
+      {
+        "aov_alignment_verified": null,
+        "dataset_id": "bunny_camera_cut_independent_128spp",
+        "frame_count": 16,
+        "independent_reference_available": true,
+        "manifest_path": "source-sha256:9559442ff7a0863d23c489276bdfc54cb7305e17da442beac2ed413c44d335ad",
+        "manifest_sha256": "9559442ff7a0863d23c489276bdfc54cb7305e17da442beac2ed413c44d335ad",
+        "reference_kind": "independent_pathtracer_monte_carlo_mean",
+        "resolution": [
+          960,
+          540
+        ],
+        "scene_id": "Bunny",
+        "sequence_id": "bunny_camera_cut_frames24_39",
+        "validity": "VALIDATED_REFERENCE"
+      },
+      {
+        "aov_alignment_verified": null,
+        "dataset_id": "bunny_lateral_pan_independent_128spp",
+        "frame_count": 16,
+        "independent_reference_available": true,
+        "manifest_path": "source-sha256:fd60c83a13d4755978227351bddf7d4c58639eb8d5fdb35fd3903996e9e92051",
+        "manifest_sha256": "fd60c83a13d4755978227351bddf7d4c58639eb8d5fdb35fd3903996e9e92051",
+        "reference_kind": "independent_pathtracer_monte_carlo_mean",
+        "resolution": [
+          960,
+          540
+        ],
+        "scene_id": "Bunny",
+        "sequence_id": "bunny_lateral_pan_frames24_39",
+        "validity": "VALIDATED_REFERENCE"
+      },
+      {
+        "aov_alignment_verified": null,
+        "dataset_id": "cornell_box_camera_cut_independent_128spp",
+        "frame_count": 16,
+        "independent_reference_available": true,
+        "manifest_path": "source-sha256:31215f41f13111aadbed5deb239906918231575133cb6b64bd0c420c32c21459",
+        "manifest_sha256": "31215f41f13111aadbed5deb239906918231575133cb6b64bd0c420c32c21459",
+        "reference_kind": "independent_pathtracer_monte_carlo_mean",
+        "resolution": [
+          960,
+          540
+        ],
+        "scene_id": "CornellBox",
+        "sequence_id": "cornell_box_camera_cut_frames24_39",
+        "validity": "VALIDATED_REFERENCE"
+      },
+      {
+        "aov_alignment_verified": null,
+        "dataset_id": "cornell_box_lateral_pan_independent_128spp",
+        "frame_count": 16,
+        "independent_reference_available": true,
+        "manifest_path": "source-sha256:9cfacc420ea3da1443217e753cab9944b942ad46a3bf2862e5456c0e3ee1c714",
+        "manifest_sha256": "9cfacc420ea3da1443217e753cab9944b942ad46a3bf2862e5456c0e3ee1c714",
+        "reference_kind": "independent_pathtracer_monte_carlo_mean",
+        "resolution": [
+          960,
+          540
+        ],
+        "scene_id": "CornellBox",
+        "sequence_id": "cornell_box_lateral_pan_frames24_39",
+        "validity": "VALIDATED_REFERENCE"
+      },
+      {
+        "aov_alignment_verified": null,
+        "dataset_id": "extension_dynamic_occlusion_camera_cut",
+        "frame_count": 16,
+        "independent_reference_available": true,
+        "manifest_path": "source-sha256:5f45308782a87ed4fe5402bc1c3e1dee338cf2c775391562338acc11f9a8854a",
+        "manifest_sha256": "5f45308782a87ed4fe5402bc1c3e1dee338cf2c775391562338acc11f9a8854a",
+        "reference_kind": "independent_pathtracer_monte_carlo_mean",
+        "resolution": [
+          960,
+          540
+        ],
+        "scene_id": "DynamicOcclusion",
+        "sequence_id": "extension_dynamic_occlusion_camera_cut_frames24_39",
+        "validity": "VALIDATED_REFERENCE"
+      },
+      {
+        "aov_alignment_verified": null,
+        "dataset_id": "extension_glossy_materials_camera_cut",
+        "frame_count": 16,
+        "independent_reference_available": true,
+        "manifest_path": "source-sha256:3a6b26aaa675aa47ad7a96b601947d46773706b0aa58c5f1b3ba1c78d83cdce1",
+        "manifest_sha256": "3a6b26aaa675aa47ad7a96b601947d46773706b0aa58c5f1b3ba1c78d83cdce1",
+        "reference_kind": "independent_pathtracer_monte_carlo_mean",
+        "resolution": [
+          960,
+          540
+        ],
+        "scene_id": "GlossyMaterials",
+        "sequence_id": "extension_glossy_materials_camera_cut_frames24_39",
+        "validity": "VALIDATED_REFERENCE"
+      },
+      {
+        "aov_alignment_verified": null,
+        "dataset_id": "extension_glossy_materials_lateral_pan",
+        "frame_count": 16,
+        "independent_reference_available": true,
+        "manifest_path": "source-sha256:9e6a6986ca23f4dd52032732cd07ccb648644196a8982d34cb8f2f4dd8633986",
+        "manifest_sha256": "9e6a6986ca23f4dd52032732cd07ccb648644196a8982d34cb8f2f4dd8633986",
+        "reference_kind": "independent_pathtracer_monte_carlo_mean",
+        "resolution": [
+          960,
+          540
+        ],
+        "scene_id": "GlossyMaterials",
+        "sequence_id": "extension_glossy_materials_lateral_pan_frames24_39",
+        "validity": "VALIDATED_REFERENCE"
+      },
+      {
+        "aov_alignment_verified": null,
+        "dataset_id": "extension_hf_geometry_camera_cut",
+        "frame_count": 16,
+        "independent_reference_available": true,
+        "manifest_path": "source-sha256:8e551f76ec545e9b25eca6f650135454eeda7df65b057f5bf18fe289bf810a53",
+        "manifest_sha256": "8e551f76ec545e9b25eca6f650135454eeda7df65b057f5bf18fe289bf810a53",
+        "reference_kind": "independent_pathtracer_monte_carlo_mean",
+        "resolution": [
+          960,
+          540
+        ],
+        "scene_id": "HFGeometry",
+        "sequence_id": "extension_hf_geometry_camera_cut_frames24_39",
+        "validity": "VALIDATED_REFERENCE"
+      },
+      {
+        "aov_alignment_verified": null,
+        "dataset_id": "extension_hf_geometry_lateral_pan",
+        "frame_count": 16,
+        "independent_reference_available": true,
+        "manifest_path": "source-sha256:3b386f0068bbb6c0bd7b0dcb1cad26e83928bda048229f2815dcf30bc8b0d079",
+        "manifest_sha256": "3b386f0068bbb6c0bd7b0dcb1cad26e83928bda048229f2815dcf30bc8b0d079",
+        "reference_kind": "independent_pathtracer_monte_carlo_mean",
+        "resolution": [
+          960,
+          540
+        ],
+        "scene_id": "HFGeometry",
+        "sequence_id": "extension_hf_geometry_lateral_pan_frames24_39",
+        "validity": "VALIDATED_REFERENCE"
+      }
+    ],
+    "dataset_ids": [
+      "arcade_camera_cut_independent_128spp",
+      "arcade_lateral_pan_independent_128spp",
+      "bunny_camera_cut_independent_128spp",
+      "bunny_lateral_pan_independent_128spp",
+      "cornell_box_camera_cut_independent_128spp",
+      "cornell_box_lateral_pan_independent_128spp",
+      "extension_dynamic_occlusion_camera_cut",
+      "extension_glossy_materials_camera_cut",
+      "extension_glossy_materials_lateral_pan",
+      "extension_hf_geometry_camera_cut",
+      "extension_hf_geometry_lateral_pan"
+    ],
+    "experiment_id": "denoising_cross_denoiser_confirmatory_20261110",
+    "frames_per_trajectory": 16,
+    "generalization_unit": "scene; trajectories are nested in scenes; frames are repeated measurements, not independent scenes",
+    "gpu_event_boundary": "CUDA events on OptiX worker stream around full-frame HDR intensity and denoiser invocation(s); not an isolated-kernel sum",
+    "historical_oids": "No OIDN process is rerun; only hash-validated source tables from the completed extension are consumed.",
+    "initialization_frame_in_timing": false,
+    "oidn_source_tables": {
+      "quality_path": "source-sha256:8336b891a42c6e7f6d3b32cc900fc68f60559228a24aff4e8cfec262f2a6adc3",
+      "quality_sha256": "8336b891a42c6e7f6d3b32cc900fc68f60559228a24aff4e8cfec262f2a6adc3",
+      "timing_path": "source-sha256:9857c68a370a8f96dfe003aef3dc26a276438b7a0b22c281a2ec8df638ddb9bf",
+      "timing_sha256": "9857c68a370a8f96dfe003aef3dc26a276438b7a0b22c281a2ec8df638ddb9bf"
+    },
+    "optix": {
+      "guides": [
+        "albedo",
+        "world-space normal"
+      ],
+      "input_normalization": "whole-frame HDR intensity per input image; no independent per-tile exposure",
+      "model": "spatial AOV",
+      "sdk_overlap_pixels": 128
+    },
+    "parent_experiment_id": "denoising_extension_six_scene_20261107",
+    "policies": [
+      {
+        "budget": "all",
+        "name": "FullRUN"
+      },
+      {
+        "budget": 1,
+        "name": "AgeMotion"
+      },
+      {
+        "budget": 4,
+        "name": "AgeMotion"
+      },
+      {
+        "budget": 8,
+        "name": "AgeMotion"
+      }
+    ],
+    "process_repetition_scope": "one independent worker process per trajectory and repetition; all four policies replayed with independent cache states inside that process",
+    "process_repetitions": 10,
+    "quality_metrics": [
+      "linear HDR MSE",
+      "linear HDR RMSE",
+      "official NVIDIA HDR-FLIP v1.7"
+    ],
+    "scenes": [
+      "Arcade",
+      "Bunny",
+      "CornellBox",
+      "DynamicOcclusion",
+      "GlossyMaterials",
+      "HFGeometry"
+    ],
+    "schema": "cross_denoiser_optix_confirmatory_v1",
+    "source_fingerprints": {
+      "optix_cpp_sha256": "a79eb3e64d86f499b624c21387a344abb65210d3bdf34b7103b8b109edeab450",
+      "optix_dll_sha256": "d2abee72048ae5738d711e7967c2dec225e2e0ecb3f699e3f911d8ad68557b7b",
+      "python_backend_sha256": "efd0ae81f6b40523a73a4a0ceee0e8a67257e7093ade54c569adf3b4f36b7f46",
+      "study_sha256": "1ce5150466d74efb0a1112d372be2df7007eaec8175a65a4b74fa208dae8d188",
+      "worker_sha256": "9ffe0a191c4c55842b36c302a0e4ed2ccc59f0f0593577c5c77a3a29f24e170f"
+    },
+    "timing_boundary": "host AOV arrays ready; includes age/motion selection and synchronized backend output; excludes disk loading and reference metrics",
+    "timing_validity": "EXPLORATORY_WDDM; process snapshots retained; no exclusivity claim",
+    "trajectory_count": 11
+  },
+  "design_fingerprint": "e017e0706d34dc80e28e56ddc9e8470b6e309278dcae7c86b02b4760957efb32",
+  "experiment_id": "denoising_cross_denoiser_confirmatory_20261110",
+  "protocol_report": "source-sha256:926f09d3664a239e279daa8287031a74c54eb20f46e2e5aa1b61e2704e3facd8",
+  "protocol_sha256": "926f09d3664a239e279daa8287031a74c54eb20f46e2e5aa1b61e2704e3facd8",
+  "schema": "optix_cross_protocol_lock_v1",
+  "status": "LOCKED_BEFORE_CONFIRMATORY_OPTIX_PROCESS_MATRIX"
+}

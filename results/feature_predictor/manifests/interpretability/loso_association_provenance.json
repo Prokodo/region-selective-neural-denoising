@@ -1,0 +1,64 @@
+{
+  "schema": "loso_feature_association_analysis_v1",
+  "source_labels": {
+    "path": "results/feature_predictor/tables/training_labels_twelve_scene.csv",
+    "rows": 21960,
+    "sha256": "06ceaa9d1f810eb61a9f599944ebf890fdd039ec4751626e6f9d7352f344344a"
+  },
+  "source_model_coefficients": {
+    "path": "results/feature_predictor/tables/interpretability/loso_model_coefficients.csv",
+    "rows": 12,
+    "sha256": "2d66ff5f39ceb046b23a64029db4f36740a92ad6e919be0c1049d05aa89b9fcb"
+  },
+  "source_model_provenance": {
+    "path": "results/feature_predictor/tables/interpretability/loso_model_provenance.json",
+    "sha256": "24e15a51068dad5dc7c184f074ccf639754481a6b0e0274b1d0d37f5ad2f60d0"
+  },
+  "features": [
+    "age",
+    "motion",
+    "input_change"
+  ],
+  "target": "gain_mse",
+  "scene_count": 12,
+  "cache_state_context_count": 1035,
+  "partial_correlation_method": "Pearson correlation of least-squares residuals after removing an intercept and the other two features; rank partial correlations apply average ranks to all four variables before residualization.",
+  "spearman_tie_method": "average ranks; stable mergesort used for deterministic ties",
+  "vif_method": "1/(1-R^2) from OLS auxiliary regression with intercept and the other two features",
+  "within_context_method": "one Pearson and one average-rank Spearman feature-target correlation per key (dataset_id, scene_id, sequence_id, state_schedule, state_sha256, frame); contexts with constant feature or target are excluded from summaries and retained with blank correlation and reason",
+  "quantiles": "NumPy linear quantiles at 0.25 and 0.75; descriptive context summaries, no inferential intervals",
+  "loso_partition": "each partition excludes the named held-out scene; source labels are otherwise retained verbatim, including repeated rows",
+  "retrained_models": false,
+  "outputs": {
+    "loso_correlation_matrices.csv": {
+      "path": "loso_correlation_matrices.csv",
+      "rows": 832,
+      "sha256": "11e7390bff099cd5b198af3596aab951644f821a7596659fdfb08299ac131d38"
+    },
+    "loso_partial_correlations.csv": {
+      "path": "loso_partial_correlations.csv",
+      "rows": 84,
+      "sha256": "2bf28c77af526b5d9e80bad4c761f49895680eebd32fa9531a751b6d5b10a639"
+    },
+    "loso_vif.csv": {
+      "path": "loso_vif.csv",
+      "rows": 42,
+      "sha256": "c3151c208d6137c40ef3f0a7c7c7ffa3e7473dd246518723fb58face97da3422"
+    },
+    "loso_within_context_correlations.csv": {
+      "path": "loso_within_context_correlations.csv",
+      "rows": 3105,
+      "sha256": "1175041ecba039b3c3ac1205ebbe05fa881d11a3d6ffcbf2674d3a4cd1cdfd2a"
+    },
+    "loso_within_context_summary.csv": {
+      "path": "loso_within_context_summary.csv",
+      "rows": 6,
+      "sha256": "50b7c676c6e8a85ab9cc89c1786d92d2a9d8f4a9c2b3b8c90d4e2dc069734c4f"
+    },
+    "loso_coefficient_summary.csv": {
+      "path": "loso_coefficient_summary.csv",
+      "rows": 6,
+      "sha256": "efb5dcaf84088983a7c9185015c8035cccb7cd845034900143359d7864b4a69e"
+    }
+  }
+}

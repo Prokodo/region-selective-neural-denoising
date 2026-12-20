@@ -1,0 +1,6 @@
+method,scene_count,trajectory_count,frame_count,frames_per_trajectory,frame_start,frame_end,initialization_frame_included,mean_hdr_rmse,mean_hdr_flip,aggregation,timing_measured
+FullRUN,12,24,384,16,24,39,True,0.18079624365544877,0.0822701200740994,arithmetic frame mean; two trajectory means per scene; equal scene macro,False
+Age/Motion,12,24,384,16,24,39,True,0.5095726962185997,0.1338206988342184,arithmetic frame mean; two trajectory means per scene; equal scene macro,False
+AMC,12,24,384,16,24,39,True,0.4434001820809035,0.12774359926697798,arithmetic frame mean; two trajectory means per scene; equal scene macro,False
+FeaturePredictor,12,24,384,16,24,39,True,0.20476392488932346,0.12004109411888446,arithmetic frame mean; two trajectory means per scene; equal scene macro,False
+Round-Robin,12,24,384,16,24,39,True,0.5307423149551448,0.11441976125206565,arithmetic frame mean; two trajectory means per scene; equal scene macro,False

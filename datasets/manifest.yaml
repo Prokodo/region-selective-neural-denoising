@@ -1,0 +1,330 @@
+schema: research_dataset_manifest_v1
+datasets:
+  arcade_w1_development:
+    inputs:
+      color: frame{frame:04d}_color.pfm
+      albedo: frame{frame:04d}_albedo.pfm
+      normal: frame{frame:04d}_normal.pfm
+    resolution:
+      - 1600
+      - 900
+    scene_id: Arcade
+    split: development
+    motion_vector_channels:
+      - 0
+      - 1
+    color_space: linear_rgb_hdr
+    frames: [324, 325, 326, 327]
+    independent_reference_available: false
+    source_attempt: rr_native_20261030T180737Z
+    reference_kind: same_frame_full_oidn_proxy
+    proxy_reference: frame{frame:04d}_oidn_scale1.pfm
+    sequence_id: W1_long_stationary_always_run_reference
+    input_dir: ${RESEARCH_DATA_ROOT}/results/exploratory_regional_run_reuse_sparse/native/oidn_inputs/W1_long_stationary_always_run_reference
+    input_manifest: ${RESEARCH_DATA_ROOT}/results/exploratory_regional_run_reuse_sparse/native/oidn_inputs/W1_long_stationary_always_run_reference/input_manifest.json
+    motion_vector_pattern: ${RESEARCH_DATA_ROOT}/results/exploratory_run_reuse/old_native_reinvestigation/native/rr_native_20261030T180737Z/runs/W1_long_stationary_always_run_reference/images/p2a_a0ed7d8610863647.GBufferRT.mvec.{frame}.exr
+
+  bunny_camera_cut_independent_128spp:
+    inputs:
+      color: frame{frame:04d}_color.pfm
+      albedo: frame{frame:04d}_albedo.pfm
+      normal: frame{frame:04d}_normal.pfm
+    resolution:
+      - 960
+      - 540
+    generation:
+      resolution:
+        - 960
+        - 540
+      input_capture:
+        camera_motion:
+          cut_frame: 32
+          amplitude_m: 0.16
+          sequence: camera_cut
+        fixed_seed: 532
+        samples_per_pixel: 1
+        scene_path: ${FALCOR_MEDIA_ROOT}/7acdf8b0/test_scenes/bunny.pyscene
+      reference_seeds:
+        - 20261110
+        - 20261111
+      samples_per_pixel_per_seed: 64
+      worker: src/research_pipeline/data/generation.py
+      runtime_bin: ${FALCOR_ROOT}/build/windows-vs2022/bin/Release
+      output_dir: runs/datasets/bunny_camera_cut_independent_128spp
+      native_capture_script: src/research_pipeline/data/falcor_capture.py
+      frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+      mogwai_executable: ${FALCOR_ROOT}/build/windows-vs2022/bin/Release/Mogwai.exe
+    split: train
+    scene_id: Bunny
+    motion_vector_channels:
+      - 0
+      - 1
+    color_space: linear_rgb_hdr
+    independent_reference_available: true
+    sequence_id: bunny_camera_cut_frames24_39
+    reference_pattern: frame{frame:04d}_reference.pfm
+    reference_kind: independent_pathtracer_monte_carlo_mean
+    frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+    input_dir: ${RESEARCH_DATA_ROOT}/results/generated_datasets/bunny_camera_cut_independent_128spp/inputs
+    input_manifest: ${RESEARCH_DATA_ROOT}/results/generated_datasets/bunny_camera_cut_independent_128spp/input_manifest.json
+    motion_vector_pattern: ${RESEARCH_DATA_ROOT}/results/generated_datasets/bunny_camera_cut_independent_128spp/source_input/seed_532/images/input_bunny_camera_cut_independent_128spp_532.GBufferRT.mvec.{frame}.exr
+
+  arcade_camera_cut_independent_128spp:
+    inputs:
+      color: frame{frame:04d}_color.pfm
+      albedo: frame{frame:04d}_albedo.pfm
+      normal: frame{frame:04d}_normal.pfm
+    split: test
+    resolution:
+      - 1600
+      - 900
+    generation:
+      resolution:
+        - 1600
+        - 900
+      reference_seeds:
+        - 20261103
+        - 20261104
+      samples_per_pixel_per_seed: 64
+      worker: src/research_pipeline/data/generation.py
+      runtime_bin: ${FALCOR_ROOT}/build/windows-vs2022/bin/Release
+      output_dir: runs/datasets/arcade_camera_cut_independent_128spp
+      native_capture_script: src/research_pipeline/data/falcor_capture.py
+      frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+      mogwai_executable: ${FALCOR_ROOT}/build/windows-vs2022/bin/Release/Mogwai.exe
+      source_capture_dir: ${RESEARCH_DATA_ROOT}/results/exploratory_censored_regional_refresh/native/captures/dev_camera_cut_64f
+    scene_id: Arcade
+    motion_vector_channels:
+      - 0
+      - 1
+    color_space: linear_rgb_hdr
+    independent_reference_available: true
+    sequence_id: dev_camera_cut_64f_frames24_39
+    reference_pattern: frame{frame:04d}_reference.pfm
+    reference_kind: independent_pathtracer_monte_carlo_mean
+    frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+    input_dir: ${RESEARCH_DATA_ROOT}/results/generated_datasets/arcade_camera_cut_independent_128spp/inputs
+    input_manifest: ${RESEARCH_DATA_ROOT}/results/generated_datasets/arcade_camera_cut_independent_128spp/input_manifest.json
+    motion_vector_pattern: ${RESEARCH_DATA_ROOT}/results/exploratory_censored_regional_refresh/native/captures/dev_camera_cut_64f/images/p2a_a8a81047eefda8d7.GBufferRT.mvec.{frame}.exr
+
+  bunny_lateral_pan_independent_128spp:
+    inputs:
+      color: frame{frame:04d}_color.pfm
+      albedo: frame{frame:04d}_albedo.pfm
+      normal: frame{frame:04d}_normal.pfm
+    resolution:
+      - 960
+      - 540
+    generation:
+      resolution:
+        - 960
+        - 540
+      input_capture:
+        camera_motion:
+          amplitude_m: 0.08
+          period_frames: 80
+          sequence: lateral_pan
+        fixed_seed: 531
+        samples_per_pixel: 1
+        scene_path: ${FALCOR_MEDIA_ROOT}/7acdf8b0/test_scenes/bunny.pyscene
+      reference_seeds:
+        - 20261108
+        - 20261109
+      samples_per_pixel_per_seed: 64
+      worker: src/research_pipeline/data/generation.py
+      runtime_bin: ${FALCOR_ROOT}/build/windows-vs2022/bin/Release
+      output_dir: runs/datasets/bunny_lateral_pan_independent_128spp
+      native_capture_script: src/research_pipeline/data/falcor_capture.py
+      frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+      mogwai_executable: ${FALCOR_ROOT}/build/windows-vs2022/bin/Release/Mogwai.exe
+    split: train
+    scene_id: Bunny
+    motion_vector_channels:
+      - 0
+      - 1
+    color_space: linear_rgb_hdr
+    independent_reference_available: true
+    sequence_id: bunny_lateral_pan_frames24_39
+    reference_pattern: frame{frame:04d}_reference.pfm
+    reference_kind: independent_pathtracer_monte_carlo_mean
+    frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+    input_dir: ${RESEARCH_DATA_ROOT}/results/generated_datasets/bunny_lateral_pan_independent_128spp/inputs
+    input_manifest: ${RESEARCH_DATA_ROOT}/results/generated_datasets/bunny_lateral_pan_independent_128spp/input_manifest.json
+    motion_vector_pattern: ${RESEARCH_DATA_ROOT}/results/generated_datasets/bunny_lateral_pan_independent_128spp/source_input/seed_531/images/input_bunny_lateral_pan_independent_128spp_531.GBufferRT.mvec.{frame}.exr
+
+  arcade_lateral_pan_independent_128spp:
+    inputs:
+      color: frame{frame:04d}_color.pfm
+      albedo: frame{frame:04d}_albedo.pfm
+      normal: frame{frame:04d}_normal.pfm
+    split: test
+    resolution:
+      - 1600
+      - 900
+    generation:
+      resolution:
+        - 1600
+        - 900
+      reference_seeds:
+        - 20261106
+        - 20261107
+      samples_per_pixel_per_seed: 64
+      worker: src/research_pipeline/data/generation.py
+      runtime_bin: ${FALCOR_ROOT}/build/windows-vs2022/bin/Release
+      output_dir: runs/datasets/arcade_lateral_pan_independent_128spp
+      native_capture_script: src/research_pipeline/data/falcor_capture.py
+      frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+      mogwai_executable: ${FALCOR_ROOT}/build/windows-vs2022/bin/Release/Mogwai.exe
+      source_capture_dir: ${RESEARCH_DATA_ROOT}/results/exploratory_censored_regional_refresh/native/captures/dev_lateral_pan_64f
+    scene_id: Arcade
+    motion_vector_channels:
+      - 0
+      - 1
+    color_space: linear_rgb_hdr
+    independent_reference_available: true
+    sequence_id: dev_lateral_pan_64f_frames24_39
+    reference_pattern: frame{frame:04d}_reference.pfm
+    reference_kind: independent_pathtracer_monte_carlo_mean
+    frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+    input_dir: ${RESEARCH_DATA_ROOT}/results/generated_datasets/arcade_lateral_pan_independent_128spp/inputs
+    input_manifest: ${RESEARCH_DATA_ROOT}/results/generated_datasets/arcade_lateral_pan_independent_128spp/input_manifest.json
+    motion_vector_pattern: ${RESEARCH_DATA_ROOT}/results/exploratory_censored_regional_refresh/native/captures/dev_lateral_pan_64f/images/p2a_3e6dfeb20428e7b7.GBufferRT.mvec.{frame}.exr
+
+  cornell_box_camera_cut_independent_128spp:
+    inputs:
+      color: frame{frame:04d}_color.pfm
+      albedo: frame{frame:04d}_albedo.pfm
+      normal: frame{frame:04d}_normal.pfm
+    resolution:
+      - 960
+      - 540
+    generation:
+      resolution:
+        - 960
+        - 540
+      input_capture:
+        camera_motion:
+          cut_frame: 32
+          amplitude_m: 0.16
+          sequence: camera_cut
+        fixed_seed: 552
+        samples_per_pixel: 1
+        scene_path: ${FALCOR_MEDIA_ROOT}/7acdf8b0/test_scenes/cornell_box.pyscene
+      reference_seeds:
+        - 20261118
+        - 20261119
+      samples_per_pixel_per_seed: 64
+      worker: src/research_pipeline/data/generation.py
+      runtime_bin: ${FALCOR_ROOT}/build/windows-vs2022/bin/Release
+      output_dir: runs/datasets/cornell_box_camera_cut_independent_128spp
+      native_capture_script: src/research_pipeline/data/falcor_capture.py
+      frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+      mogwai_executable: ${FALCOR_ROOT}/build/windows-vs2022/bin/Release/Mogwai.exe
+    split: train
+    scene_id: CornellBox
+    motion_vector_channels:
+      - 0
+      - 1
+    color_space: linear_rgb_hdr
+    independent_reference_available: true
+    sequence_id: cornell_box_camera_cut_frames24_39
+    reference_pattern: frame{frame:04d}_reference.pfm
+    reference_kind: independent_pathtracer_monte_carlo_mean
+    frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+    input_dir: ${RESEARCH_DATA_ROOT}/results/generated_datasets/cornell_box_camera_cut_independent_128spp/inputs
+    input_manifest: ${RESEARCH_DATA_ROOT}/results/generated_datasets/cornell_box_camera_cut_independent_128spp/input_manifest.json
+    motion_vector_pattern: ${RESEARCH_DATA_ROOT}/results/generated_datasets/cornell_box_camera_cut_independent_128spp/source_input/seed_552/images/input_cornell_box_camera_cut_independent_128spp_552.GBufferRT.mvec.{frame}.exr
+
+  cornell_box_lateral_pan_independent_128spp:
+    inputs:
+      color: frame{frame:04d}_color.pfm
+      albedo: frame{frame:04d}_albedo.pfm
+      normal: frame{frame:04d}_normal.pfm
+    resolution:
+      - 960
+      - 540
+    generation:
+      resolution:
+        - 960
+        - 540
+      input_capture:
+        camera_motion:
+          amplitude_m: 0.08
+          period_frames: 80
+          sequence: lateral_pan
+        fixed_seed: 551
+        samples_per_pixel: 1
+        scene_path: ${FALCOR_MEDIA_ROOT}/7acdf8b0/test_scenes/cornell_box.pyscene
+      reference_seeds:
+        - 20261116
+        - 20261117
+      samples_per_pixel_per_seed: 64
+      worker: src/research_pipeline/data/generation.py
+      runtime_bin: ${FALCOR_ROOT}/build/windows-vs2022/bin/Release
+      native_capture_script: src/research_pipeline/data/falcor_capture.py
+      output_dir: runs/datasets/cornell_box_lateral_pan_independent_128spp
+      frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+      mogwai_executable: ${FALCOR_ROOT}/build/windows-vs2022/bin/Release/Mogwai.exe
+    split: train
+    scene_id: CornellBox
+    motion_vector_channels:
+      - 0
+      - 1
+    color_space: linear_rgb_hdr
+    independent_reference_available: true
+    sequence_id: cornell_box_lateral_pan_frames24_39
+    reference_pattern: frame{frame:04d}_reference.pfm
+    reference_kind: independent_pathtracer_monte_carlo_mean
+    frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+    input_dir: ${RESEARCH_DATA_ROOT}/results/generated_datasets/cornell_box_lateral_pan_independent_128spp/inputs
+    input_manifest: ${RESEARCH_DATA_ROOT}/results/generated_datasets/cornell_box_lateral_pan_independent_128spp/input_manifest.json
+    motion_vector_pattern: ${RESEARCH_DATA_ROOT}/results/generated_datasets/cornell_box_lateral_pan_independent_128spp/source_input/seed_551/images/input_cornell_box_lateral_pan_independent_128spp_551.GBufferRT.mvec.{frame}.exr
+
+  sphere_array_lighting_pan_independent_64spp:
+    inputs:
+      color: frame{frame:04d}_color.pfm
+      albedo: frame{frame:04d}_albedo.pfm
+      normal: frame{frame:04d}_normal.pfm
+    split: test
+    resolution:
+      - 960
+      - 540
+    generation:
+      resolution:
+        - 960
+        - 540
+      input_capture:
+        camera_motion:
+          amplitude_m: 0.35
+          period_frames: 80
+          sequence: lateral_pan
+        fixed_seed: 561
+        lighting_change:
+          sequence: step
+          start_frame: 32
+          after_multiplier: 2.0
+        samples_per_pixel: 1
+        scene_path: ${FALCOR_MEDIA_ROOT}/7acdf8b0/test_scenes/sphere_array.pyscene
+      reference_seeds:
+        - 20261120
+        - 20261121
+      samples_per_pixel_per_seed: 32
+      worker: src/research_pipeline/data/generation.py
+      runtime_bin: ${FALCOR_ROOT}/build/windows-vs2022/bin/Release
+      native_capture_script: src/research_pipeline/data/falcor_capture.py
+      output_dir: runs/datasets/sphere_array_lighting_pan_independent_64spp
+      frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+      mogwai_executable: ${FALCOR_ROOT}/build/windows-vs2022/bin/Release/Mogwai.exe
+    scene_id: SphereArray
+    motion_vector_channels:
+      - 0
+      - 1
+    color_space: linear_rgb_hdr
+    independent_reference_available: true
+    reference_pattern: frame{frame:04d}_reference.pfm
+    reference_kind: independent_pathtracer_monte_carlo_mean
+    sequence_id: sphere_array_lateral_pan_light_step_frames24_39
+    frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+    input_dir: ${RESEARCH_DATA_ROOT}/results/generated_datasets/sphere_array_lighting_pan_independent_64spp/inputs
+    input_manifest: ${RESEARCH_DATA_ROOT}/results/generated_datasets/sphere_array_lighting_pan_independent_64spp/input_manifest.json
+    motion_vector_pattern: ${RESEARCH_DATA_ROOT}/results/generated_datasets/sphere_array_lighting_pan_independent_64spp/source_input/seed_561/images/input_sphere_array_lighting_pan_independent_64spp_561.GBufferRT.mvec.{frame}.exr

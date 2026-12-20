@@ -1,0 +1,9 @@
+quality_metric,method,quality_value,scene_macro_latency_ms,dominated_by,pareto_efficient,scope
+scene_macro_hdr_rmse,FullRUN,0.180796244,15.0031583,,True,discrete measured points; separate quality metric; timing campaign comparability caveat applies
+scene_macro_hdr_rmse,FeaturePredictorK4,0.204763925,11.848749,,True,discrete measured points; separate quality metric; timing campaign comparability caveat applies
+scene_macro_hdr_rmse,RoundRobinK4,0.530742315,12.3480156,FeaturePredictorK4;AgeMotionK4,False,discrete measured points; separate quality metric; timing campaign comparability caveat applies
+scene_macro_hdr_rmse,AgeMotionK4,0.509572696,10.8188333,,True,discrete measured points; separate quality metric; timing campaign comparability caveat applies
+scene_macro_hdr_flip,FullRUN,0.0822701201,15.0031583,,True,discrete measured points; separate quality metric; timing campaign comparability caveat applies
+scene_macro_hdr_flip,FeaturePredictorK4,0.120041094,11.848749,,True,discrete measured points; separate quality metric; timing campaign comparability caveat applies
+scene_macro_hdr_flip,RoundRobinK4,0.114419761,12.3480156,,True,discrete measured points; separate quality metric; timing campaign comparability caveat applies
+scene_macro_hdr_flip,AgeMotionK4,0.133820699,10.8188333,,True,discrete measured points; separate quality metric; timing campaign comparability caveat applies

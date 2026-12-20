@@ -1,0 +1,458 @@
+{
+  "dataset_id": "cornell_box_camera_cut_independent_128spp",
+  "frames": [
+    {
+      "combined_spp": 512,
+      "frame": 24,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541",
+          "sha256": "4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541",
+          "source": "source-sha256:4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541"
+        },
+        "color": {
+          "path": "source-sha256:727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902",
+          "sha256": "727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902",
+          "source": "source-sha256:727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902"
+        },
+        "normal": {
+          "path": "source-sha256:e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7",
+          "sha256": "e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7",
+          "source": "source-sha256:e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2",
+        "sha256": "c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2",
+        "source": "source-sha256:c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2"
+      },
+      "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 25,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541",
+          "sha256": "4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541",
+          "source": "source-sha256:4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541"
+        },
+        "color": {
+          "path": "source-sha256:727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902",
+          "sha256": "727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902",
+          "source": "source-sha256:727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902"
+        },
+        "normal": {
+          "path": "source-sha256:e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7",
+          "sha256": "e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7",
+          "source": "source-sha256:e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2",
+        "sha256": "c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2",
+        "source": "source-sha256:c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2"
+      },
+      "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 26,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541",
+          "sha256": "4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541",
+          "source": "source-sha256:4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541"
+        },
+        "color": {
+          "path": "source-sha256:727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902",
+          "sha256": "727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902",
+          "source": "source-sha256:727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902"
+        },
+        "normal": {
+          "path": "source-sha256:e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7",
+          "sha256": "e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7",
+          "source": "source-sha256:e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2",
+        "sha256": "c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2",
+        "source": "source-sha256:c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2"
+      },
+      "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 27,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541",
+          "sha256": "4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541",
+          "source": "source-sha256:4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541"
+        },
+        "color": {
+          "path": "source-sha256:727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902",
+          "sha256": "727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902",
+          "source": "source-sha256:727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902"
+        },
+        "normal": {
+          "path": "source-sha256:e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7",
+          "sha256": "e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7",
+          "source": "source-sha256:e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2",
+        "sha256": "c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2",
+        "source": "source-sha256:c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2"
+      },
+      "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 28,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541",
+          "sha256": "4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541",
+          "source": "source-sha256:4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541"
+        },
+        "color": {
+          "path": "source-sha256:727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902",
+          "sha256": "727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902",
+          "source": "source-sha256:727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902"
+        },
+        "normal": {
+          "path": "source-sha256:e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7",
+          "sha256": "e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7",
+          "source": "source-sha256:e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2",
+        "sha256": "c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2",
+        "source": "source-sha256:c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2"
+      },
+      "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 29,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541",
+          "sha256": "4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541",
+          "source": "source-sha256:4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541"
+        },
+        "color": {
+          "path": "source-sha256:727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902",
+          "sha256": "727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902",
+          "source": "source-sha256:727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902"
+        },
+        "normal": {
+          "path": "source-sha256:e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7",
+          "sha256": "e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7",
+          "source": "source-sha256:e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2",
+        "sha256": "c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2",
+        "source": "source-sha256:c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2"
+      },
+      "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 30,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541",
+          "sha256": "4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541",
+          "source": "source-sha256:4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541"
+        },
+        "color": {
+          "path": "source-sha256:727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902",
+          "sha256": "727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902",
+          "source": "source-sha256:727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902"
+        },
+        "normal": {
+          "path": "source-sha256:e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7",
+          "sha256": "e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7",
+          "source": "source-sha256:e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2",
+        "sha256": "c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2",
+        "source": "source-sha256:c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2"
+      },
+      "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 31,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541",
+          "sha256": "4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541",
+          "source": "source-sha256:4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541"
+        },
+        "color": {
+          "path": "source-sha256:727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902",
+          "sha256": "727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902",
+          "source": "source-sha256:727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902"
+        },
+        "normal": {
+          "path": "source-sha256:e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7",
+          "sha256": "e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7",
+          "source": "source-sha256:e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2",
+        "sha256": "c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2",
+        "source": "source-sha256:c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2"
+      },
+      "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 32,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541",
+          "sha256": "4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541",
+          "source": "source-sha256:4e211d0a9f2d112230754aa9e0e60cf6f29ab2a8bd8b468b44c691d396fb0541"
+        },
+        "color": {
+          "path": "source-sha256:727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902",
+          "sha256": "727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902",
+          "source": "source-sha256:727af8c82edb39857f5e24fce7a5864c4883cc4c466234a81cf89e7f5b69e902"
+        },
+        "normal": {
+          "path": "source-sha256:e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7",
+          "sha256": "e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7",
+          "source": "source-sha256:e8bb2ae4dfc2f96a4ee318d37a75ec7b664f5cf442cd136c655a058afab515f7"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2",
+        "sha256": "c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2",
+        "source": "source-sha256:c4024067f09a8f66552f9d401a538f33b37f97496f1e1c3df5e0ac93e2f2bdf2"
+      },
+      "state_id": "cornell_box_camera_cut_independent_128spp__state00__frame0024"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 33,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:d6b6f052a158bfa6356682fe429defccdcb375efe7e9a53965e5c546d6baf089",
+          "sha256": "d6b6f052a158bfa6356682fe429defccdcb375efe7e9a53965e5c546d6baf089",
+          "source": "source-sha256:d6b6f052a158bfa6356682fe429defccdcb375efe7e9a53965e5c546d6baf089"
+        },
+        "color": {
+          "path": "source-sha256:fa7138581380a3acfb300f5fbc5da128c0c9a71f7d71b2bce8150c277c3c1015",
+          "sha256": "fa7138581380a3acfb300f5fbc5da128c0c9a71f7d71b2bce8150c277c3c1015",
+          "source": "source-sha256:fa7138581380a3acfb300f5fbc5da128c0c9a71f7d71b2bce8150c277c3c1015"
+        },
+        "normal": {
+          "path": "source-sha256:a438833724367417e9432826a3d6cca63750f4ef11cd4ba64a6e156f48b7040f",
+          "sha256": "a438833724367417e9432826a3d6cca63750f4ef11cd4ba64a6e156f48b7040f",
+          "source": "source-sha256:a438833724367417e9432826a3d6cca63750f4ef11cd4ba64a6e156f48b7040f"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:1e13cfbc4b5dbdd39fc9c47c4dd9029548c62636642ab1ce19a15e72854e62cf",
+        "sha256": "1e13cfbc4b5dbdd39fc9c47c4dd9029548c62636642ab1ce19a15e72854e62cf",
+        "source": "source-sha256:1e13cfbc4b5dbdd39fc9c47c4dd9029548c62636642ab1ce19a15e72854e62cf"
+      },
+      "state_id": "cornell_box_camera_cut_independent_128spp__state01__frame0033"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 34,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:d6b6f052a158bfa6356682fe429defccdcb375efe7e9a53965e5c546d6baf089",
+          "sha256": "d6b6f052a158bfa6356682fe429defccdcb375efe7e9a53965e5c546d6baf089",
+          "source": "source-sha256:d6b6f052a158bfa6356682fe429defccdcb375efe7e9a53965e5c546d6baf089"
+        },
+        "color": {
+          "path": "source-sha256:fa7138581380a3acfb300f5fbc5da128c0c9a71f7d71b2bce8150c277c3c1015",
+          "sha256": "fa7138581380a3acfb300f5fbc5da128c0c9a71f7d71b2bce8150c277c3c1015",
+          "source": "source-sha256:fa7138581380a3acfb300f5fbc5da128c0c9a71f7d71b2bce8150c277c3c1015"
+        },
+        "normal": {
+          "path": "source-sha256:a438833724367417e9432826a3d6cca63750f4ef11cd4ba64a6e156f48b7040f",
+          "sha256": "a438833724367417e9432826a3d6cca63750f4ef11cd4ba64a6e156f48b7040f",
+          "source": "source-sha256:a438833724367417e9432826a3d6cca63750f4ef11cd4ba64a6e156f48b7040f"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:1e13cfbc4b5dbdd39fc9c47c4dd9029548c62636642ab1ce19a15e72854e62cf",
+        "sha256": "1e13cfbc4b5dbdd39fc9c47c4dd9029548c62636642ab1ce19a15e72854e62cf",
+        "source": "source-sha256:1e13cfbc4b5dbdd39fc9c47c4dd9029548c62636642ab1ce19a15e72854e62cf"
+      },
+      "state_id": "cornell_box_camera_cut_independent_128spp__state01__frame0033"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 35,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:d6b6f052a158bfa6356682fe429defccdcb375efe7e9a53965e5c546d6baf089",
+          "sha256": "d6b6f052a158bfa6356682fe429defccdcb375efe7e9a53965e5c546d6baf089",
+          "source": "source-sha256:d6b6f052a158bfa6356682fe429defccdcb375efe7e9a53965e5c546d6baf089"
+        },
+        "color": {
+          "path": "source-sha256:fa7138581380a3acfb300f5fbc5da128c0c9a71f7d71b2bce8150c277c3c1015",
+          "sha256": "fa7138581380a3acfb300f5fbc5da128c0c9a71f7d71b2bce8150c277c3c1015",
+          "source": "source-sha256:fa7138581380a3acfb300f5fbc5da128c0c9a71f7d71b2bce8150c277c3c1015"
+        },
+        "normal": {
+          "path": "source-sha256:a438833724367417e9432826a3d6cca63750f4ef11cd4ba64a6e156f48b7040f",
+          "sha256": "a438833724367417e9432826a3d6cca63750f4ef11cd4ba64a6e156f48b7040f",
+          "source": "source-sha256:a438833724367417e9432826a3d6cca63750f4ef11cd4ba64a6e156f48b7040f"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:1e13cfbc4b5dbdd39fc9c47c4dd9029548c62636642ab1ce19a15e72854e62cf",
+        "sha256": "1e13cfbc4b5dbdd39fc9c47c4dd9029548c62636642ab1ce19a15e72854e62cf",
+        "source": "source-sha256:1e13cfbc4b5dbdd39fc9c47c4dd9029548c62636642ab1ce19a15e72854e62cf"
+      },
+      "state_id": "cornell_box_camera_cut_independent_128spp__state01__frame0033"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 36,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:d6b6f052a158bfa6356682fe429defccdcb375efe7e9a53965e5c546d6baf089",
+          "sha256": "d6b6f052a158bfa6356682fe429defccdcb375efe7e9a53965e5c546d6baf089",
+          "source": "source-sha256:d6b6f052a158bfa6356682fe429defccdcb375efe7e9a53965e5c546d6baf089"
+        },
+        "color": {
+          "path": "source-sha256:fa7138581380a3acfb300f5fbc5da128c0c9a71f7d71b2bce8150c277c3c1015",
+          "sha256": "fa7138581380a3acfb300f5fbc5da128c0c9a71f7d71b2bce8150c277c3c1015",
+          "source": "source-sha256:fa7138581380a3acfb300f5fbc5da128c0c9a71f7d71b2bce8150c277c3c1015"
+        },
+        "normal": {
+          "path": "source-sha256:a438833724367417e9432826a3d6cca63750f4ef11cd4ba64a6e156f48b7040f",
+          "sha256": "a438833724367417e9432826a3d6cca63750f4ef11cd4ba64a6e156f48b7040f",
+          "source": "source-sha256:a438833724367417e9432826a3d6cca63750f4ef11cd4ba64a6e156f48b7040f"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:1e13cfbc4b5dbdd39fc9c47c4dd9029548c62636642ab1ce19a15e72854e62cf",
+        "sha256": "1e13cfbc4b5dbdd39fc9c47c4dd9029548c62636642ab1ce19a15e72854e62cf",
+        "source": "source-sha256:1e13cfbc4b5dbdd39fc9c47c4dd9029548c62636642ab1ce19a15e72854e62cf"
+      },
+      "state_id": "cornell_box_camera_cut_independent_128spp__state01__frame0033"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 37,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:d6b6f052a158bfa6356682fe429defccdcb375efe7e9a53965e5c546d6baf089",
+          "sha256": "d6b6f052a158bfa6356682fe429defccdcb375efe7e9a53965e5c546d6baf089",
+          "source": "source-sha256:d6b6f052a158bfa6356682fe429defccdcb375efe7e9a53965e5c546d6baf089"
+        },
+        "color": {
+          "path": "source-sha256:fa7138581380a3acfb300f5fbc5da128c0c9a71f7d71b2bce8150c277c3c1015",
+          "sha256": "fa7138581380a3acfb300f5fbc5da128c0c9a71f7d71b2bce8150c277c3c1015",
+          "source": "source-sha256:fa7138581380a3acfb300f5fbc5da128c0c9a71f7d71b2bce8150c277c3c1015"
+        },
+        "normal": {
+          "path": "source-sha256:a438833724367417e9432826a3d6cca63750f4ef11cd4ba64a6e156f48b7040f",
+          "sha256": "a438833724367417e9432826a3d6cca63750f4ef11cd4ba64a6e156f48b7040f",
+          "source": "source-sha256:a438833724367417e9432826a3d6cca63750f4ef11cd4ba64a6e156f48b7040f"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:1e13cfbc4b5dbdd39fc9c47c4dd9029548c62636642ab1ce19a15e72854e62cf",
+        "sha256": "1e13cfbc4b5dbdd39fc9c47c4dd9029548c62636642ab1ce19a15e72854e62cf",
+        "source": "source-sha256:1e13cfbc4b5dbdd39fc9c47c4dd9029548c62636642ab1ce19a15e72854e62cf"
+      },
+      "state_id": "cornell_box_camera_cut_independent_128spp__state01__frame0033"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 38,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:d6b6f052a158bfa6356682fe429defccdcb375efe7e9a53965e5c546d6baf089",
+          "sha256": "d6b6f052a158bfa6356682fe429defccdcb375efe7e9a53965e5c546d6baf089",
+          "source": "source-sha256:d6b6f052a158bfa6356682fe429defccdcb375efe7e9a53965e5c546d6baf089"
+        },
+        "color": {
+          "path": "source-sha256:fa7138581380a3acfb300f5fbc5da128c0c9a71f7d71b2bce8150c277c3c1015",
+          "sha256": "fa7138581380a3acfb300f5fbc5da128c0c9a71f7d71b2bce8150c277c3c1015",
+          "source": "source-sha256:fa7138581380a3acfb300f5fbc5da128c0c9a71f7d71b2bce8150c277c3c1015"
+        },
+        "normal": {
+          "path": "source-sha256:a438833724367417e9432826a3d6cca63750f4ef11cd4ba64a6e156f48b7040f",
+          "sha256": "a438833724367417e9432826a3d6cca63750f4ef11cd4ba64a6e156f48b7040f",
+          "source": "source-sha256:a438833724367417e9432826a3d6cca63750f4ef11cd4ba64a6e156f48b7040f"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:1e13cfbc4b5dbdd39fc9c47c4dd9029548c62636642ab1ce19a15e72854e62cf",
+        "sha256": "1e13cfbc4b5dbdd39fc9c47c4dd9029548c62636642ab1ce19a15e72854e62cf",
+        "source": "source-sha256:1e13cfbc4b5dbdd39fc9c47c4dd9029548c62636642ab1ce19a15e72854e62cf"
+      },
+      "state_id": "cornell_box_camera_cut_independent_128spp__state01__frame0033"
+    },
+    {
+      "combined_spp": 512,
+      "frame": 39,
+      "inputs": {
+        "albedo": {
+          "path": "source-sha256:d6b6f052a158bfa6356682fe429defccdcb375efe7e9a53965e5c546d6baf089",
+          "sha256": "d6b6f052a158bfa6356682fe429defccdcb375efe7e9a53965e5c546d6baf089",
+          "source": "source-sha256:d6b6f052a158bfa6356682fe429defccdcb375efe7e9a53965e5c546d6baf089"
+        },
+        "color": {
+          "path": "source-sha256:fa7138581380a3acfb300f5fbc5da128c0c9a71f7d71b2bce8150c277c3c1015",
+          "sha256": "fa7138581380a3acfb300f5fbc5da128c0c9a71f7d71b2bce8150c277c3c1015",
+          "source": "source-sha256:fa7138581380a3acfb300f5fbc5da128c0c9a71f7d71b2bce8150c277c3c1015"
+        },
+        "normal": {
+          "path": "source-sha256:a438833724367417e9432826a3d6cca63750f4ef11cd4ba64a6e156f48b7040f",
+          "sha256": "a438833724367417e9432826a3d6cca63750f4ef11cd4ba64a6e156f48b7040f",
+          "source": "source-sha256:a438833724367417e9432826a3d6cca63750f4ef11cd4ba64a6e156f48b7040f"
+        }
+      },
+      "reference": {
+        "path": "source-sha256:1e13cfbc4b5dbdd39fc9c47c4dd9029548c62636642ab1ce19a15e72854e62cf",
+        "sha256": "1e13cfbc4b5dbdd39fc9c47c4dd9029548c62636642ab1ce19a15e72854e62cf",
+        "source": "source-sha256:1e13cfbc4b5dbdd39fc9c47c4dd9029548c62636642ab1ce19a15e72854e62cf"
+      },
+      "state_id": "cornell_box_camera_cut_independent_128spp__state01__frame0033"
+    }
+  ],
+  "motion_vector_pattern": "source-sha256:31215f41f13111aadbed5deb239906918231575133cb6b64bd0c420c32c21459",
+  "schema": "reference_revalidation_input_view_v1",
+  "source_manifest_sha256": "31215f41f13111aadbed5deb239906918231575133cb6b64bd0c420c32c21459",
+  "source_motion_hashes": {
+    "source-sha256:ab86a1138a700fa3fda59ba3dee6852a223cb10dc28a12858169007f417ceaf6": "ab86a1138a700fa3fda59ba3dee6852a223cb10dc28a12858169007f417ceaf6",
+    "source-sha256:ab86a1138a700fa3fda59ba3dee6852a223cb10dc28a12858169007f417ceaf6": "ab86a1138a700fa3fda59ba3dee6852a223cb10dc28a12858169007f417ceaf6",
+    "source-sha256:ab86a1138a700fa3fda59ba3dee6852a223cb10dc28a12858169007f417ceaf6": "ab86a1138a700fa3fda59ba3dee6852a223cb10dc28a12858169007f417ceaf6",
+    "source-sha256:ab86a1138a700fa3fda59ba3dee6852a223cb10dc28a12858169007f417ceaf6": "ab86a1138a700fa3fda59ba3dee6852a223cb10dc28a12858169007f417ceaf6",
+    "source-sha256:ab86a1138a700fa3fda59ba3dee6852a223cb10dc28a12858169007f417ceaf6": "ab86a1138a700fa3fda59ba3dee6852a223cb10dc28a12858169007f417ceaf6",
+    "source-sha256:ab86a1138a700fa3fda59ba3dee6852a223cb10dc28a12858169007f417ceaf6": "ab86a1138a700fa3fda59ba3dee6852a223cb10dc28a12858169007f417ceaf6",
+    "source-sha256:ab86a1138a700fa3fda59ba3dee6852a223cb10dc28a12858169007f417ceaf6": "ab86a1138a700fa3fda59ba3dee6852a223cb10dc28a12858169007f417ceaf6",
+    "source-sha256:ab86a1138a700fa3fda59ba3dee6852a223cb10dc28a12858169007f417ceaf6": "ab86a1138a700fa3fda59ba3dee6852a223cb10dc28a12858169007f417ceaf6",
+    "source-sha256:ab86a1138a700fa3fda59ba3dee6852a223cb10dc28a12858169007f417ceaf6": "ab86a1138a700fa3fda59ba3dee6852a223cb10dc28a12858169007f417ceaf6",
+    "source-sha256:aad21df21d5cdbf814cde10c51550598c07b5f242daa2c267d15655ffe70d1a2": "aad21df21d5cdbf814cde10c51550598c07b5f242daa2c267d15655ffe70d1a2",
+    "source-sha256:8e7a0d106055fc7e84194fa213578d9b5ddffb0cba2c92b6f72c49829e718dc8": "8e7a0d106055fc7e84194fa213578d9b5ddffb0cba2c92b6f72c49829e718dc8",
+    "source-sha256:8e7a0d106055fc7e84194fa213578d9b5ddffb0cba2c92b6f72c49829e718dc8": "8e7a0d106055fc7e84194fa213578d9b5ddffb0cba2c92b6f72c49829e718dc8",
+    "source-sha256:8e7a0d106055fc7e84194fa213578d9b5ddffb0cba2c92b6f72c49829e718dc8": "8e7a0d106055fc7e84194fa213578d9b5ddffb0cba2c92b6f72c49829e718dc8",
+    "source-sha256:8e7a0d106055fc7e84194fa213578d9b5ddffb0cba2c92b6f72c49829e718dc8": "8e7a0d106055fc7e84194fa213578d9b5ddffb0cba2c92b6f72c49829e718dc8",
+    "source-sha256:8e7a0d106055fc7e84194fa213578d9b5ddffb0cba2c92b6f72c49829e718dc8": "8e7a0d106055fc7e84194fa213578d9b5ddffb0cba2c92b6f72c49829e718dc8",
+    "source-sha256:8e7a0d106055fc7e84194fa213578d9b5ddffb0cba2c92b6f72c49829e718dc8": "8e7a0d106055fc7e84194fa213578d9b5ddffb0cba2c92b6f72c49829e718dc8"
+  }
+}

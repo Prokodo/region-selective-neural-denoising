@@ -1,0 +1,6 @@
+scope,sequence_type,trajectory_id,frame_comparisons,fp_lower_rmse_frames,fp_lower_hdr_flip_frames,mean_delta_rmse_fp_minus_age,mean_delta_hdr_flip_fp_minus_age,age_mean_rmse,fp_mean_rmse,age_mean_hdr_flip,fp_mean_hdr_flip,brightest_1pct_share_of_pooled_net_mse_improvement,pooled_net_delta_hdr_flip_map_mean,pixel_sets_are_independent_replicates,source_sha256
+historical_original_arcade_30_frame_records,camera_cut,arcade_camera_cut_independent_128spp,15,14,2,-1.9308571198489195,0.007442309459050497,3.414508478131338,1.483651358282419,0.20960196554660798,0.21704427500565845,,,,
+historical_original_arcade_30_frame_records,lateral_pan,arcade_lateral_pan_independent_128spp,15,15,2,-2.625773941377845,0.014976603786150615,4.1306093169764,1.5048353755985553,0.19158895909786225,0.20656556288401287,,,,
+historical_original_arcade_30_frame_records,both_sequences_pooled_frame_counts,two trajectories; frames nested within trajectories,30,29,4,-2.278315530613382,0.011209456622600556,,,,,,,,
+historical_eight_image_pixel_diagnostic,two trajectories,"frames 31, 32, 33, 39 per trajectory",8,,,,,,,,,0.8543519823498658,0.013661560655868595,False,
+current_corrected_geometry_12_scene_loso_high,two current LOSO trajectory means,Arcade held-out scene in 12-scene LOSO,2,,,-2.3615629895502526,0.002787059172987938,,,,,,,,1ded313ed3565903d701fa261cef05fbff647b22f2964122d52cdf76994ff9f4

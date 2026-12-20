@@ -1,0 +1,54 @@
+{
+  "features": [
+    "age",
+    "motion",
+    "input_change"
+  ],
+  "geometry_version": "geometry_v2_20261117",
+  "label_csv": "results/feature_predictor/tables/training_labels_twelve_scene.csv",
+  "label_csv_sha256": "e37a521c273a048d90e4f05fb40efcad32b1aa79f5b246d39332838ce11c9766",
+  "label_manifest": "results/feature_predictor/tables/training_labels_twelve_scene.manifest.json",
+  "label_manifest_sha256": "436c59accdbd70baf188aae0b0e991c4f85f2d07027e680b3f91a05cd8662ceb",
+  "model": {
+    "alpha": 1.0,
+    "coef": [
+      0.4497535018014938,
+      -0.16988974195905365,
+      5.216560241668834
+    ],
+    "feature_names": [
+      "age",
+      "motion",
+      "input_change"
+    ],
+    "intercept": 0.541304448128229,
+    "mean": [
+      5.498666666666667,
+      0.00011624658625495764,
+      0.00903813354578409
+    ],
+    "scale": [
+      4.083707248186278,
+      0.0011713549759245069,
+      0.08740338176150458
+    ]
+  },
+  "replaced_original_scenes": [
+    "DynamicOcclusion",
+    "GlossyMaterials",
+    "HFGeometry"
+  ],
+  "ridge_alpha": 1.0,
+  "schema": "targeted_validation_feature_predictor_v1",
+  "target": "gain_mse",
+  "trained_utc": "2026-11-17T10:41:01.249669+00:00",
+  "training_rows": 9000,
+  "training_scenes": [
+    "Arcade",
+    "Bunny",
+    "CornellBox",
+    "DynamicOcclusion",
+    "GlossyMaterials",
+    "HFGeometry"
+  ]
+}

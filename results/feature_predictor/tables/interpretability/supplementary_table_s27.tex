@@ -1,0 +1,44 @@
+% Export of the three diagnostic panels in the supplied Supplementary Table S27.
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Descriptive coefficient and feature-association diagnostics of the 12 archived LOSO models. Coefficients use standardized input features and an unstandardized signed local-MSE gain target; correlations refer to training-label records, not independent streaming-test observations.}
+\label{tab:loso-feature-associations}
+\textbf{Panel A. Standardized coefficient summary}\par
+\begin{tabular}{lrrrrrr}
+\toprule
+Feature & Mean & Median & SD & Minimum & Maximum & Positive / negative \\
+\midrule
+Cache age & 0.321745 & 0.352513 & 0.063691 & 0.153354 & 0.368350 & 12 / 0 \\
+Motion & $-0.067442$ & $-0.073818$ & 0.018465 & $-0.083546$ & $-0.026630$ & 0 / 12 \\
+Input change & 2.850454 & 3.023720 & 0.647213 & 0.807700 & 3.214220 & 12 / 0 \\
+\bottomrule
+\end{tabular}
+
+\medskip
+\textbf{Panel B. Pooled feature--gain correlations}\par
+\begin{tabular}{lrrrrrr}
+\toprule
+Feature & Pearson $r$ & Spearman $\rho$ & Partial Pearson $r$ & Partial rank $r$ & Pearson without Arcade & Spearman without Arcade \\
+\midrule
+Cache age & 0.05237 & 0.33032 & 0.05195 & 0.36432 & 0.05447 & 0.32518 \\
+Motion & $-0.00425$ & 0.01188 & $-0.01119$ & $-0.09258$ & $-0.00206$ & $-0.01228$ \\
+Input change & 0.42261 & 0.58039 & 0.42266 & 0.59719 & 0.42258 & 0.59011 \\
+\bottomrule
+\end{tabular}
+
+\medskip
+\textbf{Panel C. Within-context feature--gain correlations}\par
+\begin{tabular}{lrrrrrr}
+\toprule
+Feature & Valid states / 1,035 & Mean Pearson $r$ & Median Pearson $r$ & Mean Spearman $\rho$ & Median Spearman $\rho$ & Spearman Q25--Q75 \\
+\midrule
+Cache age & 589 & 0.13014 & 0.11358 & 0.16146 & 0.13809 & $[-0.09056,\ 0.40719]$ \\
+Motion & 980 & 0.11187 & 0.16579 & 0.09927 & 0.15501 & $[-0.23737,\ 0.37847]$ \\
+Input change & 558 & 0.70830 & 0.87368 & 0.74021 & 0.88507 & $[0.73347,\ 0.95693]$ \\
+\bottomrule
+\end{tabular}
+
+\par\smallskip
+\footnotesize SD is the sample standard deviation across the twelve fitted coefficients. Partial Pearson correlations use OLS residualization with an intercept; partial rank correlations apply the same procedure to average ranks. Within-context correlations are summarized only for contexts where both variables vary. VIF values range from 1.00012 to 1.00059 across the twelve LOSO training partitions. These clustered, overlapping-fold summaries are descriptive; they do not establish causal feature effects.
+\end{table*}

@@ -1,0 +1,19 @@
+﻿backend,dataset_id,regional_configuration,speedup_fullrun_over_regional,valid_ratio_count,estimand,timing_validity
+OIDN,arcade_camera_cut_independent_128spp,AgeMotion_K1,2.3981979962351114,1,ratio of independent configuration process medians; repetition IDs are not treated as pairing,EXPLORATORY_WDDM
+OIDN,arcade_camera_cut_independent_128spp,AgeMotion_K4,1.8266218031613708,1,ratio of independent configuration process medians; repetition IDs are not treated as pairing,EXPLORATORY_WDDM
+OIDN,arcade_camera_cut_independent_128spp,AgeMotion_K8,1.411852728825402,1,ratio of independent configuration process medians; repetition IDs are not treated as pairing,EXPLORATORY_WDDM
+OptiX,arcade_camera_cut_independent_128spp,AgeMotion_K1,0.7339082009207826,10,within same process replicate; both policies replayed in same process,EXPLORATORY_WDDM
+OptiX,arcade_camera_cut_independent_128spp,AgeMotion_K4,0.605842910629912,10,within same process replicate; both policies replayed in same process,EXPLORATORY_WDDM
+OptiX,arcade_camera_cut_independent_128spp,AgeMotion_K8,0.49221294369323165,10,within same process replicate; both policies replayed in same process,EXPLORATORY_WDDM
+OIDN,extension_glossy_materials_camera_cut,AgeMotion_K1,2.055770977295163,1,ratio of independent configuration process medians; repetition IDs are not treated as pairing,EXPLORATORY_WDDM
+OIDN,extension_glossy_materials_camera_cut,AgeMotion_K4,1.3031563665490224,1,ratio of independent configuration process medians; repetition IDs are not treated as pairing,EXPLORATORY_WDDM
+OIDN,extension_glossy_materials_camera_cut,AgeMotion_K8,0.8478831584227428,1,ratio of independent configuration process medians; repetition IDs are not treated as pairing,EXPLORATORY_WDDM
+OptiX,extension_glossy_materials_camera_cut,AgeMotion_K1,0.6635155027203528,10,within same process replicate; both policies replayed in same process,EXPLORATORY_WDDM
+OptiX,extension_glossy_materials_camera_cut,AgeMotion_K4,0.43820634674011194,10,within same process replicate; both policies replayed in same process,EXPLORATORY_WDDM
+OptiX,extension_glossy_materials_camera_cut,AgeMotion_K8,0.2996065107329957,10,within same process replicate; both policies replayed in same process,EXPLORATORY_WDDM
+OIDN,extension_hf_geometry_lateral_pan,AgeMotion_K1,2.0076530013381015,1,ratio of independent configuration process medians; repetition IDs are not treated as pairing,EXPLORATORY_WDDM
+OIDN,extension_hf_geometry_lateral_pan,AgeMotion_K4,1.2738520813473149,1,ratio of independent configuration process medians; repetition IDs are not treated as pairing,EXPLORATORY_WDDM
+OIDN,extension_hf_geometry_lateral_pan,AgeMotion_K8,0.8656560305822573,1,ratio of independent configuration process medians; repetition IDs are not treated as pairing,EXPLORATORY_WDDM
+OptiX,extension_hf_geometry_lateral_pan,AgeMotion_K1,0.664038512922128,10,within same process replicate; both policies replayed in same process,EXPLORATORY_WDDM
+OptiX,extension_hf_geometry_lateral_pan,AgeMotion_K4,0.4355445692834028,10,within same process replicate; both policies replayed in same process,EXPLORATORY_WDDM
+OptiX,extension_hf_geometry_lateral_pan,AgeMotion_K8,0.2981084766036298,10,within same process replicate; both policies replayed in same process,EXPLORATORY_WDDM

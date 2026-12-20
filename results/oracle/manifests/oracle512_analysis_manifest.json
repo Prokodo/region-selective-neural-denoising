@@ -1,0 +1,109 @@
+{
+  "schema": "oracle512_analysis_v1",
+  "status": "COMPLETE",
+  "historical_rows": 58320,
+  "new_rows": 58320,
+  "cross_reference_rows": 4860,
+  "matched_factorial_keys": 58320,
+  "max_fixed_action_identity_residual": 2.220446049250313e-16,
+  "online_selection_reference_invariance": [
+    {
+      "selection_source": "Age",
+      "historical_reference_variant": "mean_128spp",
+      "cells": 2430,
+      "same_selected_set_cells": 2430,
+      "same_selected_set_fraction": 1.0
+    },
+    {
+      "selection_source": "Age",
+      "historical_reference_variant": "seed_a_64spp",
+      "cells": 2430,
+      "same_selected_set_cells": 2430,
+      "same_selected_set_fraction": 1.0
+    },
+    {
+      "selection_source": "Age",
+      "historical_reference_variant": "seed_b_64spp",
+      "cells": 2430,
+      "same_selected_set_cells": 2430,
+      "same_selected_set_fraction": 1.0
+    },
+    {
+      "selection_source": "AgeMotion",
+      "historical_reference_variant": "mean_128spp",
+      "cells": 2430,
+      "same_selected_set_cells": 2430,
+      "same_selected_set_fraction": 1.0
+    },
+    {
+      "selection_source": "AgeMotion",
+      "historical_reference_variant": "seed_a_64spp",
+      "cells": 2430,
+      "same_selected_set_cells": 2430,
+      "same_selected_set_fraction": 1.0
+    },
+    {
+      "selection_source": "AgeMotion",
+      "historical_reference_variant": "seed_b_64spp",
+      "cells": 2430,
+      "same_selected_set_cells": 2430,
+      "same_selected_set_fraction": 1.0
+    },
+    {
+      "selection_source": "FeaturePredictor",
+      "historical_reference_variant": "mean_128spp",
+      "cells": 2430,
+      "same_selected_set_cells": 2430,
+      "same_selected_set_fraction": 1.0
+    },
+    {
+      "selection_source": "FeaturePredictor",
+      "historical_reference_variant": "seed_a_64spp",
+      "cells": 2430,
+      "same_selected_set_cells": 2430,
+      "same_selected_set_fraction": 1.0
+    },
+    {
+      "selection_source": "FeaturePredictor",
+      "historical_reference_variant": "seed_b_64spp",
+      "cells": 2430,
+      "same_selected_set_cells": 2430,
+      "same_selected_set_fraction": 1.0
+    },
+    {
+      "selection_source": "Motion",
+      "historical_reference_variant": "mean_128spp",
+      "cells": 2430,
+      "same_selected_set_cells": 2430,
+      "same_selected_set_fraction": 1.0
+    },
+    {
+      "selection_source": "Motion",
+      "historical_reference_variant": "seed_a_64spp",
+      "cells": 2430,
+      "same_selected_set_cells": 2430,
+      "same_selected_set_fraction": 1.0
+    },
+    {
+      "selection_source": "Motion",
+      "historical_reference_variant": "seed_b_64spp",
+      "cells": 2430,
+      "same_selected_set_cells": 2430,
+      "same_selected_set_fraction": 1.0
+    }
+  ],
+  "scene_summary_rows": 18,
+  "oracle_selection_stability_rows": 810,
+  "cross_reference_summary_rows": 54,
+  "outputs": {
+    "results\\extensions\\oracle_revalidation_512spp_20261114\\tables\\full_grid_matched_actions_512spp.csv": "85af1dd55f0c6f4b22b57df7d9416c470587ff26aa1451fa3891f67ef1c82a84",
+    "results\\extensions\\oracle_revalidation_512spp_20261114\\tables\\cross_reference_oracle_512spp.csv": "703686d1945bf57e950b9f4e67333169ff8358a06e66d7831e5b452b05357b2d",
+    "results\\extensions\\oracle_revalidation_512spp_20261114\\tables\\scene_k8_canonical_vs_historical.csv": "1d0ada4703cdb36d4569019ca0b583973e2726fb2d08896e7010ce2bec0c1912",
+    "results\\extensions\\oracle_revalidation_512spp_20261114\\tables\\oracle_selection_stability_512spp.csv": "7f15ad618b81b50ac422af8e2bd4c177290e53fd1ec463f33ce4d5db0800a115",
+    "results\\extensions\\oracle_revalidation_512spp_20261114\\tables\\cross_reference_oracle_summary.csv": "e65b63ffaee314e3c6456c783bcf32f810e74b6746edc624fd6a50f2d673d858",
+    "results\\extensions\\oracle_revalidation_512spp_20261114\\tables\\online_policy_selection_reference_invariance.csv": "db2a8db5007461d464d240d7ede57e89a63c462796b610705697d213a1acea4e",
+    "results\\extensions\\oracle_revalidation_512spp_20261114\\oracle512_grid_aggregate.json": "1de40d851b7cfa8e03f514ae1bcca564106c17e21d435eccf573f5e3199bcc10",
+    "results\\extensions\\oracle_revalidation_512spp_20261114\\original_cache_state_reference_coverage.csv": "1ef61c7de21a6efb0f511c3f97206566b078651afd9ccc1ee767037142f7687c"
+  },
+  "created_utc": "2026-11-18T08:26:11.053537+00:00"
+}

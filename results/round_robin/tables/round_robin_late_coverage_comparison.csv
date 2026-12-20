@@ -1,0 +1,9 @@
+method,sequence_type,window,trajectory_count,scene_macro_mean_unique_pixel_coverage,scene_macro_mean_unique_core_count,scene_macro_mean_repeated_core_refresh_events
+RoundRobinK4,camera_cut,late_window_frames33_39,12,0.9525925925925924,24.33333333333333,3.6666666666666665
+RoundRobinK4,lateral_pan,late_window_frames33_39,12,0.9525925925925924,24.33333333333333,3.6666666666666665
+FeaturePredictor,camera_cut,late_window_frames33_39,12,0.9537037037037036,24.33333333333333,3.6666666666666665
+FeaturePredictor,lateral_pan,late_window_frames33_39,12,0.6592181069958848,15.333333333333334,12.666666666666666
+AgeMotion,camera_cut,late_window_frames33_39,12,0.5868930041152264,16.916666666666668,11.083333333333334
+AgeMotion,lateral_pan,late_window_frames33_39,12,0.5668518518518518,16.416666666666668,11.583333333333334
+FullRUN,camera_cut,late_window_frames33_39,12,1.0,27.0,162.0
+FullRUN,lateral_pan,late_window_frames33_39,12,1.0,27.0,162.0

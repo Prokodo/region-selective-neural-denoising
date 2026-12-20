@@ -1,0 +1,30 @@
+schema: research_diagnostics_config_v1
+
+oracle_audit:
+  alternative_budget: at_most_k
+  report_rmse_and_mse_separately: true
+  captured_gain_fraction_reference_scale: reference_batch_disagreement_rmse_mean
+  captured_gain_fraction_mse_scale: squared_reference_batch_disagreement_rmse_mean
+
+camera_cut_invalidation:
+  enabled: true
+  replicates: 1
+  history_frames: 3
+  test_scene: Arcade
+  threshold_multiplier: 5.0
+  threshold_floor: 0.000001
+  policies: [AlwaysReuse, Random, Age, Motion, AgeMotion, FeaturePredictor]
+  signal: global_mean_absolute_delta_of_consecutive_linear_rgb_1spp_color_frames
+
+leave_one_scene_out:
+  enabled: true
+  method: ridge
+  ridge_alpha: 1.0
+  hyperparameter_selection: none
+  scenes: [Arcade, Bunny, CornellBox]
+  features: [age, motion, input_change]
+  fit_normalization_on_training_scenes_only: true
+
+quality_cost:
+  unthresholded_frontier: true
+  preserve_existing_tolerance_sweep: true

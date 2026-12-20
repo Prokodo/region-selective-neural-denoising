@@ -1,0 +1,187 @@
+clock:
+  framerate_hz: 60
+  timebase: Falcor simulation frames; capture file indices are checked at runtime.
+
+camera_cut:
+  sequence: camera_cut
+  callback_threshold_frame: 32
+  expected_capture_file_frame: 33
+  captured_pre_cut_frames_in_24_39: 9
+  captured_post_cut_frames_in_24_39: 7
+  existing_analysis_post_window: [33, 34, 35, 36, 37, 38, 39]
+  existing_analysis_pre_window: [25, 26, 27, 28, 29, 30, 31, 32]
+  note: Frame 24 is the initial state. The analysis covers frames 25–32 before the cut and 33–39 after it.
+
+lateral_pan:
+  start_frame: 24
+  period_frames: 80
+  sequence: lateral_pan
+
+new_scene_trajectories:
+  - kind: camera_cut
+    input_seed: 7101
+    lighting_change:
+      sequence: static
+    period_frames: null
+    cut_amplitude_m: 1.35
+    pan_amplitude_m: null
+    object_animation: false
+    scene_id: IrregularAtrium
+    trajectory_id: irregular_atrium_cut
+
+  - input_seed: 7102
+    lighting_change:
+      sequence: static
+    kind: lateral_pan
+    period_frames: 80
+    pan_start_frame: 24
+    pan_amplitude_m: 0.38
+    object_animation: false
+    scene_id: IrregularAtrium
+    trajectory_id: irregular_atrium_pan
+
+  - kind: camera_cut
+    input_seed: 7111
+    lighting_change:
+      sequence: static
+    period_frames: null
+    cut_amplitude_m: 1.45
+    pan_amplitude_m: null
+    object_animation: false
+    scene_id: ReflectiveTransitHall
+    trajectory_id: reflective_transit_cut
+
+  - input_seed: 7112
+    lighting_change:
+      sequence: static
+    kind: lateral_pan
+    period_frames: 80
+    pan_start_frame: 24
+    pan_amplitude_m: 0.42
+    object_animation: false
+    scene_id: ReflectiveTransitHall
+    trajectory_id: reflective_transit_pan
+
+  - kind: camera_cut
+    input_seed: 7121
+    lighting_change:
+      sequence: static
+    period_frames: null
+    cut_amplitude_m: 1.1
+    pan_amplitude_m: null
+    object_animation: false
+    scene_id: FiligreeWorkshop
+    trajectory_id: filigree_workshop_cut
+
+  - input_seed: 7122
+    lighting_change:
+      sequence: static
+    kind: lateral_pan
+    period_frames: 80
+    pan_start_frame: 24
+    pan_amplitude_m: 0.32
+    object_animation: false
+    scene_id: FiligreeWorkshop
+    trajectory_id: filigree_workshop_pan
+
+  - kind: camera_cut
+    input_seed: 7131
+    lighting_change:
+      sequence: static
+    period_frames: null
+    cut_amplitude_m: 2.2
+    pan_amplitude_m: null
+    object_animation: false
+    scene_id: LayeredMesaVista
+    trajectory_id: layered_mesa_cut
+
+  - input_seed: 7132
+    lighting_change:
+      sequence: static
+    kind: lateral_pan
+    period_frames: 80
+    pan_start_frame: 24
+    pan_amplitude_m: 0.62
+    object_animation: false
+    scene_id: LayeredMesaVista
+    trajectory_id: layered_mesa_pan
+
+  - kind: camera_cut
+    input_seed: 7141
+    lighting_change:
+      sequence: static
+    period_frames: null
+    cut_amplitude_m: 1.3
+    pan_amplitude_m: null
+    object_animation: false
+    scene_id: ChiaroscuroStudio
+    trajectory_id: chiaroscuro_studio_cut
+
+  - input_seed: 7142
+    lighting_change:
+      sequence: static
+    kind: lateral_pan
+    period_frames: 80
+    pan_start_frame: 24
+    pan_amplitude_m: 0.36
+    object_animation: false
+    scene_id: ChiaroscuroStudio
+    trajectory_id: chiaroscuro_studio_pan
+
+  - kind: camera_cut
+    input_seed: 7151
+    lighting_change:
+      sequence: static
+    object_animation:
+      enabled: true
+      time_codes_per_second: 60
+      scene_animation_frame: capture_file_frame_minus_one
+      reference_hold_animation_usda: moving_occlusion_reference.usda
+      source_animation_usda: datasets/scenes/assets/moving_occlusion.usda
+    period_frames: null
+    cut_amplitude_m: 1.45
+    pan_amplitude_m: null
+    scene_id: MovingOcclusionGallery
+    trajectory_id: moving_gallery_cut
+
+  - input_seed: 7152
+    lighting_change:
+      sequence: static
+    kind: lateral_pan
+    period_frames: 80
+    object_animation:
+      enabled: true
+      time_codes_per_second: 60
+      scene_animation_frame: capture_file_frame_minus_one
+      reference_hold_animation_usda: moving_occlusion_reference.usda
+      source_animation_usda: datasets/scenes/assets/moving_occlusion.usda
+    pan_start_frame: 24
+    pan_amplitude_m: 0.42
+    scene_id: MovingOcclusionGallery
+    trajectory_id: moving_gallery_pan
+
+missing_original_trajectory:
+  camera_motion:
+    amplitude_m: 0.16
+    period_frames: 80
+    sequence: lateral_pan
+  input_seed: 631
+
+  lighting_change:
+    sequence: step
+    start_frame: 32
+    after_multiplier: 2.0
+  scene_id: DynamicOcclusion
+  status: NOT_RENDERED_NOT_COMPLETE
+  reference_seed_metadata: [20261211, 20261212]
+  trajectory_id: dynamic_occlusion_lateral_pan_prepared_only
+  frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+  historical_source_path: datasets/scenes/final_extension/dynamic_occlusion.pyscene
+
+frame_count_per_trajectory: 16
+
+protocol_id: trajectory_protocol
+
+schema: region_denoising_trajectory_manifest_v1
+
+frame_ids: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]

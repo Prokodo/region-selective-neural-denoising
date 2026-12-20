@@ -1,0 +1,24 @@
+schema: research_common_state_oracle_v1
+dataset_id: arcade_camera_cut_independent_128spp
+
+budgets: [1, 4, 8]
+random_replicates: 5
+transition_frame: 33
+random_seed: 20261105
+# The camera cut occurs between frames 32 and 33.
+frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+
+state_schedules:
+  - id: hold
+    mode: hold
+    description: No regions are refreshed after the common Full-OIDN initialization.
+
+  - id: round_robin_1
+    mode: round_robin
+    refresh_count: 1
+    description: One predetermined region is refreshed after each measured frame.
+
+  - id: round_robin_4
+    mode: round_robin
+    refresh_count: 4
+    description: Four predetermined regions are refreshed after each measured frame.

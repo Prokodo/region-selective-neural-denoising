@@ -1,0 +1,72 @@
+{
+  "schema": "oracle512_grid_aggregate_v1",
+  "experiment_id": "oracle_revalidation_512spp_20261114",
+  "status": "COMPLETE",
+  "matched_rows": 58320,
+  "cross_reference_rows": 4860,
+  "unique_source_cache_states": 270,
+  "unique_image_input_frames": 90,
+  "unique_reference_camera_views_used": 51,
+  "source_experiment_rows": 58320,
+  "per_trajectory": [
+    {
+      "dataset_id": "arcade_camera_cut_independent_128spp",
+      "scene_id": "Arcade",
+      "sequence_id": "dev_camera_cut_64f_frames24_39",
+      "matched_rows": 9720,
+      "regional_metric_rows": 28350,
+      "state_metric_rows": 26730,
+      "max_fixed_action_identity_residual": 2.220446049250313e-16
+    },
+    {
+      "dataset_id": "arcade_lateral_pan_independent_128spp",
+      "scene_id": "Arcade",
+      "sequence_id": "dev_lateral_pan_64f_frames24_39",
+      "matched_rows": 9720,
+      "regional_metric_rows": 28350,
+      "state_metric_rows": 26730,
+      "max_fixed_action_identity_residual": 2.220446049250313e-16
+    },
+    {
+      "dataset_id": "bunny_camera_cut_independent_128spp",
+      "scene_id": "Bunny",
+      "sequence_id": "bunny_camera_cut_frames24_39",
+      "matched_rows": 9720,
+      "regional_metric_rows": 11340,
+      "state_metric_rows": 26730,
+      "max_fixed_action_identity_residual": 2.220446049250313e-16
+    },
+    {
+      "dataset_id": "bunny_lateral_pan_independent_128spp",
+      "scene_id": "Bunny",
+      "sequence_id": "bunny_lateral_pan_frames24_39",
+      "matched_rows": 9720,
+      "regional_metric_rows": 11340,
+      "state_metric_rows": 26730,
+      "max_fixed_action_identity_residual": 2.220446049250313e-16
+    },
+    {
+      "dataset_id": "cornell_box_camera_cut_independent_128spp",
+      "scene_id": "CornellBox",
+      "sequence_id": "cornell_box_camera_cut_frames24_39",
+      "matched_rows": 9720,
+      "regional_metric_rows": 11340,
+      "state_metric_rows": 26730,
+      "max_fixed_action_identity_residual": 2.220446049250313e-16
+    },
+    {
+      "dataset_id": "cornell_box_lateral_pan_independent_128spp",
+      "scene_id": "CornellBox",
+      "sequence_id": "cornell_box_lateral_pan_frames24_39",
+      "matched_rows": 9720,
+      "regional_metric_rows": 11340,
+      "state_metric_rows": 26730,
+      "max_fixed_action_identity_residual": 2.220446049250313e-16
+    }
+  ],
+  "max_fixed_action_identity_residual": 2.220446049250313e-16,
+  "matched_csv_sha256": "85af1dd55f0c6f4b22b57df7d9416c470587ff26aa1451fa3891f67ef1c82a84",
+  "cross_reference_csv_sha256": "703686d1945bf57e950b9f4e67333169ff8358a06e66d7831e5b452b05357b2d",
+  "selection_caveat": "FeaturePredictor action selection is reproduced from the source study's scene-held-out checkpoints, whose original training labels used the historical reference. All selected actions are re-evaluated against new 512/256 references; no new labels were leaked from the evaluated state.",
+  "created_utc": "2026-11-14T16:55:09.180436+00:00"
+}

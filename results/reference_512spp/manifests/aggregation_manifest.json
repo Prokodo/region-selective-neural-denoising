@@ -1,0 +1,31 @@
+{
+  "status": "COMPLETE",
+  "method": "Aggregate saved quality and action logs; exclude timing.",
+  "reference_design_fingerprint": "c78ddbe0cd65ed9b66a328e4b0aa9024686cbf7726416a7d6e1d1ba62cbff850",
+  "completed_quality_units": 120,
+  "quality_frame_rows": 4224,
+  "action_rows": 4104,
+  "trajectory_config_rows": 312,
+  "outputs": {
+    "quality_frames_512spp.csv": {
+      "path": "results/reference_512spp/tables/quality_frames_512spp.csv",
+      "rows": 4224,
+      "sha256": "5835628fcb98a198c214d2ac9463b5708cf4d3f80a5bec16d4432f9bb8d1aa80"
+    },
+    "actions_512spp.csv": {
+      "path": "results/reference_512spp/tables/actions_512spp.csv",
+      "rows": 4104,
+      "sha256": "dfc53ea81c227f02934a30bbfeb3f7d36db644005d8eab0e7404c4d7dd88c0f5"
+    },
+    "quality_trajectory_summary_512spp.csv": {
+      "path": "results/reference_512spp/tables/quality_trajectory_summary_512spp.csv",
+      "rows": 312,
+      "sha256": "9ea02667b8579966c93cd9dbd9d249775845a750c664c85f79731e6b3f42947b"
+    },
+    "aggregation_sources_512spp.csv": {
+      "path": "results/reference_512spp/tables/aggregation_sources_512spp.csv",
+      "rows": 240,
+      "sha256": "0128208b561ad5f01ff63f5325188fcd0638cf6e7da64477d3a2c77b8d772657"
+    }
+  }
+}

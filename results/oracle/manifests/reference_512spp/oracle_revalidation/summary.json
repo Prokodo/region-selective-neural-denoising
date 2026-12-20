@@ -1,0 +1,12 @@
+{
+  "csv": {
+    "results/oracle/tables/reference_512spp/oracle_revalidation/one_step_action_revalidation_512spp.csv": "acbb40d52343b19368b44790cb282b5d99445fe5f2869f53a27ee81a43caa543",
+    "results/oracle/tables/reference_512spp/oracle_revalidation/one_step_trajectory_summary_512spp.csv": "4685d54405c3c39245760254ff968efed1461737c1b8614c186cb0afe2e22092"
+  },
+  "design_fingerprint": "c78ddbe0cd65ed9b66a328e4b0aa9024686cbf7726416a7d6e1d1ba62cbff850",
+  "note": "Historical one-step actions remain fixed and are rescored using the new per-core OIDN gains. The refitted LOSO FeaturePredictor uses pre-decision features and regenerated labels. Its oracle scores are diagnostic only.",
+  "rows": 2430,
+  "states": 270,
+  "status": "COMPLETE",
+  "trajectory_summary_rows": 36
+}

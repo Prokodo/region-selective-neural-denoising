@@ -1,0 +1,7 @@
+comparison,paired_scene_macro_difference_ms,bootstrap_95pct_low_ms,bootstrap_95pct_high_ms,scene_clusters,method
+Age/Motion - FullRUN,-4.271458333333333,-6.777813541666666,-2.9178864583333337,12,"paired percentile bootstrap; resample scenes, retain paired 2 trajectories per scene; 20,000 draws; seed 20261126"
+FeaturePredictor - FullRUN,-3.296085416666666,-5.961655208333332,-1.8737208333333337,12,"paired percentile bootstrap; resample scenes, retain paired 2 trajectories per scene; 20,000 draws; seed 20261126"
+Round-Robin - FullRUN,-3.362108333333333,-6.053891666666665,-1.9857458333333338,12,"paired percentile bootstrap; resample scenes, retain paired 2 trajectories per scene; 20,000 draws; seed 20261126"
+Age/Motion - FeaturePredictor,-0.975372916666667,-1.2104062500000001,-0.7288187500000002,12,"paired percentile bootstrap; resample scenes, retain paired 2 trajectories per scene; 20,000 draws; seed 20261126"
+Round-Robin - FeaturePredictor,-0.06602291666666667,-0.2462854166666668,0.1120010416666662,12,"paired percentile bootstrap; resample scenes, retain paired 2 trajectories per scene; 20,000 draws; seed 20261126"
+Round-Robin - Age/Motion,0.9093500000000003,0.6290885416666662,1.1273989583333337,12,"paired percentile bootstrap; resample scenes, retain paired 2 trajectories per scene; 20,000 draws; seed 20261126"

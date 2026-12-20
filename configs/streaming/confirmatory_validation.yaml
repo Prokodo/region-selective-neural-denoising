@@ -1,0 +1,61 @@
+schema: research_streaming_final_validation_config_v1
+
+study:
+  frozen_protocol: true
+  base_experiment_id: denoising_independent_pilot_79f6192b19f8
+  designation: final_filter_lifecycle_and_streaming_quality_latency_validation
+
+data:
+  dataset_ids:
+    - arcade_camera_cut_independent_128spp
+    - arcade_lateral_pan_independent_128spp
+    - bunny_camera_cut_independent_128spp
+    - bunny_lateral_pan_independent_128spp
+    - cornell_box_camera_cut_independent_128spp
+    - cornell_box_lateral_pan_independent_128spp
+
+execution:
+  process_repetitions: 10
+  filter_sharing_mode: shape_slot
+  optimized_lifecycle: persistent_slots
+  implementation_variant: persistent_shape_slot_reuse_v1
+  policies:
+    - policy: FullRUN
+      budget_regions: 1
+
+    - policy: AgeMotion
+      budget_regions: 1
+
+    - policy: AgeMotion
+      budget_regions: 4
+
+    - policy: AgeMotion
+      budget_regions: 8
+
+    - policy: FeaturePredictor
+      budget_regions: 4
+  verify_frame: 34
+  warmup_groups: 1
+  random_seed: 20261106
+  timeout_seconds: 1200
+  randomized_process_order: true
+  sample_frames: [24, 33, 34, 39]
+
+quality:
+  reference_sensitivity_frames: [24, 33, 34, 39]
+  primary_metric: global_pixel_weighted_linear_rgb_hdr_mse_rmse
+  independent_reference: mean_of_two_independent_64spp_pathtracer_runs
+  perceptual_metric: not_computed_no_validated_hdr_display_pipeline_or_package
+  perceptual_acceptability_threshold: null
+
+timing:
+  windows_driver_model: WDDM
+  nsight_systems_optional: true
+  pipeline_latency: ready_host_aovs_to_synchronized_completed_result
+  gpu_resident_latency: synchronized_gpu_inputs_to_inference_readback_and_composition
+  cuda_event_scope: OIDN_calls_on_stream_passed_to_oidnNewCUDADevice_not_isolated_kernel_sum
+
+reporting:
+  process_repeat_is_timing_replication: true
+  absolute_hdr_errors_pooled_across_scenes: false
+  frame_or_cache_state_is_independent_scene_replication: false

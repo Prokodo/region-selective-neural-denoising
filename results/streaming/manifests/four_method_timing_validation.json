@@ -1,0 +1,39 @@
+{
+  "status": "VALIDATED",
+  "units": 960,
+  "method_counts": {
+    "FullRUN": 240,
+    "Age/Motion": 240,
+    "FeaturePredictor": 240,
+    "Round-Robin": 240
+  },
+  "trajectory_method_cells": 384,
+  "process_rows": 960,
+  "frame_rows": 3840,
+  "scene_rows": 48,
+  "classification_counts_by_method": {
+    "FullRUN": {
+      "UNATTRIBUTED_GPU_CONTEXTS_PRESENT": 240
+    },
+    "Age/Motion": {
+      "UNATTRIBUTED_GPU_CONTEXTS_PRESENT": 240
+    },
+    "FeaturePredictor": {
+      "UNATTRIBUTED_GPU_CONTEXTS_PRESENT": 240
+    },
+    "Round-Robin": {
+      "UNATTRIBUTED_GPU_CONTEXTS_PRESENT": 240
+    }
+  },
+  "manifest_sha256": "164d4282381b4f30a4fd93d60fe72b58407693fd726b606893df5b4645d9464e",
+  "state_sha256": "e132d0a4bd576e91fe4f3dd13ef140c3269ea7123a6e6fd1ecb35ddaab4262c6",
+  "analysis_outputs": [
+    "backend_timing/tables/timing_frame_rows.csv",
+    "backend_timing/tables/timing_paired_scene_bootstrap.csv",
+    "backend_timing/tables/timing_process_medians.csv",
+    "backend_timing/tables/timing_scene_macro_summary.csv",
+    "backend_timing/tables/timing_scene_summary.csv",
+    "backend_timing/tables/timing_trajectory_summary.csv",
+    "backend_timing/tables/execution_order.csv"
+  ]
+}

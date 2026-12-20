@@ -1,0 +1,85 @@
+{
+  "schema": "oracle512_grid_plan_v1",
+  "experiment_id": "oracle_revalidation_512spp_20261114",
+  "created_utc": "2026-11-14T16:51:13.600085+00:00",
+  "source_experiment_id": "denoising_independent_pilot_79f6192b19f8",
+  "reference_experiment_id": "denoising_reference_revalidation_20261113",
+  "source_cache_state_records": 270,
+  "source_matched_selection_rows": 58320,
+  "reference_coverage_rows": 270,
+  "reference_coverage_gaps": 0,
+  "unique_dataset_frame_input_states": 90,
+  "unique_reference_camera_views_used": 51,
+  "regional_oidn_outputs_to_compute": 6480,
+  "fullrun_oidn_frame_outputs_to_compute": 90,
+  "reference_images_rebuilt": 0,
+  "reference_variants": {
+    "reference_combined_512spp": 512,
+    "reference_A_256spp": 256,
+    "reference_B_256spp": 256
+  },
+  "grid_dimensions": {
+    "cache_state": 270,
+    "reference": 3,
+    "candidate_set": 3,
+    "K": 3,
+    "selection_source": 8
+  },
+  "matched_row_total": 58320,
+  "candidate_outputs_deduplication": "one regional inference per unique noisy input frame/core/halo; reuse across references, schedules, candidate sets, budgets, selection policies",
+  "originals_mutated": false,
+  "timing_rerun": false,
+  "worker_sha256": "8950000f4a2657be44e5b629f9ea64db4803e7ca278e6dd691bb8a7d7a1433d0",
+  "jobs": [
+    {
+      "dataset_id": "arcade_camera_cut_independent_128spp",
+      "job_path": "source-sha256:378a61f4ab817d743aed2ce52579858d51f73a26bca6a40e35d44b38d8062382",
+      "job_sha256": "378a61f4ab817d743aed2ce52579858d51f73a26bca6a40e35d44b38d8062382",
+      "source_job_path": "source-sha256:5db8ecb5e29d43cd3862722b87239f8481a79af19faa2256e944e1ea58857085",
+      "source_job_sha256": "5db8ecb5e29d43cd3862722b87239f8481a79af19faa2256e944e1ea58857085",
+      "out_path": "source-id:summary.json:locator-sha256:39a57c7e6f08c55869a926f0be1131f2006621b4cab83048c57fac4b735b938f"
+    },
+    {
+      "dataset_id": "arcade_lateral_pan_independent_128spp",
+      "job_path": "source-sha256:8ac273cc4a46aa870a213cac4faa2a3fcee511ddea8be8b310bb2ddf2c4f319a",
+      "job_sha256": "8ac273cc4a46aa870a213cac4faa2a3fcee511ddea8be8b310bb2ddf2c4f319a",
+      "source_job_path": "source-sha256:16862fb77d60906616c745011e64724d5b540e242e52dfde8915cf29390ac838",
+      "source_job_sha256": "16862fb77d60906616c745011e64724d5b540e242e52dfde8915cf29390ac838",
+      "out_path": "source-id:summary.json:locator-sha256:c8955e09360ab430d7bb1590a53bcf8e4ef5e316736d083410d9a86e60d690e8"
+    },
+    {
+      "dataset_id": "bunny_camera_cut_independent_128spp",
+      "job_path": "source-sha256:1df5071ebf82dbc3c8310bd740fef082daa8df6be6466eaf599bda84bfb26b9c",
+      "job_sha256": "1df5071ebf82dbc3c8310bd740fef082daa8df6be6466eaf599bda84bfb26b9c",
+      "source_job_path": "source-sha256:aaacfa2319953de06ebe8968327c14adc061a86e5da93443ccdb9333401a62f7",
+      "source_job_sha256": "aaacfa2319953de06ebe8968327c14adc061a86e5da93443ccdb9333401a62f7",
+      "out_path": "source-id:summary.json:locator-sha256:e2b929108a2bc1c59dd40c9ca25b12549b94dffe9fb40f45fbafc9d86d12b813"
+    },
+    {
+      "dataset_id": "bunny_lateral_pan_independent_128spp",
+      "job_path": "source-sha256:ea81553f27381bd61010160b0aad5b010d651243bc7db2664d8d2e2897942497",
+      "job_sha256": "ea81553f27381bd61010160b0aad5b010d651243bc7db2664d8d2e2897942497",
+      "source_job_path": "source-sha256:4d24d095a81685709b0bbaabd0dc7fb3ee8f3fd594e5f6b79f35a2fd4c2e6a85",
+      "source_job_sha256": "4d24d095a81685709b0bbaabd0dc7fb3ee8f3fd594e5f6b79f35a2fd4c2e6a85",
+      "out_path": "source-id:summary.json:locator-sha256:13410a1e1634ce2415c236e08560a48be545709612cb00d52d6949722ff7f5fb"
+    },
+    {
+      "dataset_id": "cornell_box_camera_cut_independent_128spp",
+      "job_path": "source-sha256:f36d55c2718a3769fa84e63b1b7ecc447832c75e510136c61f12d004045cf594",
+      "job_sha256": "f36d55c2718a3769fa84e63b1b7ecc447832c75e510136c61f12d004045cf594",
+      "source_job_path": "source-sha256:e33ba9c86cecc2ff595c9ffb3f8cf5f62b32cdcc20920645f7d4c427d2d70ca8",
+      "source_job_sha256": "e33ba9c86cecc2ff595c9ffb3f8cf5f62b32cdcc20920645f7d4c427d2d70ca8",
+      "out_path": "source-id:summary.json:locator-sha256:e67d4789dd2f63502d227560d78f7606151db038c3ad1dfae6873b76b06d2eb5"
+    },
+    {
+      "dataset_id": "cornell_box_lateral_pan_independent_128spp",
+      "job_path": "source-sha256:f3f13db0fbc1717935e167fccd0e2276133f316ab28a1dc157fbab561d6bf84b",
+      "job_sha256": "f3f13db0fbc1717935e167fccd0e2276133f316ab28a1dc157fbab561d6bf84b",
+      "source_job_path": "source-sha256:a7d9d2d466f8bc50501f4898c3155bb5e2a865c7d45d6a072f5f323cdcf81685",
+      "source_job_sha256": "a7d9d2d466f8bc50501f4898c3155bb5e2a865c7d45d6a072f5f323cdcf81685",
+      "out_path": "source-id:summary.json:locator-sha256:c8345ff4f04d4a62be1388a061eb6d7301e07e77d4246dfc6bfefb322e6a523c"
+    }
+  ],
+  "status": "PREPARED",
+  "plan_sha256": "7c38d52c3da12e27375be4fa45d85c8cf585d9033543f016f3208afe97e1fba7"
+}

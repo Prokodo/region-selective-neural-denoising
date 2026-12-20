@@ -1,0 +1,32 @@
+{
+  "metric_rows": 216,
+  "metrics": {
+    "paired_method_reference_sensitivity.csv": {
+      "rows": 216,
+      "sha256": "0cc2eccdaed42062fa8bc180599ef47f1399c4e8420482a0dda90124c38113d2"
+    },
+    "saved_image_reference_sensitivity.csv": {
+      "rows": 216,
+      "sha256": "dbf31f146a365d9e5d2e9c90c06a5cb561218df3040db6e01c0c735c325e4388"
+    },
+    "source_manifest.csv": {
+      "rows": 72,
+      "sha256": "c7593364f7f30858e36a14a05a4295ce550b216fc6057eb5d4e9c2543d814985"
+    }
+  },
+  "new_reference_frame_map_sha256": "c5e31c82881f7b22624da2a2a991ce6b928cd5d9dcce96adf266a92139fdb857",
+  "note": "Reference sensitivity is evaluated on archived denoiser outputs from the original predictor. The refitted 512-SPP FeaturePredictor is not evaluated here.",
+  "pair_rows": 216,
+  "reference_conditions": [
+    "old_A_16spp",
+    "old_B_16spp",
+    "old_mean_32spp",
+    "new_A_256spp",
+    "new_B_256spp",
+    "new_mean_512spp"
+  ],
+  "sample_frames": 12,
+  "saved_denoiser_images": 36,
+  "source_provenance_sha256": "ef1ac4f02917807e60bceb2065ba2f5afa1cb895d0024aa1f573a13872d715b8",
+  "status": "COMPLETE"
+}

@@ -1,0 +1,33 @@
+[project]
+version = "0.1.0"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+license-files = ["LICENSE"]
+authors = [{ name = "Dominik Prokop" }]
+name = "region-selective-denoising-research"
+description = "Experimental evaluation of region-selective neural denoising with OIDN and OptiX"
+
+dependencies = [
+    "matplotlib==3.10.7",
+    "numpy==2.3.5",
+    "opencv-python==4.13.0.92",
+    "pandas==2.3.3",
+    "PyYAML==6.0.3",
+]
+
+[project.optional-dependencies]
+predictor = [
+    "scikit-learn==1.7.2",
+]
+hdr-flip = [
+    "flip-evaluator==1.7",
+]
+test = [
+    "pytest==8.4.2",
+    "scikit-learn==1.7.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]

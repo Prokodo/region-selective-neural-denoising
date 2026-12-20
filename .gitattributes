@@ -1,0 +1,43 @@
+* text=auto
+
+# Repository configuration
+.editorconfig  text eol=lf
+.gitattributes text eol=lf
+.gitignore     text eol=lf
+
+# Binary files
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.exr  binary
+*.pfm  binary
+*.hdr  binary
+
+# Source files
+*.py      text eol=lf
+*.c       text eol=lf
+*.cpp     text eol=lf
+*.h       text eol=lf
+*.hpp     text eol=lf
+*.cu      text eol=lf
+*.cuh     text eol=lf
+*.slang   text eol=lf
+*.hlsl    text eol=lf
+*.cmake   text eol=lf
+*.pyscene text eol=lf
+
+# Documentation and structured data
+*.md   text eol=lf
+*.txt  text eol=lf
+*.json text eol=lf
+*.yaml text eol=lf
+*.yml  text eol=lf
+*.toml text eol=lf
+*.csv  text eol=lf
+
+# Scene assets
+datasets/scenes/**/*.usda -text
+
+# Experimental records
+results/** -text

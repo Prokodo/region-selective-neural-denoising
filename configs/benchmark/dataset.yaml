@@ -1,0 +1,136 @@
+schema: region_selective_denoising_scene_expansion_v1
+
+experiment:
+  id: geometry_v2_revalidation
+  parent_experiment_id: denoising_scene_expansion_12_20261114
+  purpose: Revalidation using corrected region geometry
+  output_root: runs/benchmark
+
+hardware:
+  reference_driver: "617.42"
+  reference_device: NVIDIA GeForce RTX 5060 Ti
+  timing_environment: Windows WDDM with GPU interference monitoring
+
+dataset:
+  scene_registry: datasets/protocols/scene_registry.yaml
+  trajectory_manifest: datasets/protocols/trajectory_manifest.yaml
+  frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+  new_scene_ids:
+    - IrregularAtrium
+    - ReflectiveTransitHall
+    - FiligreeWorkshop
+    - LayeredMesaVista
+    - ChiaroscuroStudio
+    - MovingOcclusionGallery
+  grid: [ 6, 4 ]
+  resolution_new: [960, 540]
+  output_core_px: [160, 160]
+  preserve_existing_six_scenes: true
+
+capture:
+  noisy_input:
+    samples_per_pixel: 1
+    color_domain: linear_hdr_rgb
+    oidn_guides: [albedo, normal]
+    scheduler_input_aov: motion_vector
+    fixed_seed_from_trajectory_manifest: true
+  reference:
+    spp_per_pass: 16
+    realizations: [A, B]
+    spp_per_realization: 256
+    combined_spp_nominal: 512
+    passes_per_realization: 16
+    animation_pose_freeze: required_for_scene_12
+    combination: arithmetic_mean_in_linear_hdr_rgb
+    render_path: src/research_pipeline/experiments/diagnostics/targeted.py::_capture_accumulated_reference_poses
+    independent_rng_evidence: Disjoint PathTracer frame-count ranges for runs A and B.
+  capture_backend: Falcor/Mogwai
+
+streaming:
+  oidn_version: 2.5.1
+  backend: CUDA
+  quality_mode_primary: HIGH
+  policies:
+    - name: FullRUN
+      K: null
+      halo: null
+
+    - name: AgeMotion
+      K: 1
+      halo: 48
+
+    - name: AgeMotion
+      K: 1
+      halo: 96
+
+    - name: AgeMotion
+      K: 4
+      halo: 48
+
+    - name: AgeMotion
+      K: 4
+      halo: 96
+
+    - name: AgeMotion
+      K: 8
+      halo: 48
+
+    - name: AgeMotion
+      K: 8
+      halo: 96
+
+    - name: FeaturePredictor
+      K: 4
+      halo: 48
+
+    - name: FeaturePredictor
+      K: 4
+      halo: 96
+  timing_process_repetitions: 10
+  timing_order: randomized_or_balanced_blocks
+  cache: original_output_image_cache_without_reprojection
+
+feature_predictor:
+  training_features: [age, motion, input_change]
+  algorithm: ridge_regression
+  ridge_alpha: 1.0
+  selection_budget: 4
+  evaluation_modes:
+    - id: unseen_six_scene_transfer
+      train_scene_ids:
+        - Arcade
+        - Bunny
+        - CornellBox
+        - DynamicOcclusion
+        - GlossyMaterials
+        - HFGeometry
+      test_scene_ids:
+        - IrregularAtrium
+        - ReflectiveTransitHall
+        - FiligreeWorkshop
+        - LayeredMesaVista
+        - ChiaroscuroStudio
+        - MovingOcclusionGallery
+      test_first_without_refit: true
+
+    - id: twelve_scene_loso
+      folds: 12
+      test_unit: whole_scene
+      fit_preprocessing_on_training_scenes_only: true
+  do_not_mix_modes: true
+
+metrics:
+  quality:
+    - global_pixel_weighted_linear_rgb_hdr_mse
+    - global_pixel_weighted_linear_rgb_hdr_rmse
+    - NVIDIA_HDR_FLIP_v1_7
+  hdr_flip:
+    ppd: 67
+    tonemapper: ACES
+    exposure: reference_automatic_reused_across_methods_per_frame
+  latency: [absolute_pipeline_ms, median_frame_ms, p90_frame_ms, FullRUN_over_regional_speedup]
+
+immutability:
+  original_outputs_read_only: true
+  original_manifests_read_only: true
+  new_outputs_experiment_id_scoped: true

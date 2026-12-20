@@ -1,0 +1,13 @@
+schema: region_denoising_scene_expansion_v1
+
+experiment:
+  id: hf_geometry_static_control
+  output_root: runs/benchmark/static_control_64f
+
+renderer:
+  resolution_default: [960, 540]
+  clock:
+    time_scale: 1.0
+    framerate_hz: 60
+  output_root: runs/benchmark/static_control_64f/datasets
+  manifest_output: runs/benchmark/static_control_64f/render_units.json

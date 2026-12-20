@@ -1,0 +1,44 @@
+{
+  "environment_map": {
+    "format": "Radiance HDR; deterministic, project-authored lat-long RGB environment map.",
+    "source_id": "procedural_environment.hdr",
+    "resolution": [
+      128,
+      64
+    ],
+    "sha256": "f4ba62cd16da57bc9e75d1fa78b1e0a6ddcd9a1f74b0df4eee5f4777f4400553"
+  },
+  "scenes": [
+    {
+      "scene_id": "HFGeometry",
+      "category": "high_frequency_geometry",
+      "resolution": [
+        960,
+        540
+      ],
+      "source_id": "hf_geometry.pyscene",
+      "sha256": "18123a3eb274604fbdaa9c2888237a2d266ad7ab53fea24e03f6372c83143842"
+    },
+    {
+      "scene_id": "GlossyMaterials",
+      "category": "reflective_glossy_materials",
+      "resolution": [
+        960,
+        540
+      ],
+      "source_id": "glossy_materials.pyscene",
+      "sha256": "a42c46e0528b1ec4a3c47d0dff830a3dbd3fd432bce050245f67c1f6505e5aa6"
+    },
+    {
+      "scene_id": "DynamicOcclusion",
+      "category": "dynamic_illumination_and_disocclusion",
+      "resolution": [
+        960,
+        540
+      ],
+      "source_id": "dynamic_occlusion.pyscene",
+      "sha256": "8f483324f595fe1d72a072664fffe5d971242995fe4f4329c4defc99ef85e3d4"
+    }
+  ],
+  "license_reference": "ASSET_LICENSES.md"
+}

@@ -1,0 +1,74 @@
+schema: research_candidate_coverage_config_v1
+
+study:
+  designation: confirmatory_nested_action_candidate_coverage
+  frozen_before_worker_launch: true
+  frozen_date: 2026-11-04
+  base_experiment_id: denoising_independent_pilot_79f6192b19f8
+  scope: Compare candidate coverage at different refresh budgets on the registered scenes with independent references.
+
+based_on:
+  cache_states: Hash-verified shared cache states from the base experiment.
+  input_quality_halo_regions: configs/experiments/independent_pilot.yaml
+
+candidate_bank:
+  action_identity: region_id_plus_exact_core_rect_plus_exact_input_rect
+  nesting: original_subset_target_50_subset_full_grid
+  preserve_original_actions: true
+  target_50:
+    target_unique_core_pixel_fraction: 0.5
+    supplemental_selection: deterministic_largest_empty_alignment_block_rectangles
+    maximum_supplemental_core_dimensions: inherited_from_crop_minus_two_sided_halo
+  full_grid:
+    selection: append_disjoint_aligned_rectangles_until_all_in_frame_pixels_are_covered
+    terminal_edge_policy: allow_partial_terminal_core_and_clip_context_at_image_boundary
+  halo_each_side_pixels: 48
+  input_extent: core_plus_configured_halo_clipped_only_at_frame_edges
+  no_reference_or_future_information_in_candidate_construction: true
+
+budgets: [1, 4, 8]
+random_replicates: 5
+random_seed: 20261105
+delta_reference_disagreement_scales: [0.0, 0.5, 1.0, 2.0, 4.0]
+candidate_batch_size: 8
+heatmap_frame: 33
+
+visual_sample:
+  dataset_id: arcade_camera_cut_independent_128spp
+  frame: 33
+  state_schedule: hold
+  coverage_set: full_grid
+  budget_regions: 4
+  random_replicate: 1
+  purpose: Visual comparison of matched independent-reference outputs for FullRUN, REUSE, the heuristic policies, and the at-most-k oracle.
+
+quality:
+  primary_metric: global_mean_linear_rgb_hdr_mse
+  reported_metric: global_linear_rgb_hdr_rmse
+  reference: independent_pathtracer_monte_carlo_mean
+  zero_delta: strict_diagnostic_against_framewise_fullrun
+  disagreement_scaled_sweep: exploratory_sampling_variability_sensitivity_not_perceptual_acceptance
+  hypothetical_perfect_support_fix: lower_bound_only_not_an_oidn_output
+
+oracle:
+  primary_feasible_selection: actual_region_oidn_outputs_with_at_most_k_positive_mse_gains
+  fixed_k: retain_as_diagnostic_and_match_existing_policy_comparison
+  objective: additive_pixel_weighted_global_mse
+  negative_gain_updates: skipped_by_at_most_k_oracle
+
+cost:
+  levels: [ideal_pixel_proportional_model, context_aware_input_area_model]
+  measured_candidate_gpu_cost: not_collected_in_this_sweep
+  interpretation: Geometry only; no GPU timing.
+
+data:
+  preserve_original_references_and_shared_cache_states: true
+  expected_scenes: [Arcade, Bunny, CornellBox]
+  expected_trajectories: 6
+  expected_frames_per_trajectory: 16
+  test_and_training_scenes_remain_separate_for_predictor: true
+
+reporting:
+  scene_trajectory_aggregation: equal_trajectory_summary_within_scene_descriptive_only
+  frames_and_pixels_are_independent_replicates: false
+  label_cost_status: explicit

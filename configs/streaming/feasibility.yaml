@@ -1,0 +1,68 @@
+schema: research_streaming_feasibility_config_v1
+
+study:
+  designation: streaming_gpu_performance_and_quality_latency_validation
+  frozen_before_measurement: true
+  base_experiment_id: denoising_independent_pilot_79f6192b19f8
+
+data:
+  dataset_ids:
+    - arcade_camera_cut_independent_128spp
+    - arcade_lateral_pan_independent_128spp
+    - bunny_camera_cut_independent_128spp
+    - bunny_lateral_pan_independent_128spp
+    - cornell_box_camera_cut_independent_128spp
+    - cornell_box_lateral_pan_independent_128spp
+  use_registered_frames: true
+  source: datasets/manifest.yaml
+  source_overrides:
+    bunny_lateral_pan_independent_128spp:
+      input_dir: ${RESEARCH_DATA_ROOT}/results/generated_datasets/bunny_lateral_pan_independent_128spp_attempt_20261103T164451Z/inputs
+      input_manifest: ${RESEARCH_DATA_ROOT}/results/generated_datasets/bunny_lateral_pan_independent_128spp_attempt_20261103T164451Z/input_manifest.json
+      motion_vector_pattern: ${RESEARCH_DATA_ROOT}/results/generated_datasets/bunny_lateral_pan_independent_128spp_attempt_20261103T164451Z/source_input/seed_531/images/input_bunny_lateral_pan_independent_128spp_531.GBufferRT.mvec.{frame}.exr
+
+geometry:
+  core_width_pixels: 160
+  core_height_pixels: 160
+  halo_each_side_pixels: [48, 96]
+  alignment_pixels: 16
+  budgets_regions: [1, 4, 8]
+  geometry_source: fixed_160px_core_grid_from_quality_limit_validation
+
+execution:
+  lifecycles: [existing, persistent]
+  online_policies: [Random, Age, Motion, AgeMotion, FeaturePredictor]
+  lifecycle_comparison_policies: [FullRUN, AgeMotion, FeaturePredictor]
+  always_reuse: persistent_only
+  frozen_process_repetitions: 2
+  actual_process_repetitions: 1
+  primary_actual_process_repetitions: 10
+  primary_actual_repeated_specs:
+    - policy: FullRUN
+      budget_regions: 1
+    - policy: AgeMotion
+      budget_regions: 4
+    - policy: FeaturePredictor
+      budget_regions: 4
+  warmup_groups: 1
+  random_seed: 20261106
+  timeout_seconds: 1200
+  cuda_stream_flags: non_blocking
+  input_load_is_separate_from_pipeline_latency: true
+  event_stream: same_stream_passed_to_oidnNewCUDADevice
+  balanced_halo_order_by_frame: true
+
+environment:
+  telemetry: [before, midway, after]
+  driver_model_expected: WDDM
+  nsight_systems_optional: true
+
+quality:
+  reference: registered_mean_of_two_independent_64spp_pathtracer_runs
+  metric: global_pixel_weighted_linear_rgb_hdr_mse_and_rmse
+  quality_threshold: null
+  zero_difference_to_fullrun: diagnostic_only
+  frames_are_independent_replicates: false
+
+reporting:
+  output_root: runs/streaming_feasibility

@@ -1,0 +1,101 @@
+from falcor import *
+
+floor_mat = StandardMaterial("TransitFloor")
+floor_mat.baseColor = float4(0.20, 0.23, 0.27, 1.0)
+floor_mat.metallic = 0.24
+floor_mat.roughness = 0.34
+
+wall_mat = StandardMaterial("TransitWall")
+wall_mat.baseColor = float4(0.31, 0.35, 0.39, 1.0)
+wall_mat.metallic = 0.62
+wall_mat.roughness = 0.22
+
+cube = TriangleMesh.createCube()
+quad = TriangleMesh.createQuad()
+floor_mesh = sceneBuilder.addTriangleMesh(quad, floor_mat)
+wall_mesh = sceneBuilder.addTriangleMesh(cube, wall_mat)
+ground = sceneBuilder.addNode(
+    "Ground",
+    Transform(
+        scaling=float3(8.0, 1.0, 11.0),
+        translation=float3(0, -0.05, 0),
+        rotationEulerDeg=float3(0, 0, 0),
+    ),
+)
+sceneBuilder.addMeshInstance(ground, floor_mesh)
+
+for side in (-1, 1):
+    for index, z in enumerate((-4.2, -2.1, 0.0, 2.1, 4.2)):
+        roughness = (0.035, 0.09, 0.17, 0.31, 0.48)[index]
+        material = StandardMaterial("MirrorPanel_s{}_p{}".format(side, index))
+        material.baseColor = float4(
+            0.28 + 0.07 * index,
+            0.38 - 0.025 * index,
+            0.56 - 0.035 * index,
+            1.0,
+        )
+        material.metallic = (0.96, 0.88, 0.72, 0.42, 0.08)[index]
+        material.roughness = roughness
+        mesh = sceneBuilder.addTriangleMesh(cube, material)
+        node = sceneBuilder.addNode(
+            "SidePanel_s{}_p{}".format(side, index),
+            Transform(
+                scaling=float3(0.12, 2.35, 0.88),
+                translation=float3(side * (2.55 + 0.12 * (index % 2)), 1.12, z),
+                rotationEulerDeg=float3(0, side * (8.0 if index % 2 else -5.0), 0),
+            ),
+        )
+        sceneBuilder.addMeshInstance(node, mesh)
+
+for index, (x, y, z, scale, roughness, metallic) in enumerate((
+    (-1.35, 0.56, -2.8, 0.56, 0.035, 1.0),
+    (0.0, 0.42, -0.2, 0.42, 0.11, 0.82),
+    (1.2, 0.68, 2.35, 0.68, 0.24, 0.48),
+)):
+    material = StandardMaterial("TransitObject_{}".format(index))
+    material.baseColor = float4(
+        0.74 - 0.12 * index,
+        0.43 + 0.11 * index,
+        0.22 + 0.18 * index,
+        1.0,
+    )
+    material.roughness = roughness
+    material.metallic = metallic
+    mesh = sceneBuilder.addTriangleMesh(TriangleMesh.createSphere(), material)
+    node = sceneBuilder.addNode(
+        "ReflectiveObject_{:02d}".format(index),
+        Transform(
+            scaling=scale,
+            translation=float3(x, y, z),
+        ),
+    )
+    sceneBuilder.addMeshInstance(node, mesh)
+
+emitter_mat = StandardMaterial("TransitEmitter")
+emitter_mat.baseColor = float4(1.0, 0.95, 0.84, 1.0)
+emitter_mat.emissiveColor = float3(1.0, 0.82, 0.56)
+emitter_mat.emissiveFactor = 18.0
+emitter_mesh = sceneBuilder.addTriangleMesh(quad, emitter_mat)
+for index, z in enumerate((-2.4, 1.8)):
+    node = sceneBuilder.addNode(
+        "CeilingLightCard_{:02d}".format(index),
+        Transform(
+            scaling=float3(1.5, 0.12, 1.0),
+            translation=float3(0.0, 3.0, z),
+            rotationEulerDeg=float3(180, 0, 0),
+        ),
+    )
+    sceneBuilder.addMeshInstance(node, emitter_mesh)
+
+key = DistantLight("TransitKey")
+key.direction = float3(-0.25, -1.0, -0.35)
+key.intensity = float3(2.2, 2.35, 2.8)
+key.angle = 0.035
+sceneBuilder.addLight(key)
+
+camera = Camera("ReflectiveTransitHallCamera")
+camera.position = float3(0.0, 1.75, 8.4)
+camera.target = float3(0.0, 1.0, -0.6)
+camera.up = float3(0.0, 1.0, 0.0)
+camera.focalLength = 39.0
+sceneBuilder.addCamera(camera)

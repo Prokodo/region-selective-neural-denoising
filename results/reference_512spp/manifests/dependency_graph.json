@@ -1,0 +1,145 @@
+{
+  "design_fingerprint": "8f18093e04c98efa7f8edf519d0583f374dc7bde185499e7e45bd8ead54a0054",
+  "edges": [
+    [
+      "source_noisy_inputs",
+      "reference_512spp"
+    ],
+    [
+      "source_motion_aovs",
+      "reference_512spp"
+    ],
+    [
+      "reference_512spp",
+      "feature_predictor_labels"
+    ],
+    [
+      "feature_predictor_labels",
+      "feature_predictor_loso_models"
+    ],
+    [
+      "feature_predictor_loso_models",
+      "feature_predictor_cache_outputs"
+    ],
+    [
+      "reference_512spp",
+      "oracle_and_decomposition"
+    ],
+    [
+      "source_noisy_inputs",
+      "oidn_optix_fullrun_outputs"
+    ],
+    [
+      "source_noisy_inputs",
+      "agemotion_outputs"
+    ],
+    [
+      "reference_512spp",
+      "quality_metrics"
+    ],
+    [
+      "oidn_optix_fullrun_outputs",
+      "quality_metrics"
+    ],
+    [
+      "agemotion_outputs",
+      "quality_metrics"
+    ],
+    [
+      "feature_predictor_cache_outputs",
+      "quality_metrics"
+    ],
+    [
+      "oidn_optix_fullrun_outputs",
+      "gpu_timing"
+    ],
+    [
+      "agemotion_outputs",
+      "gpu_timing"
+    ],
+    [
+      "feature_predictor_cache_outputs",
+      "gpu_timing"
+    ],
+    [
+      "camera_cut_labels",
+      "quality_metrics"
+    ]
+  ],
+  "experiment_id": "denoising_reference_revalidation_20261113",
+  "nodes": [
+    {
+      "action": "reuse",
+      "id": "source_noisy_inputs",
+      "kind": "validated_existing_data",
+      "reference_dependent": false
+    },
+    {
+      "action": "reuse",
+      "id": "source_motion_aovs",
+      "kind": "validated_existing_data",
+      "reference_dependent": false
+    },
+    {
+      "action": "render_93_unique_states",
+      "id": "reference_512spp",
+      "kind": "new_pathtracer_reference",
+      "reference_dependent": false
+    },
+    {
+      "action": "reuse_saved; quality replay only when output image missing",
+      "id": "oidn_optix_fullrun_outputs",
+      "kind": "denoiser_output",
+      "reference_dependent": false
+    },
+    {
+      "action": "reuse decisions/cache; replay for complete quality images if absent",
+      "id": "agemotion_outputs",
+      "kind": "regional_cache_output",
+      "reference_dependent": false
+    },
+    {
+      "action": "recompute against new reference",
+      "id": "feature_predictor_labels",
+      "kind": "oracle_gain_labels",
+      "reference_dependent": true
+    },
+    {
+      "action": "refit unchanged six LOSO folds after labels regenerate",
+      "id": "feature_predictor_loso_models",
+      "kind": "trained_scheduler",
+      "reference_dependent": true
+    },
+    {
+      "action": "rerun sequential FP only; compare selected actions first",
+      "id": "feature_predictor_cache_outputs",
+      "kind": "regional_cache_output",
+      "reference_dependent": true
+    },
+    {
+      "action": "recompute; preserve original action IDs for fixed-action evaluation",
+      "id": "oracle_and_decomposition",
+      "kind": "one_step_oracle_analysis",
+      "reference_dependent": true
+    },
+    {
+      "action": "recompute against new 512-SPP mean",
+      "id": "quality_metrics",
+      "kind": "derived_metrics",
+      "reference_dependent": true
+    },
+    {
+      "action": "reuse unless actual inference/scheduler execution changes",
+      "id": "gpu_timing",
+      "kind": "measured_timing",
+      "reference_dependent": false
+    },
+    {
+      "action": "reuse",
+      "id": "camera_cut_labels",
+      "kind": "trajectory_metadata",
+      "reference_dependent": false
+    }
+  ],
+  "schema": "reference_revalidation_dependency_graph_v1"
+}

@@ -1,0 +1,141 @@
+{
+  "schema": "archived_halo_validation_evidence_v1",
+  "source_campaign": "denoising_independent_pilot_79f6192b19f8 quality_limit_validation",
+  "source_attempts": [
+    "measurements/quality_limit_validation/arcade_camera_cut_independent_128spp_dev_camera_cut_64f_frames24_39_fixed_grid_v1/attempt_20261104T132749182241Z_743c7de2",
+    "measurements/quality_limit_validation/arcade_lateral_pan_independent_128spp_dev_lateral_pan_64f_frames24_39_fixed_grid_v1/attempt_20261104T132850448222Z_f7fad7e9",
+    "measurements/quality_limit_validation/bunny_camera_cut_independent_128spp_bunny_camera_cut_frames24_39_fixed_grid_v1/attempt_20261104T132950769068Z_d39e32d5",
+    "measurements/quality_limit_validation/bunny_lateral_pan_independent_128spp_bunny_lateral_pan_frames24_39_fixed_grid_v1/attempt_20261104T133010952445Z_7cb43055",
+    "measurements/quality_limit_validation/cornell_box_camera_cut_independent_128spp_cornell_box_camera_cut_frames24_39_fixed_grid_v1/attempt_20261104T133031247924Z_c62c5523",
+    "measurements/quality_limit_validation/cornell_box_lateral_pan_independent_128spp_cornell_box_lateral_pan_frames24_39_fixed_grid_v1/attempt_20261104T133050877919Z_6693decb"
+  ],
+  "imported_sources": [
+    {
+      "path": "source-sha256:b3af188d33c0475f126b620ebdbf5e29b94cd5450f83e4b9a4d17e92d39cea46",
+      "rows": 1800,
+      "bytes": 415057,
+      "sha256": "b3af188d33c0475f126b620ebdbf5e29b94cd5450f83e4b9a4d17e92d39cea46",
+      "worker_sha256": "3cfed0862df281583b6625f986b5dae7b3d9fea15ac22a0a35427bba625f6fae"
+    },
+    {
+      "path": "source-sha256:92aa599ed921a5f7e1ccaf71eea5453358b3c89ed7041ca4e14c1124fd889563",
+      "rows": 1800,
+      "bytes": 431306,
+      "sha256": "92aa599ed921a5f7e1ccaf71eea5453358b3c89ed7041ca4e14c1124fd889563",
+      "worker_sha256": "3cfed0862df281583b6625f986b5dae7b3d9fea15ac22a0a35427bba625f6fae"
+    },
+    {
+      "path": "source-sha256:c2f70029546001615f074eec5c6eb209f0c988a370315e3a18d42b344ae1a024",
+      "rows": 720,
+      "bytes": 162582,
+      "sha256": "c2f70029546001615f074eec5c6eb209f0c988a370315e3a18d42b344ae1a024",
+      "worker_sha256": "3cfed0862df281583b6625f986b5dae7b3d9fea15ac22a0a35427bba625f6fae"
+    },
+    {
+      "path": "source-sha256:15130ecf5484eaba96e031dc38c3061b9be7128d623b4ab9a86030d249977600",
+      "rows": 720,
+      "bytes": 169185,
+      "sha256": "15130ecf5484eaba96e031dc38c3061b9be7128d623b4ab9a86030d249977600",
+      "worker_sha256": "3cfed0862df281583b6625f986b5dae7b3d9fea15ac22a0a35427bba625f6fae"
+    },
+    {
+      "path": "source-sha256:413096b2cfefed78658157b9a18eba57140b184ba8fb17399782c6aff9f00266",
+      "rows": 720,
+      "bytes": 161364,
+      "sha256": "413096b2cfefed78658157b9a18eba57140b184ba8fb17399782c6aff9f00266",
+      "worker_sha256": "3cfed0862df281583b6625f986b5dae7b3d9fea15ac22a0a35427bba625f6fae"
+    },
+    {
+      "path": "source-sha256:d6ef02b2ae8e11d39c96f4c5bf04c3ce133881303ae1bdeaf7801b67d5aed87f",
+      "rows": 720,
+      "bytes": 167631,
+      "sha256": "d6ef02b2ae8e11d39c96f4c5bf04c3ce133881303ae1bdeaf7801b67d5aed87f",
+      "worker_sha256": "3cfed0862df281583b6625f986b5dae7b3d9fea15ac22a0a35427bba625f6fae"
+    }
+  ],
+  "source_worker": {
+    "archive_relative_path": "src/research_pipeline/candidate_coverage_worker.py",
+    "sha256": "3cfed0862df281583b6625f986b5dae7b3d9fea15ac22a0a35427bba625f6fae",
+    "metric": "diff = regional_core.astype(float64) - full_core.astype(float64); per_pixel = mean(diff*diff, axis=RGB, float64); MSE = mean(per_pixel, float64)",
+    "boundary": "16-pixel union band on all four core edges; interior is the complement; clipped core dimensions are used",
+    "acceptance_tolerance": "none; archived CSV stores the unrounded computed floating-point MSE",
+    "explicit_pixelwise_or_bytewise_equality_test": false
+  },
+  "aggregation": "The published boundary/interior ratios are mean(per-core-frame boundary MSE) divided by mean(per-core-frame interior MSE), unweighted across core-frame rows. Pixel counts are provided separately.",
+  "image_output_limitation": "The six archived attempts retain numeric comparison CSVs and derived maps, not the original paired regional/full-frame output images; independent pixel-array recomputation is unavailable from the archived package.",
+  "verification": {
+    "comparison_rows": 6480,
+    "per_scene_halo_counts": {
+      "Arcade/H48": 1800,
+      "Arcade/H96": 1800,
+      "Bunny/H48": 720,
+      "Bunny/H96": 720,
+      "CornellBox/H48": 720,
+      "CornellBox/H96": 720
+    },
+    "halo_96_exact_zero_rows": 3240,
+    "halo_48_nonzero_rows": 3000,
+    "summary_rows": 6
+  },
+  "comparison_table": {
+    "path": "halo_region_comparisons.csv",
+    "rows": 6480,
+    "bytes": 3562093,
+    "sha256": "035a06252a2eb8fbc1b12bd14709592093c43a39a1a1550efe3d50ddaaab12ae"
+  },
+  "summary_table": {
+    "path": "halo_validation_scene_summary.csv",
+    "rows": 6,
+    "bytes": 1941,
+    "sha256": "478901cfa21ea87e0e857a8cc32a33d91c9387ce5b680c88e2d054959f88e030"
+  },
+  "imported_source_manifest": {
+    "sources": [
+      {
+        "path": "source-sha256:b3af188d33c0475f126b620ebdbf5e29b94cd5450f83e4b9a4d17e92d39cea46",
+        "rows": 1800,
+        "bytes": 415057,
+        "sha256": "b3af188d33c0475f126b620ebdbf5e29b94cd5450f83e4b9a4d17e92d39cea46",
+        "worker_sha256": "3cfed0862df281583b6625f986b5dae7b3d9fea15ac22a0a35427bba625f6fae"
+      },
+      {
+        "path": "source-sha256:92aa599ed921a5f7e1ccaf71eea5453358b3c89ed7041ca4e14c1124fd889563",
+        "rows": 1800,
+        "bytes": 431306,
+        "sha256": "92aa599ed921a5f7e1ccaf71eea5453358b3c89ed7041ca4e14c1124fd889563",
+        "worker_sha256": "3cfed0862df281583b6625f986b5dae7b3d9fea15ac22a0a35427bba625f6fae"
+      },
+      {
+        "path": "source-sha256:c2f70029546001615f074eec5c6eb209f0c988a370315e3a18d42b344ae1a024",
+        "rows": 720,
+        "bytes": 162582,
+        "sha256": "c2f70029546001615f074eec5c6eb209f0c988a370315e3a18d42b344ae1a024",
+        "worker_sha256": "3cfed0862df281583b6625f986b5dae7b3d9fea15ac22a0a35427bba625f6fae"
+      },
+      {
+        "path": "source-sha256:15130ecf5484eaba96e031dc38c3061b9be7128d623b4ab9a86030d249977600",
+        "rows": 720,
+        "bytes": 169185,
+        "sha256": "15130ecf5484eaba96e031dc38c3061b9be7128d623b4ab9a86030d249977600",
+        "worker_sha256": "3cfed0862df281583b6625f986b5dae7b3d9fea15ac22a0a35427bba625f6fae"
+      },
+      {
+        "path": "source-sha256:413096b2cfefed78658157b9a18eba57140b184ba8fb17399782c6aff9f00266",
+        "rows": 720,
+        "bytes": 161364,
+        "sha256": "413096b2cfefed78658157b9a18eba57140b184ba8fb17399782c6aff9f00266",
+        "worker_sha256": "3cfed0862df281583b6625f986b5dae7b3d9fea15ac22a0a35427bba625f6fae"
+      },
+      {
+        "path": "source-sha256:d6ef02b2ae8e11d39c96f4c5bf04c3ce133881303ae1bdeaf7801b67d5aed87f",
+        "rows": 720,
+        "bytes": 167631,
+        "sha256": "d6ef02b2ae8e11d39c96f4c5bf04c3ce133881303ae1bdeaf7801b67d5aed87f",
+        "worker_sha256": "3cfed0862df281583b6625f986b5dae7b3d9fea15ac22a0a35427bba625f6fae"
+      }
+    ],
+    "rows": 6480,
+    "sha256": "035a06252a2eb8fbc1b12bd14709592093c43a39a1a1550efe3d50ddaaab12ae",
+    "bytes": 3562093
+  }
+}

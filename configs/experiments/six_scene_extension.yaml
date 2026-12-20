@@ -1,0 +1,249 @@
+schema: final_extension_design_v1
+experiment:
+  id: denoising_extension_six_scene_20261107
+  parent_experiment_id: denoising_independent_pilot_79f6192b19f8
+  purpose: confirmatory_extension_quality_latency_generalization
+  output_root: runs/six_scene_extension/denoising_extension_six_scene_20261107
+  preserve_parent_artifacts: true
+hardware:
+  required_device: NVIDIA GeForce RTX 5060 Ti
+  forbid_other_gpu_devices: true
+  driver_model: WDDM
+  record_nvidia_smi_snapshot: true
+  other_gpu_activity_policy: retain_and_flag
+scenes:
+  new:
+    - id: extension_hf_geometry
+      scene_id: HFGeometry
+      source: datasets/scenes/final_extension/hf_geometry.pyscene
+      design_category: high_frequency_geometry
+      license: project_authored_procedural_scene_no_external_assets
+      resolution: [960, 540]
+      envmap: null
+
+    - id: extension_glossy_materials
+      scene_id: GlossyMaterials
+      source: datasets/scenes/final_extension/glossy_materials.pyscene
+      design_category: reflective_glossy_materials
+      license: project_authored_procedural_scene_no_external_assets
+      resolution: [960, 540]
+      envmap: datasets/scenes/final_extension/procedural_environment.hdr
+
+    - id: extension_dynamic_occlusion
+      scene_id: DynamicOcclusion
+      source: datasets/scenes/final_extension/dynamic_occlusion.pyscene
+      design_category: dynamic_illumination_and_disocclusion
+      license: project_authored_procedural_scene_no_external_assets
+      resolution: [960, 540]
+      envmap: datasets/scenes/final_extension/procedural_environment.hdr
+  existing:
+    - Arcade
+    - Bunny
+    - CornellBox
+  new_trajectory_frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+  resolution_new: [960, 540]
+  trajectories:
+    extension_hf_geometry_camera_cut:
+      dataset_id: extension_hf_geometry_camera_cut
+      scene: HFGeometry
+      input_seed: 610
+      reference_seeds: [20261201, 20261202]
+      motion: {sequence: camera_cut, amplitude_m: 0.12, cut_frame: 32}
+      lighting: {sequence: static}
+
+    extension_hf_geometry_lateral_pan:
+      dataset_id: extension_hf_geometry_lateral_pan
+      scene: HFGeometry
+      input_seed: 611
+      reference_seeds: [20261203, 20261204]
+      motion: {sequence: lateral_pan, amplitude_m: 0.08, period_frames: 80}
+      lighting: {sequence: static}
+
+    extension_glossy_materials_camera_cut:
+      dataset_id: extension_glossy_materials_camera_cut
+      scene: GlossyMaterials
+      input_seed: 620
+      reference_seeds: [20261205, 20261206]
+      motion: {sequence: camera_cut, amplitude_m: 0.12, cut_frame: 32}
+      lighting: {sequence: static}
+
+    extension_glossy_materials_lateral_pan:
+      dataset_id: extension_glossy_materials_lateral_pan
+      scene: GlossyMaterials
+      input_seed: 621
+      reference_seeds: [20261207, 20261208]
+      motion: {sequence: lateral_pan, amplitude_m: 0.08, period_frames: 80}
+      lighting: {sequence: static}
+
+    extension_dynamic_occlusion_camera_cut:
+      dataset_id: extension_dynamic_occlusion_camera_cut
+      scene: DynamicOcclusion
+      input_seed: 630
+      reference_seeds: [20261209, 20261210]
+      motion: {sequence: camera_cut, amplitude_m: 0.16, cut_frame: 32}
+      lighting: {sequence: step, start_frame: 32, after_multiplier: 2.0}
+
+    extension_dynamic_occlusion_lateral_pan:
+      dataset_id: extension_dynamic_occlusion_lateral_pan
+      scene: DynamicOcclusion
+      input_seed: 631
+      reference_seeds: [20261211, 20261212]
+      motion: {sequence: lateral_pan, amplitude_m: 0.16, period_frames: 80}
+      lighting: {sequence: step, start_frame: 32, after_multiplier: 2.0}
+  long_control:
+    dataset_id: extension_hf_geometry_static_64f
+    scene: HFGeometry
+    frames:
+      - 0
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+      - 6
+      - 7
+      - 8
+      - 9
+      - 10
+      - 11
+      - 12
+      - 13
+      - 14
+      - 15
+      - 16
+      - 17
+      - 18
+      - 19
+      - 20
+      - 21
+      - 22
+      - 23
+      - 24
+      - 25
+      - 26
+      - 27
+      - 28
+      - 29
+      - 30
+      - 31
+      - 32
+      - 33
+      - 34
+      - 35
+      - 36
+      - 37
+      - 38
+      - 39
+      - 40
+      - 41
+      - 42
+      - 43
+      - 44
+      - 45
+      - 46
+      - 47
+      - 48
+      - 49
+      - 50
+      - 51
+      - 52
+      - 53
+      - 54
+      - 55
+      - 56
+      - 57
+      - 58
+      - 59
+      - 60
+      - 61
+      - 62
+      - 63
+    resolution: [960, 540]
+    input_seed: 640
+    reference_seeds: [20261213, 20261214]
+    motion: {sequence: static}
+    lighting: {sequence: static}
+    process_repetitions: 10
+    configurations:
+      - FullRUN_HIGH
+      - FullRUN_BALANCED
+      - AgeMotion_K1_H48_HIGH
+      - AgeMotion_K1_H96_HIGH
+      - AgeMotion_K4_H48_HIGH
+      - AgeMotion_K4_H96_HIGH
+      - AgeMotion_K8_H48_HIGH
+      - AgeMotion_K8_H96_HIGH
+      - FeaturePredictor_K4_H48_HIGH
+      - FeaturePredictor_K4_H96_HIGH
+      - AgeMotion_K1_H96_BALANCED
+      - AgeMotion_K4_H96_BALANCED
+      - AgeMotion_K8_H96_BALANCED
+      - FeaturePredictor_K4_H96_BALANCED
+generation:
+  input_spp: 1
+  independent_reference_spp_per_seed: 64
+  combine_reference_batches: arithmetic_mean_in_linear_hdr_rgb
+  output_format: linear_hdr_float_pfm_plus_original_exr_aov
+  existing_data_read_only: true
+  new_data_root: runs/six_scene_extension/denoising_extension_six_scene_20261107/datasets
+  source_data_immutability: sha256_before_after
+oidn:
+  version: 2.5.1
+  backend: CUDA
+  lifecycle: persistent_shape_slot_reuse_v1
+  quality_modes: [HIGH, BALANCED]
+  policies:
+    - name: FullRUN
+      budget_regions: 1
+
+    - name: AgeMotion
+      budget_regions: 1
+
+    - name: AgeMotion
+      budget_regions: 4
+
+    - name: AgeMotion
+      budget_regions: 8
+
+    - name: FeaturePredictor
+      budget_regions: 4
+  regional_halo_each_side_pixels: [48, 96]
+  output_core_size_pixels: [160, 160]
+  warmup_groups: 1
+  process_repetitions: 10
+  randomized_process_order: true
+  random_seed: 20261107
+quality:
+  reference: mean_of_two_independent_64spp_pathtracer_runs
+  primary: global_pixel_weighted_linear_rgb_hdr_rmse
+  primary_error_metrics: [mse, rmse]
+  perceptual: NVIDIA_HDR_FLIP_v1_7
+  hdr_flip:
+    input_domain: linear_rgb_hdr
+    ppd: 67
+    tonemapper: ACES
+    start_exposure: reference_automatic
+    stop_exposure: reference_automatic
+    num_exposures: reference_automatic
+    exposure_reused_for_all_methods_per_reference_frame: true
+    user_acceptance_threshold: null
+  reference_sensitivity: [seed_a, seed_b, mean_of_a_and_b]
+  fullrun_equality: diagnostic_only
+timing:
+  pipeline_latency: ready_host_aovs_to_synchronized_complete_result
+  gpu_resident_latency: inputs_on_oidn_cuda_device_to_synchronized_inference_and_composition
+  cuda_event_scope: events_on_stream_passed_to_oidnNewCUDADevice; not_isolated_kernel_sum
+  record_host_wall: true
+  record_gpu_snapshot: true
+  WDDM_isolation_claim: forbidden
+statistics:
+  scene_is_generalization_unit: true
+  trajectories_nested_in_scene: true
+  frames_and_regions_are_not_independent_replicates: true
+  process_repetitions_measure_timing_variability_only: true
+  absolute_hdr_errors_pooled_across_scenes: false
+reporting:
+  original_experiment_separate: true
+  exclude_technical_pilot_from_confirmatory_analysis: true
+  failed_or_invalid_runs_retained_but_excluded: true
+  preserve_raw_timing_samples: true

@@ -1,0 +1,5 @@
+method,scene_count,trajectory_count,scene_macro_hdr_rmse,scene_macro_hdr_flip,scene_macro_latency_ms,median_trajectory_latency_ms,trajectory_latency_p10_ms_nearest_rank,trajectory_latency_p90_ms_nearest_rank,process_median_distribution_p10_ms_nearest_rank,process_median_distribution_p90_ms_nearest_rank,process_replicates,environment_note
+FullRUN,12,24,0.180796244,0.0822701201,15.0031583,13.00645,12.778175,13.517525,12.7741,15.345,240,Frozen comparator timing campaign 2026-11-17
+FeaturePredictorK4,12,24,0.204763925,0.120041094,11.848749,11.20315,10.4893,11.626625,10.4536,12.07165,240,Frozen comparator timing campaign 2026-11-17
+RoundRobinK4,12,24,0.530742315,0.114419761,12.3480156,11.452775,11.0373,13.76855,10.9026,14.46,240,RR timing campaign 2026-11-24; frozen comparators 2026-11-17
+AgeMotionK4,12,24,0.509572696,0.133820699,10.8188333,10.0062875,9.674725,10.5295,9.5907,10.60435,240,Frozen comparator timing campaign 2026-11-17

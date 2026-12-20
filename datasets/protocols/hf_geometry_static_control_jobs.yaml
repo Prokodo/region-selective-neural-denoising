@@ -1,0 +1,39 @@
+jobs:
+  - lighting:
+      sequence: static
+    input_motion:
+      sequence: static
+    input_seed: 640
+    animation: null
+    scene_id: HFGeometry
+    kind: static_control
+    record_scene_expansion_frame_trace: false
+    trajectory_id: hf_geometry_static_control_64f
+    scene_path: datasets/scenes/hf_geometry.pyscene
+
+renderer:
+  clock:
+    time_scale: 1.0
+    framerate_hz: 60
+  resolution_default: [960, 540]
+  output_root: runs/benchmark/static_control_64f/datasets
+  manifest_output: runs/benchmark/static_control_64f/render_units.json
+
+defaults:
+  input:
+    spp: 1
+    color: linear_hdr_rgb
+    aovs: [albedo, normal, motion_vector]
+
+  reference:
+    realization_a_spp: 256
+    realization_b_spp: 256
+    combined_nominal_spp: 512
+    combine: arithmetic_mean_linear_hdr_rgb
+  frames: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+    32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61,
+    62, 63, 64, 65]
+
+experiment_id: hf_geometry_static_control
+
+schema: region_denoising_scene_expansion_generation_jobs_v1

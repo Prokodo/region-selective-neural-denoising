@@ -1,0 +1,92 @@
+from falcor import *
+
+floor_mat = StandardMaterial("ChiaroscuroFloor")
+floor_mat.baseColor = float4(0.29, 0.30, 0.32, 1.0)
+floor_mat.roughness = 0.9
+
+wall_mat = StandardMaterial("ChiaroscuroWall")
+wall_mat.baseColor = float4(0.66, 0.62, 0.54, 1.0)
+wall_mat.roughness = 0.82
+
+object_mat = StandardMaterial("ChiaroscuroObjects")
+object_mat.baseColor = float4(0.16, 0.25, 0.35, 1.0)
+object_mat.roughness = 0.29
+
+emitter_mat = StandardMaterial("ChiaroscuroEmitter")
+emitter_mat.baseColor = float4(1.0, 0.92, 0.78, 1.0)
+emitter_mat.emissiveColor = float3(1.0, 0.68, 0.32)
+emitter_mat.emissiveFactor = 24.0
+
+cube = TriangleMesh.createCube()
+quad = TriangleMesh.createQuad()
+floor_mesh = sceneBuilder.addTriangleMesh(quad, floor_mat)
+wall_mesh = sceneBuilder.addTriangleMesh(cube, wall_mat)
+object_mesh = sceneBuilder.addTriangleMesh(cube, object_mat)
+emitter_mesh = sceneBuilder.addTriangleMesh(quad, emitter_mat)
+ground = sceneBuilder.addNode(
+    "Ground",
+    Transform(
+        scaling=float3(9.0, 1.0, 8.0),
+        translation=float3(0, -0.05, 0),
+        rotationEulerDeg=float3(0, 0, 0),
+    ),
+)
+sceneBuilder.addMeshInstance(ground, floor_mesh)
+back_wall = sceneBuilder.addNode(
+    "BackWall",
+    Transform(
+        scaling=float3(8.0, 4.4, 0.16),
+        translation=float3(0, 2.15, -3.4),
+    ),
+)
+sceneBuilder.addMeshInstance(back_wall, wall_mesh)
+
+for index, (x, z, sx, sy, sz, yaw) in enumerate((
+    (-2.7, -0.7, 0.42, 2.1, 0.65, -7.0),
+    (-1.0, -1.8, 0.65, 1.05, 0.55, 12.0),
+    (0.85, -0.35, 0.32, 2.7, 0.8, -15.0),
+    (2.5, -1.65, 0.82, 1.35, 0.52, 8.0),
+    (0.1, 1.1, 0.55, 0.75, 0.45, 0.0),
+)):
+    node = sceneBuilder.addNode(
+        "ShadowCaster_{:02d}".format(index),
+        Transform(
+            scaling=float3(sx, sy, sz),
+            translation=float3(x, sy * 0.5, z),
+            rotationEulerDeg=float3(0, yaw, 0),
+        ),
+    )
+    sceneBuilder.addMeshInstance(node, object_mesh if index % 2 else wall_mesh)
+
+for index, (x, y, z, width, height) in enumerate((
+    (-2.3, 3.75, -1.0, 1.2, 0.12),
+    (1.8, 3.2, -0.4, 0.82, 0.16),
+)):
+    node = sceneBuilder.addNode(
+        "EmitterCard_{:02d}".format(index),
+        Transform(
+            scaling=float3(width, height, 1.0),
+            translation=float3(x, y, z),
+            rotationEulerDeg=float3(180, (index * 2 - 1) * 18.0, 0),
+        ),
+    )
+    sceneBuilder.addMeshInstance(node, emitter_mesh)
+
+key = DistantLight("WarmKey")
+key.direction = float3(-0.52, -0.85, -0.26)
+key.intensity = float3(4.5, 3.1, 1.85)
+key.angle = 0.018
+sceneBuilder.addLight(key)
+
+cool_fill = DistantLight("CoolFill")
+cool_fill.direction = float3(0.72, -0.45, 0.2)
+cool_fill.intensity = float3(0.18, 0.42, 0.8)
+cool_fill.angle = 0.24
+sceneBuilder.addLight(cool_fill)
+
+camera = Camera("ChiaroscuroStudioCamera")
+camera.position = float3(0.0, 2.15, 8.0)
+camera.target = float3(0.0, 1.25, -0.85)
+camera.up = float3(0, 1, 0)
+camera.focalLength = 39.0
+sceneBuilder.addCamera(camera)

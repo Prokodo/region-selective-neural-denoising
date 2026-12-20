@@ -1,0 +1,87 @@
+label:
+  target_column: gain_mse
+  input_frame_24_is_initialization_only: true
+  feature_columns: [age, motion, input_change]
+  all_declared_state_schedules_are_retained: true
+  reference_used_only_by_offline_label_evaluator: true
+  target: per_region_core_mean_squared_linear_rgb_error_gain
+  label_frames: [25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+
+split:
+  loso_scene_unit: whole_scene
+  hyperparameter_tuning_on_test_scene: false
+  transfer_original_six_before_loso_fit: true
+  preprocessing_fit_on_training_scenes_only: true
+  optional_dynamic_occlusion_backfill_in_primary_labels: false
+
+outputs:
+  experiment_id: predictor_labels
+  timeout_seconds_per_trajectory: 14400
+  jobs: runs/benchmark/runner/predictor_labels/jobs_predictor_labels_geometry_v2
+  units: runs/benchmark/runner/predictor_labels/units_predictor_labels_geometry_v2
+  combined_labels: runs/benchmark/training_labels/training_labels_12_scene_corrected_geometry_v2.csv
+  combined_manifest: runs/benchmark/training_labels/training_labels_12_scene_corrected_geometry_v2.manifest.json
+
+trajectory_ids:
+  - chiaroscuro_studio_cut
+  - chiaroscuro_studio_pan
+  - extension_dynamic_occlusion_camera_cut
+  - extension_glossy_materials_camera_cut
+  - extension_glossy_materials_lateral_pan
+  - extension_hf_geometry_camera_cut
+  - extension_hf_geometry_lateral_pan
+  - filigree_workshop_cut
+  - filigree_workshop_pan
+  - irregular_atrium_cut
+  - irregular_atrium_pan
+  - layered_mesa_cut
+  - layered_mesa_pan
+  - moving_gallery_cut
+  - moving_gallery_pan
+  - reflective_transit_cut
+  - reflective_transit_pan
+
+state_schedules:
+  - id: hold
+    mode: hold
+    description: No regions are refreshed after the common FullRUN initialization.
+
+  - refresh_count: 1
+    id: round_robin_1
+    mode: round_robin
+    description: One predetermined region is refreshed at each subsequent state.
+
+  - refresh_count: 4
+    id: round_robin_4
+    mode: round_robin
+    description: Four predetermined regions are refreshed at each subsequent state.
+
+budgets: [1, 4, 8]
+
+core_px: [160, 160]
+
+random_replicates: 5
+
+candidate_halo_px: 48
+
+random_seed: 20261105
+
+resolution: [960, 540]
+
+candidate_core_grid: [6, 4]
+
+transition_frame_file_id: 33
+
+protocol_id: predictor_label_protocol
+
+artifact_namespace: predictor_labels_geometry_v2
+
+source_schedule_reference: configs/oracle/sweep.yaml
+
+schema: scene_expansion_12_predictor_label_protocol_v1
+
+source_worker: src/research_pipeline/workers/shared_state_oracle.py
+
+replacement_scene_ids: [DynamicOcclusion, GlossyMaterials, HFGeometry]
+
+frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]

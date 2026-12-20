@@ -1,0 +1,5 @@
+method,configuration_id,scene_count,scene_macro_hdr_rmse,scene_macro_hdr_flip
+FullRUN,FullRUN_HIGH,12,0.18079624365544877,0.0822701200740994
+Age/Motion,AgeMotion_K4_H48_HIGH,12,0.5095726962185997,0.1338206988342184
+FeaturePredictor,FeaturePredictor_K4_H48_HIGH,12,0.20476392488932343,0.12004109411888446
+Round-Robin,RoundRobinK4,12,0.5307423149551448,0.11441976125206565

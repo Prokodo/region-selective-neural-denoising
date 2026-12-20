@@ -1,0 +1,10 @@
+comparison,metric,scene_macro_difference,bootstrap95_low,bootstrap95_high,trajectory_wins_lower,trajectory_regressions_higher,paired_trajectory_median_ratio_RR_over_comparator,bootstrap_n,seed,interpretation
+RoundRobinK4 minus FeaturePredictorK4,hdr_rmse,0.32597839,0.0338637002,0.714864209,2,22,,20000,20261124,paired trajectories nested within 12 resampled scenes; intervals are not equivalence tests
+RoundRobinK4 minus FeaturePredictorK4,hdr_flip,-0.00562133287,-0.0159228125,0.00111604228,11,13,,20000,20261124,paired trajectories nested within 12 resampled scenes; intervals are not equivalence tests
+RoundRobinK4 minus FeaturePredictorK4,latency_ms,0.499266667,0.0734978385,0.969313281,8,16,1.0229333494448727,20000,20261124,"descriptive scene-cluster interval; timing campaigns separated by 7 days, WDDM contexts present"
+RoundRobinK4 minus AgeMotionK4,hdr_rmse,0.0211696187,-0.0594340593,0.12551239,16,8,,20000,20261124,paired trajectories nested within 12 resampled scenes; intervals are not equivalence tests
+RoundRobinK4 minus AgeMotionK4,hdr_flip,-0.0194009376,-0.028645401,-0.0108833429,21,3,,20000,20261124,paired trajectories nested within 12 resampled scenes; intervals are not equivalence tests
+RoundRobinK4 minus AgeMotionK4,latency_ms,1.52918229,1.04067227,1.96506776,2,22,1.1462820189604568,20000,20261124,"descriptive scene-cluster interval; timing campaigns separated by 7 days, WDDM contexts present"
+RoundRobinK4 minus FullRUN,hdr_rmse,0.349946071,0.0661719658,0.737320872,0,24,,20000,20261124,paired trajectories nested within 12 resampled scenes; intervals are not equivalence tests
+RoundRobinK4 minus FullRUN,hdr_flip,0.0321496412,0.0195594631,0.0450518708,0,24,,20000,20261124,paired trajectories nested within 12 resampled scenes; intervals are not equivalence tests
+RoundRobinK4 minus FullRUN,latency_ms,-2.65514271,-5.40897792,-1.07208352,21,3,0.8707786896066917,20000,20261124,"descriptive scene-cluster interval; timing campaigns separated by 7 days, WDDM contexts present"

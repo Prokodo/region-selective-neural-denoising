@@ -1,0 +1,49 @@
+schema: research_gpu_cost_validation_config_v1
+
+study:
+  frozen_before_measurement: true
+  designation: controlled_oidn_regional_cost_validation
+  base_experiment_id: denoising_independent_pilot_79f6192b19f8
+
+sampling:
+  frame: 33
+  coverage_set: full_grid
+  state_schedule: round_robin_1
+  reference_variant: mean_128spp
+  selection_halo_each_side_pixels: 48
+  scene_ids: [Arcade, Bunny, CornellBox]
+  include_all_registered_trajectories: true
+  selection_policy: ClairvoyantOracleAtMostK
+
+geometry:
+  core_width_pixels: 160
+  core_height_pixels: 160
+  budgets_regions: [1, 4, 8]
+  halo_each_side_pixels: [48, 96]
+
+execution:
+  timeout_seconds: 240
+  cold_first_frame: true
+  random_order_seed: 20261105
+  warmup_groups_after_cold: 2
+  cuda_stream_flags: non_blocking
+  process_repetitions_per_case: 10
+  measured_groups_per_timing_mode: 15
+  require_default_stream_output_match: true
+  timing_modes: [with_cuda_events, without_cuda_events]
+  region_dispatch: sequential_filters_one_sync_per_group
+
+environment:
+  expected_driver_model: WDDM
+  telemetry_snapshots: [before, midway, after]
+  gpu_utilization_exploratory_threshold_percent: 2
+
+quality:
+  metric: global_pixel_weighted_linear_rgb_hdr_mse
+  tolerance_sweep: diagnostic_only_no_single_perceptual_threshold
+  reference: registered_mean_of_two_independent_64spp_pathtracer_runs
+  source: existing_hash_validated_quality_limit_and_denoiser_decomposition_checkpoints
+
+reporting:
+  output_root: runs/validation/gpu_cost
+  frame_rows_are_not_independent_scene_replicates: true

@@ -1,0 +1,301 @@
+jobs:
+  - lighting:
+      sequence: static
+    input_motion:
+      cut_frame: 32
+      amplitude_m: 1.35
+      sequence: camera_cut
+    animation: null
+    kind: camera_cut
+    input_seed: 7101
+    scene_id: IrregularAtrium
+    trajectory_id: irregular_atrium_cut
+    scene_path: datasets/scenes/irregular_atrium.pyscene
+
+  - lighting:
+      sequence: static
+    input_motion:
+      start_frame: 24
+      amplitude_m: 0.38
+      period_frames: 80
+      sequence: lateral_pan
+    animation: null
+    input_seed: 7102
+    kind: lateral_pan
+    scene_id: IrregularAtrium
+    trajectory_id: irregular_atrium_pan
+    scene_path: datasets/scenes/irregular_atrium.pyscene
+
+  - lighting:
+      sequence: static
+    input_motion:
+      cut_frame: 32
+      amplitude_m: 1.45
+      sequence: camera_cut
+    animation: null
+    kind: camera_cut
+    input_seed: 7111
+    scene_id: ReflectiveTransitHall
+    trajectory_id: reflective_transit_cut
+    scene_path: datasets/scenes/reflective_transit_hall.pyscene
+
+  - lighting:
+      sequence: static
+    input_motion:
+      start_frame: 24
+      amplitude_m: 0.42
+      period_frames: 80
+      sequence: lateral_pan
+    animation: null
+    input_seed: 7112
+    kind: lateral_pan
+    scene_id: ReflectiveTransitHall
+    trajectory_id: reflective_transit_pan
+    scene_path: datasets/scenes/reflective_transit_hall.pyscene
+
+  - lighting:
+      sequence: static
+    input_motion:
+      cut_frame: 32
+      amplitude_m: 1.1
+      sequence: camera_cut
+    animation: null
+    kind: camera_cut
+    input_seed: 7121
+    scene_id: FiligreeWorkshop
+    trajectory_id: filigree_workshop_cut
+    scene_path: datasets/scenes/filigree_workshop.pyscene
+
+  - lighting:
+      sequence: static
+    input_motion:
+      start_frame: 24
+      amplitude_m: 0.32
+      period_frames: 80
+      sequence: lateral_pan
+    animation: null
+    input_seed: 7122
+    kind: lateral_pan
+    scene_id: FiligreeWorkshop
+    trajectory_id: filigree_workshop_pan
+    scene_path: datasets/scenes/filigree_workshop.pyscene
+
+  - lighting:
+      sequence: static
+    input_motion:
+      cut_frame: 32
+      amplitude_m: 2.2
+      sequence: camera_cut
+    animation: null
+    kind: camera_cut
+    input_seed: 7131
+    scene_id: LayeredMesaVista
+    trajectory_id: layered_mesa_cut
+    scene_path: datasets/scenes/layered_mesa_vista.pyscene
+
+  - lighting:
+      sequence: static
+    input_motion:
+      start_frame: 24
+      amplitude_m: 0.62
+      period_frames: 80
+      sequence: lateral_pan
+    animation: null
+    input_seed: 7132
+    kind: lateral_pan
+    scene_id: LayeredMesaVista
+    trajectory_id: layered_mesa_pan
+    scene_path: datasets/scenes/layered_mesa_vista.pyscene
+
+  - lighting:
+      sequence: static
+    input_motion:
+      cut_frame: 32
+      amplitude_m: 1.3
+      sequence: camera_cut
+    animation: null
+    kind: camera_cut
+    input_seed: 7141
+    scene_id: ChiaroscuroStudio
+    trajectory_id: chiaroscuro_studio_cut
+    scene_path: datasets/scenes/chiaroscuro_studio.pyscene
+
+  - lighting:
+      sequence: static
+    input_motion:
+      start_frame: 24
+      amplitude_m: 0.36
+      period_frames: 80
+      sequence: lateral_pan
+    animation: null
+    input_seed: 7142
+    kind: lateral_pan
+    scene_id: ChiaroscuroStudio
+    trajectory_id: chiaroscuro_studio_pan
+    scene_path: datasets/scenes/chiaroscuro_studio.pyscene
+
+  - lighting:
+      sequence: static
+    animation:
+      clock:
+        time_scale: 1.0
+        framerate_hz: 60
+      enabled: true
+      retime_script: src/research_pipeline/data/animation.py
+      reference_hold_animation_usda: moving_occlusion_reference.usda
+      source_animation_usda: datasets/scenes/assets/moving_occlusion.usda
+    input_motion:
+      cut_frame: 32
+      amplitude_m: 1.45
+      sequence: camera_cut
+    kind: camera_cut
+    input_seed: 7151
+    scene_id: MovingOcclusionGallery
+    trajectory_id: moving_gallery_cut
+    scene_path: datasets/scenes/moving_occlusion_gallery.pyscene
+
+  - lighting:
+      sequence: static
+    animation:
+      clock:
+        time_scale: 1.0
+        framerate_hz: 60
+      enabled: true
+      retime_script: src/research_pipeline/data/animation.py
+      reference_hold_animation_usda: moving_occlusion_reference.usda
+      source_animation_usda: datasets/scenes/assets/moving_occlusion.usda
+    input_motion:
+      start_frame: 24
+      amplitude_m: 0.42
+      period_frames: 80
+      sequence: lateral_pan
+    input_seed: 7152
+    kind: lateral_pan
+    scene_id: MovingOcclusionGallery
+    trajectory_id: moving_gallery_pan
+    scene_path: datasets/scenes/moving_occlusion_gallery.pyscene
+
+  - lighting:
+      sequence: step
+      start_frame: 32
+      after_multiplier: 2.0
+    input_motion:
+      amplitude_m: 0.16
+      period_frames: 80
+      sequence: lateral_pan
+    input_seed: 631
+    animation: null
+    kind: lateral_pan
+    scene_id: DynamicOcclusion
+    status: optional_authorized_backfill_only
+    scene_path: datasets/scenes/dynamic_occlusion.pyscene
+    trajectory_id: dynamic_occlusion_lateral_pan_prepared_only
+    output_root_override: runs/benchmark/dynamic_occlusion_lateral_pan
+
+  - lighting:
+      sequence: static
+    input_motion:
+      cut_frame: 32
+      amplitude_m: 0.12
+      sequence: camera_cut
+    input_seed: 610
+    animation: null
+    kind: camera_cut
+    scene_id: HFGeometry
+    trajectory_id: extension_hf_geometry_camera_cut
+    scene_path: datasets/scenes/hf_geometry.pyscene
+
+  - lighting:
+      sequence: static
+    input_motion:
+      amplitude_m: 0.08
+      period_frames: 80
+      sequence: lateral_pan
+    input_seed: 611
+    animation: null
+    kind: lateral_pan
+    scene_id: HFGeometry
+    scene_path: datasets/scenes/hf_geometry.pyscene
+    trajectory_id: extension_hf_geometry_lateral_pan
+
+  - lighting:
+      sequence: static
+    input_motion:
+      cut_frame: 32
+      amplitude_m: 0.12
+      sequence: camera_cut
+    input_seed: 620
+    animation: null
+    kind: camera_cut
+    scene_id: GlossyMaterials
+    trajectory_id: extension_glossy_materials_camera_cut
+    scene_path: datasets/scenes/glossy_materials.pyscene
+
+  - lighting:
+      sequence: static
+    input_motion:
+      amplitude_m: 0.08
+      period_frames: 80
+      sequence: lateral_pan
+    input_seed: 621
+    animation: null
+    kind: lateral_pan
+    scene_id: GlossyMaterials
+    scene_path: datasets/scenes/glossy_materials.pyscene
+    trajectory_id: extension_glossy_materials_lateral_pan
+
+  - lighting:
+      sequence: step
+      start_frame: 32
+      after_multiplier: 2.0
+    input_motion:
+      cut_frame: 32
+      amplitude_m: 0.16
+      sequence: camera_cut
+    input_seed: 630
+    animation: null
+    kind: camera_cut
+    scene_id: DynamicOcclusion
+    trajectory_id: extension_dynamic_occlusion_camera_cut
+    scene_path: datasets/scenes/dynamic_occlusion.pyscene
+
+renderer:
+  clock:
+    time_scale: 1.0
+    framerate_hz: 60
+  spp_per_pass: 16
+  warmup_frames_per_pose: 2
+  existing_data_read_only: true
+  resolution_default: [960, 540]
+  reference_spp_per_realization: 256
+  reference_passes_per_realization: 16
+  output_root: runs/benchmark/datasets
+  manifest_output: runs/benchmark/render_units.json
+  input_capture_adapter: src/research_pipeline/data/generation.py
+  scene_capture_script: src/research_pipeline/data/falcor_capture.py
+  accumulated_reference_adapter: src/research_pipeline/experiments/diagnostics/targeted.py::_capture_accumulated_reference_poses
+
+defaults:
+  input:
+    spp: 1
+    color: linear_hdr_rgb
+    guides_required_pixel_aligned: true
+    aovs: [albedo, normal, motion_vector]
+
+  output:
+    status: planned_only
+    input_dir_template: "{output_root}/{trajectory_id}/inputs"
+    references_dir_template: "{output_root}/{trajectory_id}/references"
+
+  reference:
+    realization_a_spp: 256
+    realization_b_spp: 256
+    combined_nominal_spp: 512
+    combine: arithmetic_mean_linear_hdr_rgb
+    cross_trajectory_independence: not_claimed_without_runtime_rng_audit
+    a_b_sample_policy: consecutive_disjoint_PathTracer_frameCount_ranges_within_capture
+  frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+
+experiment_id: geometry_v2_revalidation
+
+schema: region_denoising_scene_expansion_generation_jobs_v1

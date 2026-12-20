@@ -1,0 +1,94 @@
+{
+  "dependency_note": "Region labels are offline targets measured against the independent reference for shared cache states. The model uses only age, motion, and input-change features.",
+  "design_fingerprint": "4fc31e4b0aac3791f79233ecd8be3120d5c64fa1c46330adfb80cc0a88a4b81b",
+  "folds": [
+    {
+      "fingerprint": "75a45098e407d3538a6e910fdc526bca9317699df61b9bf1ea448ac59d7b6813",
+      "model_path": "results/feature_predictor/models/six_scene_transfer/model_heldout_Arcade.json",
+      "model_sha256": "b15091f31e761dc780a05c65b5f2fdab42e4cb544a266b881b488ef1207896da",
+      "test_scene": "Arcade",
+      "training_rows": 3240,
+      "training_scenes": [
+        "Bunny",
+        "CornellBox",
+        "DynamicOcclusion",
+        "GlossyMaterials",
+        "HFGeometry"
+      ]
+    },
+    {
+      "fingerprint": "1dcaf0ba0e62ab50b8798b882f05fb3e93352086993cdd29ca0987b89d0562a4",
+      "model_path": "results/feature_predictor/models/six_scene_transfer/model_heldout_Bunny.json",
+      "model_sha256": "8eda318e51337a133adcaf68fc12999140f3b094c2af12fcdbaa0dda61c40a23",
+      "test_scene": "Bunny",
+      "training_rows": 4680,
+      "training_scenes": [
+        "Arcade",
+        "CornellBox",
+        "DynamicOcclusion",
+        "GlossyMaterials",
+        "HFGeometry"
+      ]
+    },
+    {
+      "fingerprint": "8bd459c57ab207917f9c9ae8ebe03eca22f5b6d1dc33f3d76eb030371db4ad6c",
+      "model_path": "results/feature_predictor/models/six_scene_transfer/model_heldout_CornellBox.json",
+      "model_sha256": "5a62a1207e1aaeffa4daec8adaed8699a691b5de47e64e2f32fa66f41d00f3e8",
+      "test_scene": "CornellBox",
+      "training_rows": 4680,
+      "training_scenes": [
+        "Arcade",
+        "Bunny",
+        "DynamicOcclusion",
+        "GlossyMaterials",
+        "HFGeometry"
+      ]
+    },
+    {
+      "fingerprint": "ab17262c879aa0f62cdfbe7ef3a924ead972c8b5890382e5df0b18e4d35fa1dd",
+      "model_path": "results/feature_predictor/models/six_scene_transfer/model_heldout_DynamicOcclusion.json",
+      "model_sha256": "0e2cad9fd2c0bda028d2d3b03947f56bbb0e121664450a1d5dd93e3d96587485",
+      "test_scene": "DynamicOcclusion",
+      "training_rows": 5040,
+      "training_scenes": [
+        "Arcade",
+        "Bunny",
+        "CornellBox",
+        "GlossyMaterials",
+        "HFGeometry"
+      ]
+    },
+    {
+      "fingerprint": "42a6023379bffed4d045c573de0e0fdc708ed578ea46efccae7fb0a92ffc04bb",
+      "model_path": "results/feature_predictor/models/six_scene_transfer/model_heldout_GlossyMaterials.json",
+      "model_sha256": "3b9e620c934f6a130c5133c65ae1e28392f8372e876a67edf3e3df2875dcb8cf",
+      "test_scene": "GlossyMaterials",
+      "training_rows": 4680,
+      "training_scenes": [
+        "Arcade",
+        "Bunny",
+        "CornellBox",
+        "DynamicOcclusion",
+        "HFGeometry"
+      ]
+    },
+    {
+      "fingerprint": "91e8d875815812248331070768e430715e363564dfca9c9ea853ff18a01a261a",
+      "model_path": "results/feature_predictor/models/six_scene_transfer/model_heldout_HFGeometry.json",
+      "model_sha256": "1bb8670ad23e1a7cddecaab540689df0a282b4c739dc3788fe4e3ea45caa4bce",
+      "test_scene": "HFGeometry",
+      "training_rows": 4680,
+      "training_scenes": [
+        "Arcade",
+        "Bunny",
+        "CornellBox",
+        "DynamicOcclusion",
+        "GlossyMaterials"
+      ]
+    }
+  ],
+  "labels_csv": "source-sha256:9f756fca67cf7a433caf2316124a48727e439f71bbc25e3d70f5f67f309efd40",
+  "labels_csv_sha256": "9f756fca67cf7a433caf2316124a48727e439f71bbc25e3d70f5f67f309efd40",
+  "scene_count": 6,
+  "schema": "final_extension_feature_predictor_loso_manifest_v1"
+}

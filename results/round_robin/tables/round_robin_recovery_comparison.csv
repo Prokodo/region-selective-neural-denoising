@@ -1,0 +1,17 @@
+method,metric,threshold_ratio,camera_cut_trajectories,recovered,right_censored_at_frame39,median_second_confirming_frame
+RoundRobinK4,HDR RMSE,1.1,12,10,2,39.0
+RoundRobinK4,HDR RMSE,1.25,12,10,2,39.0
+RoundRobinK4,HDR-FLIP,1.1,12,11,1,39.0
+RoundRobinK4,HDR-FLIP,1.25,12,11,1,38.0
+FeaturePredictor,HDR RMSE,1.1,12,11,1,39.0
+FeaturePredictor,HDR RMSE,1.25,12,11,1,38.0
+FeaturePredictor,HDR-FLIP,1.1,12,11,1,39.0
+FeaturePredictor,HDR-FLIP,1.25,12,11,1,38.0
+AgeMotion,HDR RMSE,1.1,12,1,11,38.0
+AgeMotion,HDR RMSE,1.25,12,3,9,37.0
+AgeMotion,HDR-FLIP,1.1,12,1,11,36.0
+AgeMotion,HDR-FLIP,1.25,12,2,10,37.0
+FullRUN,HDR RMSE,1.1,12,12,0,34.0
+FullRUN,HDR RMSE,1.25,12,12,0,34.0
+FullRUN,HDR-FLIP,1.1,12,12,0,34.0
+FullRUN,HDR-FLIP,1.25,12,12,0,34.0

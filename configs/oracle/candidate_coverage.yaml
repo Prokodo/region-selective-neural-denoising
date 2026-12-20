@@ -1,0 +1,42 @@
+schema: research_candidate_coverage_config_v1
+
+based_on:
+  cache_states: configs/oracle/sweep.yaml
+  input_quality_halo_regions: configs/experiments/independent_pilot.yaml
+
+coverage_sets:
+  original: reuse_exact_regions_from_hash_validated_shared_state_oracle_checkpoint
+  target_50:
+    target_unique_core_pixel_fraction: 0.5
+    selection: nested_original_support_then_deterministic_largest_empty_16px_aligned_rectangles
+    supplemental_core_size: up_to_the_configured_core_size_and_explicitly_recorded_per_region
+    supplemental_halo: configured_halo_clipped_only_at_image_boundaries
+    include_all_original_candidates: true
+    approximate_target: true
+  full_grid:
+    selection: disjoint_core_tiles_cover_all_in_frame_pixels
+    core_width_height: inherited_from_input_crop_minus_two_sided_halo
+    edge_policy: clip_context_at_image_boundary_and_allow_partial_terminal_core
+    off_image_padding: none
+
+budgets: [1, 4, 8]
+random_replicates: 5
+random_seed: 20261105
+delta_reference_disagreement_scales: [0.0, 0.5, 1.0, 2.0, 4.0]
+candidate_batch_size: 8
+heatmap_frame: 33
+
+cost_models:
+  levels: [ideal_pixel_proportional_model, context_aware_input_area_model]
+  measured_regional_cost: excluded
+  interpretation: Geometry only; no GPU timing.
+
+cache_integrity:
+  expected_source: previous_hash_validated_shared_state_oracle_checkpoint
+  criterion: exact_SHA256_of_reconstructed_predecision_cache_image
+
+predictor:
+  source: existing_LOSO_fold_checkpoint_for_each_heldout_scene
+  allowed_features: [age, motion, input_change]
+  reference_gain_labels_available_to_policy: false
+  refit_during_sweep: false

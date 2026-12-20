@@ -1,0 +1,19 @@
+{
+  "dataset_count": 12,
+  "experiment_id": "denoising_reference_revalidation_20261113",
+  "schema": "reference_revalidation_all_input_views_v1",
+  "view_manifest_sha256": {
+    "arcade_camera_cut_independent_128spp": "dcb18622fac50d9fc53e97449b3d27aa7c703eacae8aa13b74959fdade3c7872",
+    "arcade_lateral_pan_independent_128spp": "dd1e94fe1f61a00cde184db4393cd1e8e58742bcf90983edc1acab2946c8d3d1",
+    "bunny_camera_cut_independent_128spp": "3efc0fc94e9fe1bdf231fa6b748376512f6a589270f4f8af1adf8e448f876464",
+    "bunny_lateral_pan_independent_128spp": "7a7dea710a224d1e67e7cfa0813db37da6fd33595608f0ff8dc6609506762d9a",
+    "cornell_box_camera_cut_independent_128spp": "15b00fec6209b6dd3523c832810a43f78c80efb16c05b146d2c0bfd68a042ef4",
+    "cornell_box_lateral_pan_independent_128spp": "2f5cded0a49369533823e69ad69ec87d135a5926e6c27162fba99edaae6b5d4a",
+    "extension_dynamic_occlusion_camera_cut": "e62e7d47fca8db74cbba873293c07703bfe57d08a2f9fff566b7c68a937949c6",
+    "extension_glossy_materials_camera_cut": "e2c7fd990727cdb5144f28bb3d4c39039f07992c4987c11caffc0c881492b98f",
+    "extension_glossy_materials_lateral_pan": "819f76d289ecff48e082338792c9434908d6725026ed2eef4c3de73edd2d9773",
+    "extension_hf_geometry_camera_cut": "5cb89dc74b9896587401f58555e63f059f8708a41159b534b992be02a1113a53",
+    "extension_hf_geometry_lateral_pan": "7d62834c0d75a38f7ef17ec68910e984aa50e4ce4cbc00e9c2c0feb3d88e5d3f",
+    "extension_hf_geometry_static_64f": "9e3b3d7b3e539d64fc5ebcac276b4cdca90b549b7451d27d6d58e9373170ebef"
+  }
+}

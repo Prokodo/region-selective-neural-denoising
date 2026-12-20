@@ -1,0 +1,65 @@
+schema: cross_denoiser_phase_v1
+
+experiment:
+  id: cross_denoiser_pilot
+  output_root: runs/cross_denoiser_pilot
+  parent_experiment_id: denoising_extension_six_scene_20261107
+  original_experiment_id: denoising_independent_pilot_79f6192b19f8
+  protocol_lock_path: runs/cross_denoiser_pilot/protocol_lock.json
+  protocol_path: runs/cross_denoiser_pilot/reports/cross_denoiser_protocol.md
+  preserve_parent_artifacts: true
+
+hardware:
+  required_gpu: NVIDIA GeForce RTX 5060 Ti 16 GB
+  driver: 617.42
+  driver_model: Windows WDDM
+  other_gpu_contexts_policy: record_and_flag
+
+optix:
+  preferred_sdk: 9.1
+  installed_sdk_headers: 9.0
+  observed_driver_runtime: 9.1.2
+  model: HDR spatial
+  temporal: false
+  upscale2x: false
+  guides: [albedo, normal]
+  context_variants:
+    - name: experimental_small
+      halo_each_side_pixels: 48
+    - name: sdk_reported_overlap
+      halo_each_side_pixels: sdk_overlap_at_160_core
+
+oidn:
+  version: 2.5.1
+  modes: [HIGH, BALANCED]
+
+geometry:
+  policy: AgeMotion
+  budgets: [1, 4, 8]
+  nominal_core_pixels: [160, 160]
+  source: frozen final_extension OIDN region geometry
+  secondary_policy: FeaturePredictor_K4_if_existing_fold_checkpoint_is_valid
+
+datasets:
+  source: hash-validated entries in denoising_extension_six_scene_20261107 dataset registry
+  include_only_valid_registered_entries: true
+  original_target_short_trajectories: 12
+  currently_valid_short_trajectories_at_lock: 11
+  separate_long_control: extension_hf_geometry_static_64f
+
+metrics:
+  perceptual_acceptance_threshold: null
+  reference: mean_of_two_independent_64spp_pathtracer_runs
+  quality: [linear_hdr_mse, linear_hdr_rmse, NVIDIA_HDR_FLIP_v1_7]
+  timings: [gpu_resident_if_supported, synchronized_pipeline_latency]
+
+statistics:
+  scene_is_generalization_unit: true
+  frames_and_regions_are_not_independent: true
+  absolute_hdr_errors_pooled_across_scenes: false
+  process_repetitions_primary_for_timing_variability: 10
+
+validity:
+  output_hashes_required: true
+  input_aov_pixel_parity_required: true
+  timing_class_under_wddm: EXPLORATORY_WDDM

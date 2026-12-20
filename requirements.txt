@@ -1,0 +1,5 @@
+matplotlib==3.10.7
+numpy==2.3.5
+opencv-python==4.13.0.92
+pandas==2.3.3
+PyYAML==6.0.3

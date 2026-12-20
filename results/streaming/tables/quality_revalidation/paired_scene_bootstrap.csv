@@ -1,0 +1,11 @@
+comparison,metric,mean_paired_scene_difference,bootstrap_95pct_low,bootstrap_95pct_high,scene_clusters,method
+Age/Motion - FullRUN,hdr_rmse,0.32877645256315097,0.07032868951491579,0.734698788930162,12,"paired scene-cluster percentile bootstrap; two trajectories retained within scene; 20,000 resamples"
+Age/Motion - FullRUN,hdr_flip,0.051550578760119,0.031877317121446445,0.07259828025902,12,"paired scene-cluster percentile bootstrap; two trajectories retained within scene; 20,000 resamples"
+FeaturePredictor - FullRUN,hdr_rmse,0.023967681233874664,0.011526807450135892,0.04089547003137485,12,"paired scene-cluster percentile bootstrap; two trajectories retained within scene; 20,000 resamples"
+FeaturePredictor - FullRUN,hdr_flip,0.037770974044785056,0.019407438710913993,0.05856306192193491,12,"paired scene-cluster percentile bootstrap; two trajectories retained within scene; 20,000 resamples"
+Round-Robin - FullRUN,hdr_rmse,0.34994607129969607,0.06362087151710664,0.7379415679781262,12,"paired scene-cluster percentile bootstrap; two trajectories retained within scene; 20,000 resamples"
+Round-Robin - FullRUN,hdr_flip,0.03214964117796626,0.019412753429302636,0.045116377999268785,12,"paired scene-cluster percentile bootstrap; two trajectories retained within scene; 20,000 resamples"
+Age/Motion - FeaturePredictor,hdr_rmse,0.3048087713292763,0.04413419163326135,0.7209286055648931,12,"paired scene-cluster percentile bootstrap; two trajectories retained within scene; 20,000 resamples"
+Age/Motion - FeaturePredictor,hdr_flip,0.01377960471533394,0.006875172257423401,0.020682267674904626,12,"paired scene-cluster percentile bootstrap; two trajectories retained within scene; 20,000 resamples"
+Round-Robin - FeaturePredictor,hdr_rmse,0.32597839006582136,0.03408263932151015,0.7155024401833265,12,"paired scene-cluster percentile bootstrap; two trajectories retained within scene; 20,000 resamples"
+Round-Robin - FeaturePredictor,hdr_flip,-0.0056213328668188,-0.016237592782999855,0.0011341563246484536,12,"paired scene-cluster percentile bootstrap; two trajectories retained within scene; 20,000 resamples"
