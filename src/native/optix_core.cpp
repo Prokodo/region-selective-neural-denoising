@@ -713,7 +713,6 @@ private:
         const Image albedo = imageAt(deviceAddress(albedo_.ptr), width_, cropX, cropY, cropWidth, cropHeight);
         const Image normal = imageAt(deviceAddress(normal_.ptr), width_, cropX, cropY, cropWidth, cropHeight);
         const Image output = imageAt(deviceAddress(output_.ptr), width_, r.x, r.y, r.width, r.height);
-
         regional_.invoke(stream_, color, albedo, normal, output, r.x - cropX, r.y - cropY);
     }
 

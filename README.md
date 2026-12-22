@@ -1,62 +1,121 @@
 # Quantifying the limits of region-selective neural denoising
 
-This repository contains the research code, experiment configurations, and archived numerical evidence for
-a study of region-selective neural denoising in Monte Carlo path tracing.
+This repository contains the source code, experiment configurations, fitted models, and archived measurements for a study of neural denoising in Monte Carlo path tracing. 
+The renderer updates selected regions of a cached image and reuses the remaining pixels at their previous screen coordinates, without temporal reprojection.
 
-The study evaluates a spatial cache of denoised image regions that is updated over successive frames
-without temporal reprojection. It examines OIDN and OptiX quality, region scheduling, cross-scene
-prediction, reconstruction error, and GPU execution cost.
+The streaming experiments cover 12 scenes and 24 camera trajectories. 
+They compare regional and full-frame denoising with Intel Open Image Denoise (OIDN) and NVIDIA OptiX. 
+Separate analyses examine how long cached pixels remain accurate and how well a scheduler can predict which regions will benefit most from an update.
 
-## Contents
-
-- `src/`: denoising, scheduling, experiment, and analysis implementations.
-- `configs/` and `datasets/`: experiment settings, scene definitions, and dataset protocols.
-- `results/`: archived measurements, model checkpoints, and provenance records, indexed by SHA-256 in `results/manifest.json`.
-- `tests/`: CPU regression tests.
-
-New outputs are written under `runs/`, which is ignored by Git. Publication outputs are grouped by task:
-
-```text
-runs/publication/
-  campaigns/<run-id>/
-  exports/reproduction/<timestamp>/
-  exports/figures/<timestamp>/
-  analyses/area_weighting/<timestamp>/
-  analyses/feature_associations/<timestamp>/
-  validation/hdr_flip/<timestamp>/
-```
+**The numerical analyses can be reproduced on a CPU using the included records.**
+Recomputing image-quality metrics from the original pixels and repeating the GPU measurements require external inputs.
 
 ## Quick start
 
-Run the following commands from the repository root to validate the archived data and reproduce the numerical results on the CPU:
+Run the following PowerShell commands from the repository root. The project requires Python 3.11 or later. The example uses Python 3.14, the version tested for CPU analysis and figure generation. This workflow requires no CUDA installation, renderer, or NVIDIA GPU.
+
+### 1. Prepare the Python environment
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-test.lock.txt
+python -m pip check
+python research.py setup
+```
+
+### 2. Verify the archive and run the analysis
 
 ```powershell
 python research.py validate --scope release
 python research.py reproduce --profile publication --cpu-only
 ```
 
-The CPU workflows verify and export archived results without recalculating all image quality metrics from the original image sequences. 
-Repeating the rendering and denoising experiments requires external image datasets, reference sequences, scene assets, Falcor/Mogwai, OIDN, CUDA, and OptiX.
+The first command checks the archived files against the SHA-256 checksums in the [results manifest](results/manifest.json).
 
-Optional: `python research.py figures` exports figure 3 and supplementary figures S1–S7 from archived numerical records. 
-It does not generate the schematic in figure 1 or the image montage in figure 2 because the source assets are not included. 
-Run `python research.py s13` to recalculate the area-weighting analysis.
+The second command processes the archived measurements and writes the numerical exports to `runs/publication/exports/reproduction/<timestamp>/`. The original records remain in `results/`.
 
-See the [reproduction guide](docs/REPRODUCTION.md) for commands and prerequisites, [data availability](docs/DATA_AVAILABILITY.md)
-for the archived evidence, and [dependencies](docs/DEPENDENCIES.md) for external software and data requirements.
+### 3. Generate plots and check the supplementary analysis
+
+These commands are optional and can be run independently after setup.
+
+| Command                                   | Output                                              | Directory under `runs/publication/`    |
+|-------------------------------------------|-----------------------------------------------------|----------------------------------------|
+| `python research.py figures`              | Figure 3 and Supplementary figures S1–S7            | `exports/figures/<timestamp>/`         |
+| `python research.py s13`                  | Area-weighting analysis for Supplementary table S13 | `analyses/area_weighting/<timestamp>/` |
+| `python research.py test --scope release` | CPU regression test results                         | Console                                |
+
+## What the archive covers
+
+| Analysis                       | Scope                                                               |
+|--------------------------------|---------------------------------------------------------------------|
+| Streaming evaluation           | 12 scenes, 24 camera trajectories, frames 24–39                     |
+| Static control                 | 64 frames of HFGeometry                                             |
+| One-step oracle                | 6 trajectories, 270 cache states, 58,320 matched evaluation records |
+| Predictor transfer             | 6 training scenes and 6 test scenes                                 |
+| Leave-one-scene-out evaluation | 12 folds, each holding out one scene                                |
+| Predictor feature analysis     | 1,035 decision contexts across 12 scenes and 17 trajectories        |
+
+The archive includes regional training labels and fitted FeaturePredictor models. 
+For example, the Table S13 analysis uses these labels and the leave-one-scene-out checkpoints to recalculate the effect of area weighting.
+
+## Reproduction limits
+
+| Task                                                 | Available from the repository                                    | Additional requirements                                                                        |
+|------------------------------------------------------|------------------------------------------------------------------|------------------------------------------------------------------------------------------------|
+| Verify file integrity                                | Archived records and SHA-256 checksums                           | None beyond the Python environment                                                             |
+| Reproduce numerical summaries and plots              | Recorded measurements and analysis code                          | None for the exports listed above                                                              |
+| Recreate the Figure 1 schematic and Figure 2 montage | Neither is generated by the plotting command                     | Original artwork and source images                                                             |
+| Recalculate HDR-FLIP scores                          | Rescoring code and manifest specification                        | Original image pairs, matching manifest, and NVIDIA FLIP evaluator 1.7                         |
+| Repeat rendering and denoising experiments           | Experiment configurations, capture code, and native integrations | Scene assets, input sequences, auxiliary buffers, references, and a compatible GPU environment |
+| Remeasure GPU execution time                         | Archived timings and benchmark code                              | Compatible hardware, native runtimes, and benchmark inputs                                     |
+
+The CPU workflow uses recorded image-quality scores and timings. It cannot independently verify those measurements from the original images or establish the execution time on another GPU. See [Data availability](docs/DATA_AVAILABILITY.md) for the scope of the distributed data.
+
+## GPU experiments
+
+The original Windows environment used Falcor 9.0, OIDN 2.5.1, CUDA Toolkit 13.2, and OptiX SDK 9.0.0. The [environment record](docs/ENVIRONMENT.md) lists the hardware, driver, runtime versions, and compatibility requirements.
+
+Instructions for building the native components and integrating OptiX with Falcor are provided in [BUILD.md](docs/BUILD.md) and [FALCOR_SETUP.md](docs/FALCOR_SETUP.md). External datasets and runtime paths are described in [DEPENDENCIES.md](docs/DEPENDENCIES.md).
+
+Alternatively, a coding agent can prepare the local environment using the instructions in [AGENT_SETUP.md](docs/AGENT_SETUP.md). The procedure covers dependency installation, native compilation, and configuration checks without modifying the experimental implementation or running GPU experiments.
+
+Before starting an experiment, check the availability of the required datasets and runtime components:
+
+```powershell
+python research.py doctor --config configs/benchmark/runner.yaml
+python research.py reproduce --profile publication --dry-run
+```
+
+ The [reproduction guide](docs/REPRODUCTION.md) describes how to run and resume experiments once the prerequisites are available.
+
+## Repository layout
+
+| Path                   | Description                                                       |
+|------------------------|-------------------------------------------------------------------|
+| [src/](src/)           | Denoising, region scheduling, experiments, and numerical analysis |
+| [configs/](configs/)   | Experiment and runner configurations                              |
+| [datasets/](datasets/) | Dataset definitions, scene descriptions, and capture settings     |
+| [results/](results/)   | Archived measurements, training labels, and fitted models         |
+| [cmake/](cmake/)       | CMake files and the Falcor source patch                           |
+| [tests/](tests/)       | CPU regression tests                                              |
+| [docs/](docs/)         | Technical documentation                                           |
+| `runs/`                | Locally generated results and figures (excluded from Git)         |
 
 ## Documentation
 
-| Document                                                | Contents                                                                          |
-|---------------------------------------------------------|-----------------------------------------------------------------------------------|
-| [Reproduction guide](docs/REPRODUCTION.md)                   | Environment setup, CPU reproduction, figures, HDR-FLIP, and experiment execution. |
-| [Data availability](docs/DATA_AVAILABILITY.md)               | Distributed records and external inputs required for new experiments.             |
-| [Build instructions](docs/BUILD.md)                     | Native components and Falcor integration.                                         |
-| [Dependencies](docs/DEPENDENCIES.md)                    | External software, data paths, and runtime configuration.                         |
-| [Environment](docs/ENVIRONMENT.md)                      | Recorded hardware and software versions.                                          |
+| Guide                                          | Description                                                         |
+|------------------------------------------------|---------------------------------------------------------------------|
+| [Reproduction](docs/REPRODUCTION.md)           | Numerical reproduction, figure generation, and experiment execution |
+| [Data availability](docs/DATA_AVAILABILITY.md) | Archived datasets and external data requirements                    |
+| [Environment](docs/ENVIRONMENT.md)             | Experimental hardware and software versions                         |
+| [Dependencies](docs/DEPENDENCIES.md)           | Python packages, native libraries, and external data paths          |
+| [Native build](docs/BUILD.md)                  | Compilation and testing of native components                        |
+| [Falcor setup](docs/FALCOR_SETUP.md)           | Falcor configuration and OptiX integration                          |
+| [Agent setup](docs/AGENT_SETUP.md)             | Environment setup instructions for coding agents                    |
 
 ## License
 
-The source code is licensed under the [Apache License 2.0](LICENSE). Licensing information for external
-software and assets is provided in [THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md) and
-[ASSET_LICENSES.md](docs/ASSET_LICENSES.md).
+The source code is distributed under the [Apache License 2.0](LICENSE). 
+External software and scene assets retain their respective licenses.
+See [Third-party notices](docs/THIRD_PARTY_NOTICES.md) and [Asset licenses](docs/ASSET_LICENSES.md) for terms and attribution.

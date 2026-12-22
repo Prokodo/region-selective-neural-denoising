@@ -15,7 +15,7 @@ Archived results and their SHA-256 checksums are listed in [results/manifest.jso
 | Leave-one-scene-out evaluation | 12 held-out-scene folds                                             |
 | Predictor analysis             | 1,035 contexts from 12 scenes and 17 trajectories                   |
 
-Additional dataset metadata are provided in [datasets/manifest.yaml](../datasets/manifest.yaml). The catalog describes eight historical datasets, including the six parent trajectories from Arcade, Bunny, and CornellBox used in the predictor transfer evaluation.
+Additional dataset metadata are provided in [datasets/manifest.yaml](../datasets/manifest.yaml). 
 
 ## Image data
 

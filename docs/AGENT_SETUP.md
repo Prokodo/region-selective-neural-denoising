@@ -1,7 +1,26 @@
-# Environment Setup Runbook: Falcor, CUDA, OIDN and OptiX on Windows
+# Agent setup runbook: Falcor, CUDA, OIDN and OptiX on Windows
 
-You are setting up the build and runtime environment for this repository on Windows x64 with PowerShell. Execute the steps in order, and do not continue past a failed gate.
-Keep all downloaded SDKs, checkouts and build scratch files under the dedicated `toolchain/` directory so the source tree stays clean. Run every command from the repository root unless a step states otherwise.
+Your task is to make the existing project runnable on the machine on which you are invoked. Inspect the host environment, identify missing dependencies, and perform the necessary installation, configuration and build steps supported by the host platform.
+
+Adapt the setup procedure to the available hardware, operating system and installed software while preserving the project's original implementation and experimental configuration.
+
+The following directories are strictly read-only:
+
+- `configs/`
+- `datasets/`
+- `docs/`
+- `pdf/`
+- `results/`
+- `src/`
+- `tests/`
+
+Do not create, modify, move, rename or delete any files within these directories, including through build scripts, validation commands or automated tools.
+
+Keep all setup-related dependencies, temporary files, build artifacts and logs within the dedicated `toolchain/` directory. Do not modify the project to accommodate the host environment.
+
+If the host cannot satisfy a requirement, identify the limitation, complete all remaining compatible setup steps and report what is required to make the project runnable.
+
+Do not execute experiments, regenerate publication results or initiate GPU workloads.
 
 ## 1. Operating rules
 
@@ -9,19 +28,22 @@ Read these rules before running anything.
 
 1. **No GPU workloads.** Do not pass `--execute` or `--execute-gpu`, and do not start a campaign, unless the experiment owner has explicitly authorized it.
 2. **No destructive operations.** Preserve all local changes. Never run `git reset` or `git clean`, and never overwrite an existing directory; create a new session directory instead.
-3. **No substitutions.** Do not use a newer Falcor revision, a CPU-only OIDN build or a headers-only OptiX package. If a step fails, record the exact error message and stop.
+3. **No substitutions.** Do not use a newer Falcor revision, a CPU-only OIDN build or a headers-only OptiX package. If a gate fails, stop its dependent steps. Record the failing command, exit code and diagnostic, redacting secrets. Continue independent checks when safe.
+
 4. **No invented inputs.** Captured images, AOVs, references and scene assets are not public. The experiment owner must supply authorized paths; never guess them.
 5. **A build is not a reproduction.** A successful build or preflight does not show that the original image-level experiments can be reproduced.
 
 ## 2. Verification stages
 
-The procedure has three independent stages. Report each one separately.
+Use PASS, FAIL, BLOCKED or SKIPPED for each stage and substage. FAIL means an attempted verification failed. BLOCKED means a prerequisite is unavailable. SKIPPED means a check was deliberately omitted with a recorded reason. A missing input can block experiment readiness even when a diagnostic runs correctly.
 
-| Stage                         | Purpose                                                              | Requires GPU          |
-|-------------------------------|----------------------------------------------------------------------|-----------------------|
-| 1. CPU validation             | Validate the published data packet and export tables and figures     | No                    |
-| 2. Native and renderer builds | Compile Falcor, the OptiX plugin and the standalone worker           | No (compilation only) |
-| 3. Experiment preflight       | Report missing external data and runtimes without executing anything | No                    |
+Stop all execution if continuing risks overwriting user work, exposing credentials or starting an unauthorized workload. Write the report if safe. Do not edit tracked files, commit, push, accept licenses on someone else's behalf or change system software without authorization. Retry a transient download failure once in a fresh destination. Never retry by changing versions or disabling verification.
+
+| Stage                         | Purpose                                                                 | Requires GPU          |
+|-------------------------------|-------------------------------------------------------------------------|-----------------------|
+| 1. CPU validation             | Validate the published data packet and export tables and figures        | No                    |
+| 2. Native and renderer builds | Compile Falcor, the OptiX plugin and the standalone worker              | No (compilation only) |
+| 3. Experiment preflight       | Report missing external data and runtimes without launching experiments | No                    |
 
 Stage 1 can pass while GPU reproduction remains blocked.
 
@@ -37,7 +59,7 @@ Stage 1 can pass while GPU reproduction remains blocked.
 | OptiX SDK       | 9.0.0 (requires NVIDIA driver R570 or newer)                                                  |
 | OIDN            | 2.5.1 Windows x64 binaries including the CUDA device plugin                                   |
 
-Obtain every dependency from its publisher:
+After Stage 1, obtain missing native dependencies from its publisher:
 
 - [Falcor repository](https://github.com/NVIDIAGameWorks/Falcor), at the exact commit above.
 - [OptiX SDK 9.0.0 legacy downloads](https://developer.nvidia.com/designworks/optix/downloads/legacy), Windows 64-bit package. An NVIDIA Developer account and license acceptance may be required.
@@ -48,67 +70,103 @@ Falcor’s `setup.bat` fetches only the dependencies declared by the pinned chec
 
 ## 4. Session workspace
 
-Check the current worktree first. Then create an isolated session directory under `toolchain/`:
+Check the current worktree first and inspect any existing local changes before setup. Then create an isolated session directory under `toolchain/`:
 
 ```powershell
 $ErrorActionPreference = "Stop"
+if ($env:OS -ne "Windows_NT" -or -not [Environment]::Is64BitProcess) {
+    throw "Use a 64-bit Windows PowerShell process."
+}
+$repo = git rev-parse --show-toplevel
+if ($LASTEXITCODE -ne 0 -or (Resolve-Path $repo).Path -ne (Get-Location).Path) {
+    throw "Start at the Git repository root."
+}
+git status --short --untracked-files=normal
+if ($LASTEXITCODE -ne 0) { throw "Cannot inspect worktree." }
+git check-ignore -q -- toolchain/session_probe/report.md
+if ($LASTEXITCODE -ne 0) { throw "Verify toolchain ignore rules before writing." }
 $projectRoot   = (Resolve-Path .).Path
 $toolchainRoot = Join-Path $projectRoot "toolchain"
-$sessionId     = Get-Date -Format "yyyyMMdd_HHmmss"
+$sessionId     = Get-Date -Format "yyyyMMdd_HHmmss_fff"
 $sessionRoot   = Join-Path $toolchainRoot ("session_" + $sessionId)
 $vendorRoot    = Join-Path $sessionRoot "vendor"
 $falcorRoot    = Join-Path $vendorRoot "Falcor"
 
-New-Item -ItemType Directory -Force -Path $vendorRoot | Out-Null
-New-Item -ItemType Directory -Force -Path (Join-Path $sessionRoot "tmp") | Out-Null
+New-Item -ItemType Directory -Force -Path $toolchainRoot | Out-Null
+if (Test-Path -LiteralPath $sessionRoot) {
+    throw "Toolchain session already exists; choose a new session ID: $sessionRoot"
+}
+New-Item -ItemType Directory -Path $sessionRoot | Out-Null
+New-Item -ItemType Directory -Path $vendorRoot | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $sessionRoot "tmp") | Out-Null
 ```
 
-The repository must provide `toolchain/.gitignore`, which excludes SDKs, checkouts, Python environments, logs and build outputs from source control. Directory layout:
+The root `.gitignore` already excludes `/toolchain/`, including the downloaded SDKs, checkouts, Python environment, logs, build outputs, and the local setup report. A nested `toolchain/.gitignore` is not required. Directory layout:
 
-| Path                            | Content                     |
-|---------------------------------|-----------------------------|
-| `toolchain/.venv`               | Isolated Python environment |
-| `toolchain/session_<id>/vendor` | Falcor, OptiX SDK and OIDN  |
-| `toolchain/session_<id>/tmp`    | CMake build scratch files   |
-| `toolchain/SETUP_REPORT.md`     | Final setup report          |
+| Path                                     | Content                                                        |
+|------------------------------------------|----------------------------------------------------------------|
+| `toolchain/session_<id>/.venv`           | Isolated Python environment                                    |
+| `toolchain/session_<id>/vendor`          | Falcor, OptiX SDK and OIDN                                     |
+| `toolchain/session_<id>/tmp`             | CMake build scratch files                                      |
+| `toolchain/session_<id>/SETUP_REPORT.md` | Final setup report                                             |
+| `tmp/optix_standalone/`                  | Worker executable and runtime library emitted by `build-optix` |
 
-## 5. Toolchain check
+## 5. Execution and reporting
 
-Run these checks before downloading or building anything. Use a **Developer PowerShell for VS 2022** for all native build steps.
+Initialize the report before running checks. Append results after each step. If workspace creation is blocked, return the report in chat. Keep logs local and exclude credentials, private data and signed URLs.
 
 ```powershell
-python --version
+$report = Join-Path $sessionRoot "SETUP_REPORT.md"
+Set-Content -LiteralPath $report -Value "# Setup session $sessionId" -Encoding UTF8
+$venv = Join-Path $sessionRoot ".venv"
+$python = Join-Path $venv "Scripts/python.exe"
+git rev-parse HEAD
+if ($LASTEXITCODE -ne 0) { throw "Cannot identify project revision." }
 git --version
-cmake --version
-nvcc --version
-nvidia-smi
-where.exe cl
+py -3 --version
 ```
 
-If `cl.exe` is missing, install the **Desktop development with C++** workload and a Windows SDK, then reopen Developer PowerShell. 
-Do not install a different driver over a working one just to add the CUDA Toolkit; first check the OptiX release notes and the GPU vendor’s compatibility guidance.
+Record the project revision and versions. For every native command, including batch files, inspect `$LASTEXITCODE` immediately before running the next command. A nonzero exit fails the current step unless explicitly classified as a diagnostic below. PowerShell's error preference alone is insufficient. Run commands individually or insert explicit checks in scripts. Inspect Boolean checks and expected output as well.
 
-## 6. Stage 1: CPU validation
+Before using either shared output directory (`runs/publication/exports/` or `tmp/optix_standalone/`), check for existing entries, including hidden files and links. If populated or redirected, block only the affected write unless the CLI documents an isolated destination. Never delete or move prior results. Confirm new outputs are ignored by Git or use an authorized isolated workspace.
 
-Create an isolated Python environment and install the locked test dependencies:
+## 6. Stage 1 · CPU validation
+
+Verify Python 3.11+ and the presence of `research.py` and `requirements-test.lock.txt`. Use a verified Python executable if the launcher is unavailable. Keep the environment local to this session.
 
 ```powershell
-py -3 -m venv toolchain/.venv
-toolchain/.venv/Scripts/Activate.ps1
-python -m pip install -r requirements-test.lock.txt
+py -3 -m venv $venv
+& $python -m pip install -r requirements-test.lock.txt
+& $python -m pip check
 ```
 
 Validate the published data packet before touching any GPU dependency:
 
 ```powershell
-python -B research.py validate --scope release
-python -B research.py test --scope release
-python -B research.py reproduce --profile publication --cpu-only
+& $python -B research.py validate --scope release
+& $python -B research.py test --scope release
+& $python -B research.py reproduce --profile publication --cpu-only
 ```
 
 The CPU reproduction exports tables and figures from archived numerical records into `runs/publication/exports/`. It does not render scenes, run denoising, train models or execute GPU benchmarks.
 
-## 7. Pinned Falcor checkout
+**Gate** · Require successful validation, passing release tests and fresh table and figure exports. Record test counts and output paths. If validation fails, skip publication export. Record independent test results separately.
+
+## 7. Native prerequisites and pinned Falcor checkout
+
+Use Developer PowerShell for VS 2022. If a new shell is needed, restore the recorded session variables explicitly and verify all paths before resuming. Check each prerequisite separately.
+
+```powershell
+where.exe cl
+$env:VSCMD_VER
+cmake --version
+nvcc --version
+nvidia-smi
+```
+
+Confirm the x64 compiler, Windows SDK, CMake and CUDA Toolkit against Section 3. A missing compiler in a normal shell may indicate an uninitialized developer environment. Treat driver and GPU inventory as diagnostics. A missing GPU alone does not block compilation. Use nvcc to identify the installed toolkit. Resolve missing build prerequisites before compiling. Skip system installation unless authorized. A working driver must not be replaced just to install the toolkit.
+
+### Falcor source
 
 Never clone over an existing directory. If the target already exists, inspect it and use a new session directory.
 
@@ -120,6 +178,9 @@ if (Test-Path -LiteralPath $falcorRoot) {
 git clone https://github.com/NVIDIAGameWorks/Falcor.git $falcorRoot
 Set-Location $falcorRoot
 git checkout --detach 759aad033ff610fb0d82c74f7e0a508d0096d5f2
+if ((git rev-parse HEAD) -ne "759aad033ff610fb0d82c74f7e0a508d0096d5f2") {
+    throw "Unexpected Falcor revision."
+}
 git submodule sync --recursive
 git submodule update --init --recursive
 git rev-parse HEAD
@@ -131,13 +192,13 @@ git rev-parse HEAD
 .\setup.bat
 ```
 
-This step needs network access and can take a while. If Packman reports a download or access error, record the exact error and stop. Do not substitute a newer Falcor revision or dependency.
+This step needs network access and can take a while. If Packman reports a download or access error, record the exact error and stop the Falcor branch. Do not substitute a newer Falcor revision or dependency.
 
 ## 8. OptiX SDK 9.0.0
 
 Install the full Windows x64 SDK under `toolchain/session_<id>/vendor/OptiX_SDK_9.0.0`. The SDK root must directly contain `include/optix.h`. Do not use the headers-only `optix-dev` repository. Read and comply with the SDK’s `LICENSE.txt` before using or distributing it.
 
-The complete SDK is also published at the official [`NVIDIA/optix-sdk` v9.0.0 tag](https://github.com/NVIDIA/optix-sdk/tree/v9.0.0), which was used for this repository’s setup test. To fetch that exact tag:
+Choose exactly one source. The complete SDK is also published at the official [`NVIDIA/optix-sdk` v9.0.0 tag](https://github.com/NVIDIA/optix-sdk/tree/v9.0.0), which was used for this repository’s setup test. To fetch that exact tag:
 
 ```powershell
 $optixRoot = Join-Path $vendorRoot "OptiX_SDK_9.0.0"
@@ -157,6 +218,8 @@ if (-not (Test-Path -LiteralPath $optixHeader -PathType Leaf)) {
 $env:OPTIX_ROOT = $optixRoot
 ```
 
+Skip the following junction and dual-path check if Falcor setup failed. The verified standalone SDK remains usable for Section 11.
+
 Falcor’s OptiX render pass looks under `external/packman/optix`. Link that path to the SDK with a junction, without replacing an existing Packman directory:
 
 ```powershell
@@ -173,11 +236,11 @@ Test-Path -LiteralPath (Join-Path $env:OPTIX_ROOT "include/optix.h")
 Test-Path -LiteralPath (Join-Path $falcorOptixRoot "include/optix.h")
 ```
 
-**Gate:** both results must be `True`. Never point `OPTIX_ROOT` at an installer, a parent folder or a headers-only repository.
+**Gate** · Both results must be `True`. Record the resolved SDK revision or installer provenance and the SHA-256 of both headers using `Get-FileHash -Algorithm SHA256`. Verify that the Falcor path resolves to the selected SDK or a verified identical SDK tree. A matching header alone cannot establish full package identity. If the existing path conflicts, block the renderer build and leave it intact. Never point `OPTIX_ROOT` at an installer, a parent folder or a headers-only repository.
 
 ## 9. CUDA and OIDN
 
-Install a compatible NVIDIA driver and CUDA Toolkit. For the archived environment, use the CUDA 13.2 family recorded in `docs/ENVIRONMENT.md`; the OIDN 2.5.1 CUDA backend requires Toolkit 12.8 or newer. Confirm that `nvcc --version` reports the selected toolkit and that `nvidia-smi` lists the intended GPU.
+Use the CUDA 13.2 family recorded in `docs/ENVIRONMENT.md`. Record the exact toolkit version. Verify driver compatibility separately before reporting runtime readiness. Missing OIDN blocks OIDN readiness. Continue builds that do not depend on it.
 
 Extract the OIDN 2.5.1 Windows x64 ZIP into `toolchain/session_<id>/vendor/oidn-2.5.1`. The official archive creates a nested `oidn-2.5.1.x64.windows` directory. Verify both required DLLs and export the runtime path:
 
@@ -193,7 +256,7 @@ foreach ($dll in @("OpenImageDenoise.dll", "OpenImageDenoise_device_cuda.dll")) 
 $env:RESEARCH_OIDN_BIN = $oidnBin
 ```
 
-Do not substitute a CPU-only OIDN build for the configured CUDA backend. If the package lacks `OpenImageDenoise_device_cuda.dll`, stop and obtain or build a CUDA-enabled OIDN 2.5.1 with `OIDN_DEVICE_CUDA=ON` and CUDA Toolkit 12.8 or newer. Record its exact version and build provenance in `toolchain/SETUP_REPORT.md`.
+Do not substitute a CPU-only OIDN build for the configured CUDA backend. If the package lacks `OpenImageDenoise_device_cuda.dll`, obtain or, if authorized, build a CUDA-enabled OIDN 2.5.1 with `OIDN_DEVICE_CUDA=ON` and CUDA Toolkit 12.8 or newer. Record its exact version and build provenance in `toolchain/session_<id>/SETUP_REPORT.md`.
 
 ## 10. Stage 2a: patch and build Falcor
 
@@ -232,10 +295,13 @@ Set-Location $projectRoot
 
 ## 11. Stage 2b: standalone OptiX worker
 
+Return to the project root even if Section 10 failed. Verify the SDK and native toolchain independently. Apply the shared output guard in Section 5.
+
 This builds the project’s C-ABI library and worker executable. It compiles code only; it does not initialize OptiX on the GPU or run denoising.
 
 ```powershell
-python -B research.py build-optix `
+Set-Location $projectRoot
+& $python -B research.py build-optix `
   --optix-root $optixRoot `
   --build-dir (Join-Path $sessionRoot "tmp/optix_standalone_build")
 ```
@@ -250,41 +316,49 @@ $env:RESEARCH_OPTIX_DLL = Join-Path $projectRoot "tmp/optix_standalone/research_
 
 ## 12. Renderer and external data paths
 
-Set these in the same PowerShell session, using the actual directories authorized for this experiment:
+Export only verified renderer paths after the renderer gate passes. Clear stale overrides in the dedicated process before diagnostics. Never change persistent environment variables.
 
 ```powershell
 $env:FALCOR_ROOT = $falcorRoot
 $env:FALCOR_BIN = Join-Path $falcorRoot "build/windows-vs2022/bin/Release"
 $env:MOGWAI_EXE = Join-Path $env:FALCOR_BIN "Mogwai.exe"
-$env:FALCOR_MEDIA_ROOT = "<licensed Falcor media directory>"
-$env:RESEARCH_SCENE_ASSET_ROOT = "<registered scene asset directory>"
-$env:RESEARCH_DATA_ROOT = "<external root containing datasets and runner inputs>"
-$env:RESEARCH_EXISTING_VIEW_ROOT = "<external input-view directory>"
-$env:RESEARCH_EXISTING_VIEW_MANIFEST = "<matching view manifest>"
 ```
 
-The placeholders cannot be downloaded from this repository. Do not invent paths or use unrelated scene files; manifests and hashes must match the selected experiment configuration.
+Use only owner-authorized values for these process variables. Leave missing values unset and proceed to diagnostics.
 
-## 13. Stage 3: non-executing preflight
+| Variable                        | Expected input                      |
+|---------------------------------|-------------------------------------|
+| FALCOR_MEDIA_ROOT               | Licensed Falcor media directory     |
+| RESEARCH_SCENE_ASSET_ROOT       | Registered scene assets             |
+| RESEARCH_DATA_ROOT              | External datasets and runner inputs |
+| RESEARCH_EXISTING_VIEW_ROOT     | Captured input views                |
+| RESEARCH_EXISTING_VIEW_MANIFEST | Matching manifest file              |
+
+Check path types, readability and agreement with the selected configuration, manifests and available reference hashes. Report unverified identities explicitly. Never substitute sample scenes or generate missing captures.
+
+## 13. Stage 3 · Non-executing preflight
+
+Run both diagnostics independently if the Python environment works. Confirm the CLI supports the requested flags first. If a diagnostic exits nonzero solely because required inputs are absent, record its exit code and mark readiness BLOCKED. Treat unexpected errors as FAIL. If a safety flag is absent or ambiguous, do not infer safety. If either flag is true, stop immediately and report the incident.
 
 ```powershell
-python -B research.py doctor --config configs/benchmark/runner.yaml
-python -B research.py reproduce --profile publication --dry-run
+Set-Location $projectRoot
+& $python -B research.py doctor --config configs/benchmark/runner.yaml
+& $python -B research.py reproduce --profile publication --dry-run
 ```
 
 - `doctor` reports the installed runtime paths and identifies any missing external data.
 - The dry run must report `gpu_work_started: false` and `writes_performed: false`.
 - A dry run that lists missing external data is useful evidence, but it does not mean the GPU campaign is ready.
 
-Once the runtime is present, repeat the archived CPU regression check:
+Return to the project root before all diagnostics. Once the runtime is present, repeat the archived CPU regression check:
 
 ```powershell
-python -B research.py test --scope release
+& $python -B research.py test --scope release
 ```
 
 ## 14. Completion criteria
 
-Record the following independently in `toolchain/SETUP_REPORT.md`:
+Record the following independently in `toolchain/session_<id>/SETUP_REPORT.md`:
 
 | # | Item to report                                                                |
 |---|-------------------------------------------------------------------------------|
@@ -293,18 +367,26 @@ Record the following independently in `toolchain/SETUP_REPORT.md`:
 | 3 | Whether the OIDN 2.5.1 CUDA DLL and Falcor’s Mogwai and plugin files exist    |
 | 4 | OptiX SDK root, `include/optix.h` hash and the standalone worker build result |
 | 5 | `doctor` and dry-run statuses, including every missing external input         |
-| 6 | Whether any GPU command was run (must be `no` for setup verification)         |
+| 6 | Whether any GPU workload was run (must be `no` for setup verification)        |
 
 Full setup requires all external captured inputs, references, matching manifests and scene assets in addition to the renderer and runtime. Never infer successful end-to-end execution from compilation alone.
 
-## 15. Stop conditions
+## 15. Final handoff
 
-| Situation                                             | Action                                                 |
-|-------------------------------------------------------|--------------------------------------------------------|
-| Packman or `setup.bat` fails                          | Record the exact error and stop                        |
-| `git rev-parse HEAD` does not print the pinned commit | Stop; do not continue                                  |
-| `include/optix.h` is missing                          | Fix the SDK root; never use a headers-only package     |
-| `OpenImageDenoise_device_cuda.dll` is missing         | Obtain a CUDA-enabled OIDN 2.5.1, otherwise stop       |
-| A target directory already exists                     | Do not overwrite; start a new session directory        |
-| External data is missing                              | Request it from the experiment owner; do not invent it |
-| A step would start GPU work                           | Do not run it without explicit authorization           |
+Return to the project root and compare the final Git status with the initial snapshot. Report unexpected changes without reverting them. Include the project revision, session path, package sources, verified versions, CPU export inventory and all failed or skipped checks. Distinguish device inventory queries from GPU workloads.
+
+Use this summary in the report and in the final response. Replace each pending entry with a status and evidence.
+
+| Check                            | Status  | Evidence or blocker             |
+|----------------------------------|---------|---------------------------------|
+| CPU validation and release tests | Pending | Counts and failures             |
+| Publication export               | Pending | New tables and figures          |
+| Falcor and OptiX plugin          | Pending | Revision and artifacts          |
+| Standalone worker                | Pending | Executable and DLL              |
+| OIDN CUDA package                | Pending | Version and DLL paths           |
+| Doctor                           | Pending | Exit code and findings          |
+| Dry run                          | Pending | Exit code and both safety flags |
+| Post-setup regression            | Pending | Test counts                     |
+| External input readiness         | Pending | Missing or unverified inputs    |
+
+Conclude with the smallest remaining actions, grouped by owner. Request missing assets or approvals together. Explicitly state whether GPU work started. A complete setup establishes prerequisite availability only. Image-level reproduction remains unverified until a separately authorized experiment has run and its outputs have been checked.
