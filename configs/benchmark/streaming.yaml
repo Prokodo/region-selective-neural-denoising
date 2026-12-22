@@ -54,6 +54,7 @@ configurations:
     method: FeaturePredictor
     K: 4
     halo: 96
+
 process_repetitions: 10
 randomized_process_order: true
 

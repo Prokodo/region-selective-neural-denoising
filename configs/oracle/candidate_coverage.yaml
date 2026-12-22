@@ -19,12 +19,12 @@ coverage_sets:
     edge_policy: clip_context_at_image_boundary_and_allow_partial_terminal_core
     off_image_padding: none
 
+heatmap_frame: 33
 budgets: [1, 4, 8]
 random_replicates: 5
 random_seed: 20261105
-delta_reference_disagreement_scales: [0.0, 0.5, 1.0, 2.0, 4.0]
 candidate_batch_size: 8
-heatmap_frame: 33
+delta_reference_disagreement_scales: [0.0, 0.5, 1.0, 2.0, 4.0]
 
 cost_models:
   levels: [ideal_pixel_proportional_model, context_aware_input_area_model]

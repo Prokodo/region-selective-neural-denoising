@@ -1,5 +1,4 @@
 #usda 1.0
-# Geometry-corrected scene asset v2, created 2026-11-16.
 # Ground top is y=0; source occluder bottoms are y=0.
 (
     defaultPrim = "Root"

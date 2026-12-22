@@ -2,18 +2,18 @@ schema: cross_denoiser_phase_v1
 
 experiment:
   id: cross_denoiser_pilot
+  preserve_parent_artifacts: true
   output_root: runs/cross_denoiser_pilot
   parent_experiment_id: denoising_extension_six_scene_20261107
   original_experiment_id: denoising_independent_pilot_79f6192b19f8
   protocol_lock_path: runs/cross_denoiser_pilot/protocol_lock.json
   protocol_path: runs/cross_denoiser_pilot/reports/cross_denoiser_protocol.md
-  preserve_parent_artifacts: true
 
 hardware:
-  required_gpu: NVIDIA GeForce RTX 5060 Ti 16 GB
   driver: 617.42
   driver_model: Windows WDDM
   other_gpu_contexts_policy: record_and_flag
+  required_gpu: NVIDIA GeForce RTX 5060 Ti 16 GB
 
 optix:
   preferred_sdk: 9.1

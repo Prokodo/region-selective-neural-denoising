@@ -1,16 +1,19 @@
 schema: final_extension_design_v1
+
 experiment:
   id: denoising_extension_six_scene_20261107
   parent_experiment_id: denoising_independent_pilot_79f6192b19f8
   purpose: confirmatory_extension_quality_latency_generalization
   output_root: runs/six_scene_extension/denoising_extension_six_scene_20261107
   preserve_parent_artifacts: true
+
 hardware:
   required_device: NVIDIA GeForce RTX 5060 Ti
-  forbid_other_gpu_devices: true
   driver_model: WDDM
+  forbid_other_gpu_devices: true
   record_nvidia_smi_snapshot: true
   other_gpu_activity_policy: retain_and_flag
+
 scenes:
   new:
     - id: extension_hf_geometry
@@ -93,77 +96,13 @@ scenes:
   long_control:
     dataset_id: extension_hf_geometry_static_64f
     scene: HFGeometry
-    frames:
-      - 0
-      - 1
-      - 2
-      - 3
-      - 4
-      - 5
-      - 6
-      - 7
-      - 8
-      - 9
-      - 10
-      - 11
-      - 12
-      - 13
-      - 14
-      - 15
-      - 16
-      - 17
-      - 18
-      - 19
-      - 20
-      - 21
-      - 22
-      - 23
-      - 24
-      - 25
-      - 26
-      - 27
-      - 28
-      - 29
-      - 30
-      - 31
-      - 32
-      - 33
-      - 34
-      - 35
-      - 36
-      - 37
-      - 38
-      - 39
-      - 40
-      - 41
-      - 42
-      - 43
-      - 44
-      - 45
-      - 46
-      - 47
-      - 48
-      - 49
-      - 50
-      - 51
-      - 52
-      - 53
-      - 54
-      - 55
-      - 56
-      - 57
-      - 58
-      - 59
-      - 60
-      - 61
-      - 62
-      - 63
+    frames: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63]
+
     resolution: [960, 540]
     input_seed: 640
     reference_seeds: [20261213, 20261214]
     motion: {sequence: static}
     lighting: {sequence: static}
-    process_repetitions: 10
     configurations:
       - FullRUN_HIGH
       - FullRUN_BALANCED
@@ -179,6 +118,8 @@ scenes:
       - AgeMotion_K4_H96_BALANCED
       - AgeMotion_K8_H96_BALANCED
       - FeaturePredictor_K4_H96_BALANCED
+    process_repetitions: 10
+
 generation:
   input_spp: 1
   independent_reference_spp_per_seed: 64
@@ -187,6 +128,7 @@ generation:
   existing_data_read_only: true
   new_data_root: runs/six_scene_extension/denoising_extension_six_scene_20261107/datasets
   source_data_immutability: sha256_before_after
+
 oidn:
   version: 2.5.1
   backend: CUDA
@@ -207,12 +149,14 @@ oidn:
 
     - name: FeaturePredictor
       budget_regions: 4
+
   regional_halo_each_side_pixels: [48, 96]
   output_core_size_pixels: [160, 160]
   warmup_groups: 1
   process_repetitions: 10
   randomized_process_order: true
   random_seed: 20261107
+
 quality:
   reference: mean_of_two_independent_64spp_pathtracer_runs
   primary: global_pixel_weighted_linear_rgb_hdr_rmse
@@ -229,6 +173,7 @@ quality:
     user_acceptance_threshold: null
   reference_sensitivity: [seed_a, seed_b, mean_of_a_and_b]
   fullrun_equality: diagnostic_only
+
 timing:
   pipeline_latency: ready_host_aovs_to_synchronized_complete_result
   gpu_resident_latency: inputs_on_oidn_cuda_device_to_synchronized_inference_and_composition
@@ -236,12 +181,14 @@ timing:
   record_host_wall: true
   record_gpu_snapshot: true
   WDDM_isolation_claim: forbidden
+
 statistics:
   scene_is_generalization_unit: true
   trajectories_nested_in_scene: true
   frames_and_regions_are_not_independent_replicates: true
   process_repetitions_measure_timing_variability_only: true
   absolute_hdr_errors_pooled_across_scenes: false
+
 reporting:
   original_experiment_separate: true
   exclude_technical_pilot_from_confirmatory_analysis: true

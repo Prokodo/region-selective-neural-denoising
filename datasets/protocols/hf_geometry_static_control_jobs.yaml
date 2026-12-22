@@ -35,5 +35,4 @@ defaults:
     62, 63, 64, 65]
 
 experiment_id: hf_geometry_static_control
-
 schema: region_denoising_scene_expansion_generation_jobs_v1

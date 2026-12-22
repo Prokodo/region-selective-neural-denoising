@@ -195,9 +195,6 @@ optional_not_in_primary_cohort:
     dataset_id: dynamic_occlusion_lateral_pan_prepared_only
 
 static_control: separate_from_streaming_cohort
-
 new_scene_dataset_root: runs/benchmark/datasets
-
 schema: region_denoising_combined_12_scene_streaming_manifest_v1
-
 frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]

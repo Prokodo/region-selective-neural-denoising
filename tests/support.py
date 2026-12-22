@@ -25,21 +25,16 @@ def read_json(path: Path, *, encoding: str = "utf-8") -> Any:
     return parse_json(path.read_text(encoding = encoding))
 
 
+def read_csv_rows(path: Path, *, encoding: str = "utf-8-sig") -> tuple[list[str], list[dict[str, Any]]]:
+    with path.open("r", encoding = encoding, newline = "") as stream:
+        reader = csv.DictReader(stream)
+        fieldnames = list(reader.fieldnames or [])
+        rows = list(reader)
+        return fieldnames, rows
+
 def write_json(path: Path, value: Any, *, encoding: str = "utf-8", trailing_newline: bool = False, **dump_options: Any) -> None:
     text = json.dumps(value, **dump_options)
     if trailing_newline:
         text += "\n"
 
     path.write_text(text, encoding = encoding)
-
-
-def read_csv_rows(
-    path: Path,
-    *,
-    encoding: str = "utf-8-sig",
-) -> tuple[list[str], list[dict[str, Any]]]:
-    with path.open("r", encoding = encoding, newline = "") as stream:
-        reader = csv.DictReader(stream)
-        fieldnames = list(reader.fieldnames or [])
-        rows = list(reader)
-        return cast(list[str], fieldnames), cast(list[dict[str, Any]], rows)

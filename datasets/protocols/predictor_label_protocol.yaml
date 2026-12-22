@@ -57,31 +57,17 @@ state_schedules:
     description: Four predetermined regions are refreshed at each subsequent state.
 
 budgets: [1, 4, 8]
-
 core_px: [160, 160]
-
 random_replicates: 5
-
 candidate_halo_px: 48
-
 random_seed: 20261105
-
 resolution: [960, 540]
-
 candidate_core_grid: [6, 4]
-
 transition_frame_file_id: 33
-
 protocol_id: predictor_label_protocol
-
 artifact_namespace: predictor_labels_geometry_v2
-
 source_schedule_reference: configs/oracle/sweep.yaml
-
 schema: scene_expansion_12_predictor_label_protocol_v1
-
 source_worker: src/research_pipeline/workers/shared_state_oracle.py
-
 replacement_scene_ids: [DynamicOcclusion, GlossyMaterials, HFGeometry]
-
 frames: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]

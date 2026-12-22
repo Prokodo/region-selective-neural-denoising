@@ -179,9 +179,6 @@ missing_original_trajectory:
   historical_source_path: datasets/scenes/final_extension/dynamic_occlusion.pyscene
 
 frame_count_per_trajectory: 16
-
 protocol_id: trajectory_protocol
-
 schema: region_denoising_trajectory_manifest_v1
-
 frame_ids: [24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]

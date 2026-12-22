@@ -131,10 +131,6 @@ existing_scenes:
     historical_source_ast_sha256: 6bab698224509ca0dad62c65fb4954df2de4d989db69e0465af5275bbea48164
 
 registry_id: scene_registry
-
 core_geometry_px: [160, 160]
-
 schema: region_denoising_scene_registry_v1
-
-resolution_policy: Generated scenes use 960x540 with a clipped 6x4 grid of 160px cores. Arcade uses 1600x900 registered input
-  views.
+resolution_policy: Generated scenes use 960x540 with a clipped 6x4 grid of 160px cores. Arcade uses 1600x900 registered input views.

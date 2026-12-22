@@ -4,24 +4,24 @@ schema: research_experiment_config_v1
 dataset_id: arcade_camera_cut_independent_128spp
 
 oidn:
-  binary_dir: null
   model: RT
-  quality: high
   hdr: true
+  quality: high
+  binary_dir: null
   input_scale: 1.0
   expected_tile_overlap: 96
   expected_tile_alignment: 16
 
 regions:
+  grid_rows: 4
+  grid_columns: 4
   crop_width: 256
   crop_height: 256
   halo_each_side: 48
-  grid_columns: 4
-  grid_rows: 4
-  feature_candidate_count: 16
-  budget_regions: [1, 4, 8]
   quality_delta: null
+  budget_regions: [1, 4, 8]
   quality_delta_source: null
+  feature_candidate_count: 16
 
 gpu_profile:
   frame: 24
@@ -58,26 +58,26 @@ predictor:
   enabled: true
   method: ridge
   ridge_alpha: 1.0
-  features: [age, motion, input_change]
-  training_scenes: [Bunny, CornellBox]
   test_scenes: [Arcade]
   required_for_publication: true
+  training_scenes: [Bunny, CornellBox]
+  features: [age, motion, input_change]
 
 metrics:
-  pixel_error: linear_rgb_mse
   report_proxy_quality: true
+  pixel_error: linear_rgb_mse
   require_independent_reference_for_break_even: true
 
 statistics:
-  experimental_unit: independent_process
+  paired_policy_comparisons: true
   frame_rows_are_independent: false
   scene_bootstrap_minimum_scenes: 2
-  paired_policy_comparisons: true
+  experimental_unit: independent_process
 
 publication_requirements:
+  predictor_required: true
   minimum_independent_test_scenes: 3
   independent_reference_required: true
-  predictor_required: true
   predictor_train_test_scene_disjoint: true
 
 output:
