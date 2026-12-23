@@ -3,15 +3,15 @@ import json
 import random
 import shutil
 from pathlib import Path
+from typing import Any
 
 from ...data.catalog import dataset_frame_paths, load_yaml, resolve_path, validate_dataset
 from ...denoising.oidn_capi import oidn_implementation_record, resolve_oidn_binary_dir
 from ..diagnostics.gpu_cost_study import _latest_valid_source
 from ...core.io import atomic_write_json, sha256_file, stable_json
-from ...core.checkpoints import _valid_attempt
-from ...core.worker_execution import _launch_unit
-from ...core.checkpoints import _phase, _write_state
-from ...core.provenance import _fingerprint, utc_now
+from ...core.checkpoints import phase as _phase, valid_attempt as _valid_attempt, write_state as _write_state
+from ...core.worker_execution import launch_unit as _launch_unit
+from ...core.provenance import fingerprint as _fingerprint, utc_now
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -63,7 +63,7 @@ def _trajectory_sources(
     manifest: dict,
     study_config: dict,
     dataset_id: str,
-) -> dict:
+) -> dict[str, Any]:
 
     entry = dict(manifest[dataset_id])
     # Study-local repair for a completed, hash-verified attempt directory. Keep
@@ -154,24 +154,46 @@ def _trajectory_sources(
             raise FileNotFoundError(path)
 
     return {
-        "dataset_id": dataset_id, "scene_id": entry["scene_id"],
+        "dataset_id": dataset_id,
+        "scene_id": entry["scene_id"],
         "sequence_id": entry["sequence_id"],
         "sequence_type": "camera_cut" if "cut" in str(entry["sequence_id"]).lower() else "lateral_pan",
-        "frames": frames, "resolution": list(map(int, entry["resolution"])),
+        "frames": frames,
+        "resolution": list(map(int, entry["resolution"])),
         "input_dir": str(resolve_path(ROOT, entry["input_dir"])),
-        "input_patterns": {**entry["inputs"], "reference": entry.get("reference_pattern", entry.get("proxy_reference"))},
+        "input_patterns": {
+            **entry["inputs"],
+            "reference": entry.get("reference_pattern", entry.get("proxy_reference")),
+        },
         "reference_pattern": entry.get("reference_pattern", entry.get("proxy_reference")),
         "reference_kind": entry.get("reference_kind"),
         "independent_reference_available": True,
-        "motion_vector_pattern": str(resolve_path(ROOT, entry["motion_vector_pattern"].format(frame="{frame}"))),
-        "motion_vector_channels": list(map(int, entry.get("motion_vector_channels", [0, 1]))),
-        "regions_by_halo": regions_by_halo, "predictor_model": predictor_model,
-        "predictor_model_sha256": model_sources[next(k for k in model_sources if k.endswith("_model.json"))],
-        "predictor_metadata": {key: model_payload.get(key) for key in
-                               (
-                                   "heldout_scene", "training_scenes", "test_scenes", "alpha", "feature_names",
-                                   "normalization_fit_scope", "hyperparameter_selection"
-                               )},
+        "motion_vector_pattern": str(
+            resolve_path(
+                ROOT,
+                entry["motion_vector_pattern"].format(frame="{frame}"),
+            ),
+        ),
+        "motion_vector_channels": list(
+            map(int, entry.get("motion_vector_channels", [0, 1])),
+        ),
+        "regions_by_halo": regions_by_halo,
+        "predictor_model": predictor_model,
+        "predictor_model_sha256": model_sources[
+            next(key for key in model_sources if key.endswith("_model.json"))
+        ],
+        "predictor_metadata": {
+            key: model_payload.get(key)
+            for key in (
+                "heldout_scene",
+                "training_scenes",
+                "test_scenes",
+                "alpha",
+                "feature_names",
+                "normalization_fit_scope",
+                "hyperparameter_selection",
+            )
+        },
         "dataset_validation": validation, "quality_source_attempt": q_attempt["attempt_id"],
         "quality_source_sha256": q_attempt["record_sha256"],
         "decomposition_source_attempt": d_attempt["attempt_id"],
@@ -314,8 +336,11 @@ def run_streaming_feasibility(
                      ROOT / "configs" / "validation" / "quality_limits.yaml", MANIFEST_PATH
     ]
     source_files = [path for path in source_files if path.is_file()]
-    source_hashes = {str(path.resolve()): sha256_file(path) for path in source_files}
-    source_hashes.update(runtime["runtime_hashes"])
+    source_hashes: dict[str, str] = {str(path.resolve()): sha256_file(path) for path in source_files}
+    runtime_hashes = runtime.get("runtime_hashes", {})
+
+    if isinstance(runtime_hashes, dict):
+        source_hashes.update({str(path): str(digest) for path, digest in runtime_hashes.items()})
     source_hashes[oidn_implementation["path"]] = oidn_implementation["sha256"]
     config_hash = sha256_file(config_path)
     input_hashes = {dataset_id: trajectory["input_frame_hashes"]
@@ -398,7 +423,10 @@ def run_streaming_feasibility(
                 "Pixel-weighted global linear-RGB HDR MSE/RMSE against the registered independent mean of "
                 "two PathTracer 64-SPP references; no perceptual threshold is selected."
             ),
-            "repetition_unit": "Independent worker processes; frames within one sequence are paired repeated measures and are not independent scenes.",
+            "repetition_unit": (
+                "Independent worker processes; frames within one sequence are "
+                "paired repeated measures and are not independent scenes."
+            ),
         },
     }
     design["design_fingerprint"] = _fingerprint({key: value for key, value in design.items() if key != "frozen_utc"})
@@ -446,41 +474,61 @@ def run_streaming_feasibility(
     # then both lifecycles and all repetitions consume this exact hash-checked image.
     for dataset_id in target_trajectory_ids:
         trajectory = trajectories[dataset_id]
-        job = _job_base(
+        job: dict[str, Any] = _job_base(
             trajectory,
             runtime,
             study_config,
-            design["design_fingerprint"],
+            str(design["design_fingerprint"]),
             exp_dir / "measurements" / "streaming_feasibility" / f"frozen_cache_{dataset_id}",
             1,
         )
         job.update(
-            {"replay_mode": "frozen_cache_init", "lifecycle": "existing", "policy": "FullRUN", "budget_regions": 1, "sample_frames": []},
+            {
+                "replay_mode": "frozen_cache_init",
+                "lifecycle": "existing",
+                "policy": "FullRUN",
+                "budget_regions": 1,
+                "sample_frames": [],
+            },
         )
         unit_key = f"frozen_cache_init_{dataset_id}"
         payload = {
-            "job": job, "design_fingerprint": design["design_fingerprint"],
-            "input_hashes": trajectory["input_frame_hashes"], "source_hashes": source_hashes,
-            "worker_sha256": sha256_file(worker)
+            "job": job,
+            "design_fingerprint": design["design_fingerprint"],
+            "input_hashes": trajectory["input_frame_hashes"],
+            "source_hashes": source_hashes,
+            "worker_sha256": sha256_file(worker),
         }
         record, info = _launch(exp_dir, state, worker, unit_key, job, payload, force)
         reused_units += int(bool(info.get("reused")))
 
         if record is None:
-            failures.append({"unit": unit_key, "failure": info.get("attempt", {}).get("failure")})
+            failures.append(
+                {
+                    "unit": unit_key,
+                    "failure": info.get("attempt", {}).get("failure"),
+                },
+            )
             break
 
         cache_info = record.get("first_frame", {})
         cache_path = Path(cache_info.get("frozen_cache_path", ""))
 
-        if (not cache_path.is_file() or sha256_file(cache_path) != cache_info.get("frozen_cache_sha256")
-            or record.get("reference_kind") is None):
+        cache_hash_matches = (
+            cache_path.is_file()
+            and sha256_file(cache_path) == cache_info.get("frozen_cache_sha256")
+        )
+        if not cache_hash_matches or record.get("reference_kind") is None:
             failures.append(
                 {"unit": unit_key, "failure": "frozen FullRUN initialization cache failed integrity"},
             )
             break
 
-        frozen_caches[dataset_id] = {"path": str(cache_path.resolve()), "sha256": cache_info["frozen_cache_sha256"], "record": record}
+        frozen_caches[dataset_id] = {
+            "path": str(cache_path.resolve()),
+            "sha256": cache_info["frozen_cache_sha256"],
+            "record": record,
+        }
         records.append((unit_key, record))
 
     if failures:
@@ -504,7 +552,14 @@ def run_streaming_feasibility(
         sample_frames: list[int],
     ) -> None:
         out_dir = exp_dir / "measurements" / "streaming_feasibility" / unit_key
-        job = _job_base(trajectory, runtime, study_config, design["design_fingerprint"], out_dir, replicate)
+        job: dict[str, Any] = _job_base(
+            trajectory,
+            runtime,
+            study_config,
+            str(design["design_fingerprint"]),
+            out_dir,
+            replicate,
+        )
         job.update({
             "lifecycle": lifecycle, "replay_mode": replay_mode, "policy": policy,
             "budget_regions": budget, "sample_frames": sample_frames,
@@ -612,8 +667,13 @@ def run_streaming_feasibility(
         reused_units += int(bool(info.get("reused")))
 
         if record is None:
+            attempt = info.get("attempt", {})
             failures.append(
-                {"unit": unit_key, "failure": info.get("attempt", {}).get("failure"), "returncode": info.get("attempt", {}).get("returncode")},
+                {
+                    "unit": unit_key,
+                    "failure": attempt.get("failure"),
+                    "returncode": attempt.get("returncode"),
+                },
             )
             _phase(state, "streaming_feasibility", "INCOMPLETE" if completed else "BLOCKED",
                 f"Stopped at worker failure {unit_key}; the attempt and logs are checkpointed.",
@@ -634,9 +694,12 @@ def run_streaming_feasibility(
             _write_state(state_path, state)
 
     parity_failures = []
-    persistent_runs = [(key, record) for key, record in completed
-                       if record.get("lifecycle") == "persistent"
-                       and record.get("replay_mode") != "frozen_cache_init"]
+    persistent_runs = [
+        (key, record)
+        for key, record in completed
+        if record.get("lifecycle") == "persistent"
+        and record.get("replay_mode") != "frozen_cache_init"
+    ]
 
     for key, record in persistent_runs:
         parity = record.get("parity_validation", {})
@@ -665,7 +728,11 @@ def run_streaming_feasibility(
         phase_status = "EXPLORATORY"
         detail = ""
 
-    _phase(state, "streaming_feasibility", phase_status, detail,
+    _phase(
+        state,
+        "streaming_feasibility",
+        phase_status,
+        detail,
         design_fingerprint=design["design_fingerprint"],
         completed_process_units=len(completed),
         planned_process_units=(len(scheduled) + len(records) if smoke_only else expected_full),
@@ -673,7 +740,9 @@ def run_streaming_feasibility(
         timing_status=("EXPLORATORY" if not failures else "INCOMPLETE"),
         persistent_parity_failures=parity_failures,
         wddm_expected=True, nsight_systems_available=bool(nsight["nsys"]),
-        smoke_only=smoke_only, failures=failures)
+        smoke_only=smoke_only,
+        failures=failures,
+    )
     _write_state(state_path, state)
     metadata["last_run_utc"] = utc_now()
     metadata["streaming_feasibility"] = {

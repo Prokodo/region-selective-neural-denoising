@@ -15,14 +15,16 @@ from ...core.hardware import gpu_execution_fingerprint
 from ...denoising.oidn_capi import oidn_implementation_record, resolve_oidn_binary_dir
 
 from ...data.catalog import resolve_path
-from ..diagnostics.gpu_cost_study import _cuda_runtime_path
+from ..diagnostics.gpu_cost_study import cuda_runtime_path
 
 
 from ...core.io import (
-    canonical_digest as _shared_digest,
-    sha256_file as _shared_sha,
-    utc_now as _shared_utc,
+    atomic_write_json_sorted_newline as _atomic_json,
+    canonical_digest,
+    sha256_file,
+    utc_now,
 )
+from ...core.config import read_yaml_mapping as _load_yaml
 
 ROOT = Path(__file__).resolve().parents[4]
 SCHEMA = "scene_expansion_12_runner_v1"
@@ -49,30 +51,6 @@ CORRECTED_ORIGINAL_SCENE_FILES = {
 EXPECTED_FRAMES = tuple(range(24, 40))
 
 
-def _utc() -> str:
-    return _shared_utc()
-
-
-def _sha(path: Path) -> str:
-    return _shared_sha(Path(path))
-
-
-def _digest(value: Any) -> str:
-    return _shared_digest(value)
-
-
-def _atomic_json(path: Path, value: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-
-    with temp.open("w", encoding="utf-8", newline="\n") as stream:
-        json.dump(value, stream, indent=2, sort_keys=True, ensure_ascii=False)
-
-        stream.write("\n")
-        stream.flush()
-        os.fsync(stream.fileno())
-
-    os.replace(temp, path)
 
 
 def _rooted(value: str | Path, base: Path = ROOT) -> Path:
@@ -107,15 +85,6 @@ def _asset_path(value: str | Path) -> Path:
             return candidate
 
     return local
-
-
-def _load_yaml(path: Path) -> dict:
-    value = yaml.safe_load(path.read_text(encoding="utf-8"))
-
-    if not isinstance(value, dict):
-        raise ValueError(f"Expected a YAML mapping: {path}")
-
-    return value
 
 
 def load_configuration(config_path: Path) -> tuple[dict, Path]:
@@ -221,6 +190,9 @@ def _load_existing_view_catalog(
 ) -> tuple[dict, Path]:
     """Load and validate the pinned cohort catalog required for external input views."""
     catalog_path = path or _existing_view_catalog_path(config, required=True)
+
+    if catalog_path is None:
+        raise ValueError("An existing 512-SPP input-view catalog path is required")
 
     if not catalog_path.is_file():
         raise FileNotFoundError(f"Existing 512-SPP input-view catalog is missing: {catalog_path}")
@@ -421,7 +393,7 @@ def _scene_expansion_manifest_entry(config: dict, row: dict) -> dict:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     complete = json.loads(complete_path.read_text(encoding="utf-8"))
 
-    if complete.get("status") != "COMPLETE" or complete.get("input_manifest_sha256") != _sha(manifest_path):
+    if complete.get("status") != "COMPLETE" or complete.get("input_manifest_sha256") != sha256_file(manifest_path):
         raise ValueError(f"Generated dataset is not hash-valid and complete: {row['dataset_id']}")
 
     frame_table = manifest.get("frames", {})
@@ -453,9 +425,9 @@ def _scene_expansion_manifest_entry(config: dict, row: dict) -> dict:
         "resolution": list(map(int, manifest.get("resolution", row.get("resolution", [960, 540])))),
         "input_dir": str(inputs_dir.resolve()),
         "input_manifest": str(manifest_path.resolve()),
-        "input_manifest_sha256": _sha(manifest_path),
+        "input_manifest_sha256": sha256_file(manifest_path),
         "generation_complete": str(complete_path.resolve()),
-        "generation_complete_sha256": _sha(complete_path),
+        "generation_complete_sha256": sha256_file(complete_path),
         "inputs": {name: f"frame{{frame:04d}}_{name}.pfm" for name in ("color", "albedo", "normal")},
         "reference_pattern": "frame{frame:04d}_reference.pfm",
         "motion_vector_pattern": motion_pattern,
@@ -508,7 +480,7 @@ def resolve_trajectory(config: dict, row: dict, require_files: bool = False) -> 
     if not isinstance(view, dict) or view.get("schema") != EXISTING_VIEW_MANIFEST_SCHEMA:
         raise ValueError(f"Unsupported existing 512-SPP input-view manifest schema: {manifest_path}")
 
-    if _sha(manifest_path) != expected_view_hash:
+    if sha256_file(manifest_path) != expected_view_hash:
         raise ValueError(
             f"Existing 512-SPP input-view manifest is not pinned by its cohort catalog: {manifest_path}",
         )
@@ -537,7 +509,7 @@ def resolve_trajectory(config: dict, row: dict, require_files: bool = False) -> 
         declared_spp = source_record.get("combined_spp", reference_record.get("samples_per_pixel"))
         reference_record["samples_per_pixel"] = declared_spp
         source_record["reference"] = reference_record
-        source_record["frame_state_id"] = str(source_record.get("state_id", f"{row['dataset_id']}/frame_{frame:04d}"))
+        source_record["frame_state_id"] = str(source_record.get("state_id", f"{row['dataset_id']}/frame_{int(frame):04d}"))
         normalized_frames[str(frame)] = source_record
 
     input_dir = manifest_path.parent
@@ -547,9 +519,9 @@ def resolve_trajectory(config: dict, row: dict, require_files: bool = False) -> 
         "frames": frames,
         "input_dir": str(input_dir.resolve()),
         "input_manifest": str(manifest_path.resolve()),
-        "input_manifest_sha256": _sha(manifest_path),
+        "input_manifest_sha256": sha256_file(manifest_path),
         "input_view_catalog": str(catalog_path.resolve()),
-        "input_view_catalog_sha256": _sha(catalog_path),
+        "input_view_catalog_sha256": sha256_file(catalog_path),
         "original_source_manifest_sha256": view.get("source_manifest_sha256"),
         "inputs": {name: f"frame{{frame:04d}}_{name}.pfm" for name in ("color", "albedo", "normal")},
         "reference_pattern": "frame{frame:04d}_reference.pfm",
@@ -594,7 +566,7 @@ def _required_data_files(entry: dict) -> list[dict[str, Any]]:
     for frame in frames:
         record = manifest[str(frame)]
         state_id = str(
-            record.get("frame_state_id", record.get("state_id", f"{entry['dataset_id']}/frame_{frame:04d}")),
+            record.get("frame_state_id", record.get("state_id", f"{entry['dataset_id']}/frame_{int(frame):04d}")),
         )
         state_fingerprint = record.get("state_fingerprint")
         identity_provenance = ("complete_render_state_fingerprint" if state_fingerprint
@@ -648,13 +620,13 @@ def _audit_data_entry(config: dict, entry: dict) -> dict:
     """Hash input/reference files once, then store a stat-checked immutable audit marker."""
     manifest_path = Path(entry["input_manifest"])
 
-    if not manifest_path.is_file() or _sha(manifest_path) != entry["input_manifest_sha256"]:
+    if not manifest_path.is_file() or sha256_file(manifest_path) != entry["input_manifest_sha256"]:
         raise ValueError(f"Input manifest is missing or changed: {manifest_path}")
 
     complete_path = Path(entry["generation_complete"]) if entry.get("generation_complete") else None
 
     if complete_path is not None:
-        if not complete_path.is_file() or _sha(complete_path) != entry["generation_complete_sha256"]:
+        if not complete_path.is_file() or sha256_file(complete_path) != entry["generation_complete_sha256"]:
             raise ValueError(f"Generation completion record is missing or changed: {complete_path}")
 
     marker_path = _dataset_audit_path(config, str(entry["dataset_id"]))
@@ -665,7 +637,7 @@ def _audit_data_entry(config: dict, entry: dict) -> dict:
         record = entry["frame_manifest"][str(frame)]
         ref = record.get("reference", {})
         spp = ref.get("samples_per_pixel") if isinstance(ref, dict) else None
-        manifest_spp[frame] = int(spp) if spp is not None else None
+        manifest_spp[frame] = int(spp) if isinstance(spp, (int, float, str)) else None
 
         if manifest_spp[frame] != 512:
             raise ValueError(
@@ -707,7 +679,7 @@ def _audit_data_entry(config: dict, entry: dict) -> dict:
                     f"Audited source file changed; preserve the old run and prepare a new dataset ID: {path}",
                 )
 
-        marker_sha = _sha(marker_path)
+        marker_sha = sha256_file(marker_path)
         return {
             "path": str(marker_path.resolve()), "sha256": marker_sha,
             "file_count": len(existing["files"]), "status": "REUSED_STAT_VALIDATED_AUDIT"
@@ -723,7 +695,7 @@ def _audit_data_entry(config: dict, entry: dict) -> dict:
         if not path.is_file():
             raise FileNotFoundError(f"Missing {item['role']} frame {item['frame']}: {path}")
 
-        digest = _sha(path)
+        digest = sha256_file(path)
 
         if item.get("manifest_sha256") and digest != item["manifest_sha256"]:
             raise ValueError(f"Hash mismatch for {item['role']} frame {item['frame']}: {path}")
@@ -738,7 +710,8 @@ def _audit_data_entry(config: dict, entry: dict) -> dict:
 
             if previous_state != str(item["state_id"]):
                 raise ValueError(
-                    "A reference file is shared by distinct frame-state IDs; this runner requires explicit full-identity deduplication",
+                "A reference file is shared by distinct frame-state IDs; "
+                "this runner requires explicit full-identity deduplication",
                 )
 
         stat = path.stat()
@@ -755,15 +728,15 @@ def _audit_data_entry(config: dict, entry: dict) -> dict:
         "generation_complete": str(complete_path.resolve()) if complete_path else None,
         "generation_complete_sha256": entry.get("generation_complete_sha256"),
         "frame_ids": list(map(int, entry["frames"])), "reference_spp_by_frame": manifest_spp,
-        "inventory_sha256": _digest(expected_inventory), "files": files, "audited_utc": _utc()
+        "inventory_sha256": canonical_digest(expected_inventory), "files": files, "audited_utc": utc_now()
     }
-    marker["audit_fingerprint"] = _digest({key: marker[key] for key in (
+    marker["audit_fingerprint"] = canonical_digest({key: marker[key] for key in (
         "trajectory_id", "scene_id", "input_manifest_sha256", "input_view_catalog_sha256",
         "generation_complete_sha256",
         "frame_ids", "reference_spp_by_frame", "inventory_sha256", "files"
     )})
     _atomic_json(marker_path, marker)
-    return {"path": str(marker_path.resolve()), "sha256": _sha(marker_path), "file_count": len(files), "status": "VALIDATED"}
+    return {"path": str(marker_path.resolve()), "sha256": sha256_file(marker_path), "file_count": len(files), "status": "VALIDATED"}
 
 
 def _validate_entry_files(config: dict, entry: dict) -> dict:
@@ -778,7 +751,7 @@ def _validate_entry_files(config: dict, entry: dict) -> dict:
     if marker.get("schema") != "scene_expansion_12_dataset_audit_v1" or marker.get("status") != "VALIDATED":
         raise ValueError(f"Dataset audit is not validated: {marker_path}")
 
-    expected_audit_fingerprint = _digest({key: marker[key] for key in (
+    expected_audit_fingerprint = canonical_digest({key: marker[key] for key in (
         "trajectory_id", "scene_id", "input_manifest_sha256", "input_view_catalog_sha256",
         "generation_complete_sha256",
         "frame_ids", "reference_spp_by_frame", "inventory_sha256", "files"
@@ -788,7 +761,7 @@ def _validate_entry_files(config: dict, entry: dict) -> dict:
         raise ValueError("Dataset audit marker failed its internal fingerprint check")
 
     if marker.get("input_manifest_sha256") != entry["input_manifest_sha256"] or \
-        marker.get("inventory_sha256") != _digest(_required_data_files(entry)):
+        marker.get("inventory_sha256") != canonical_digest(_required_data_files(entry)):
         raise ValueError("Input inventory changed after its one-time content audit")
 
     if entry.get("generation_complete_sha256") != marker.get("generation_complete_sha256"):
@@ -815,22 +788,22 @@ def _validate_entry_files(config: dict, entry: dict) -> dict:
         if item.get("manifest_sha256") not in (None, row["sha256"]):
             raise ValueError(f"Manifest hash does not match the audited source file: {path}")
 
-    if _sha(Path(entry["input_manifest"])) != entry["input_manifest_sha256"]:
+    if sha256_file(Path(entry["input_manifest"])) != entry["input_manifest_sha256"]:
         raise ValueError(f"Input manifest hash changed: {entry['input_manifest']}")
 
     if entry.get("input_view_catalog"):
         catalog_path = Path(entry["input_view_catalog"])
 
-        if not catalog_path.is_file() or _sha(catalog_path) != entry["input_view_catalog_sha256"]:
+        if not catalog_path.is_file() or sha256_file(catalog_path) != entry["input_view_catalog_sha256"]:
             raise ValueError(f"Existing input-view catalog is missing or changed: {catalog_path}")
 
     if entry.get("generation_complete"):
         complete_path = Path(entry["generation_complete"])
 
-        if not complete_path.is_file() or _sha(complete_path) != entry["generation_complete_sha256"]:
+        if not complete_path.is_file() or sha256_file(complete_path) != entry["generation_complete_sha256"]:
             raise ValueError(f"Generation completion record is missing or changed: {complete_path}")
 
-    return {"path": str(marker_path.resolve()), "sha256": _sha(marker_path), "audit_fingerprint": marker["audit_fingerprint"]}
+    return {"path": str(marker_path.resolve()), "sha256": sha256_file(marker_path), "audit_fingerprint": marker["audit_fingerprint"]}
 
 
 def _regions(width: int, height: int, halo: int, core: int = 160) -> list[dict]:
@@ -887,6 +860,13 @@ def _build_plan(config: dict, include_optional_backfill: bool = False,
                 include_optix: bool = False,
                 trajectory_ids: list[str] | None = None,
                 configuration_ids: list[str] | None = None) -> dict:
+    """Expand the locked cohort and method design into fingerprinted process units.
+
+    Ordinary methods receive one quality unit and the configured timing repetitions.
+    FeaturePredictor gets separate transfer units for new scenes and leave-one-scene-out
+    units for every scene; its model modes therefore do not share a generic unit key.
+    Source, asset, model, and worker hashes bind the resulting plan to its design.
+    """
     docs = _load_documents(config)
     combined = docs["combined_trajectory_manifest"]
     configurations = _configuration_index(config)
@@ -989,7 +969,7 @@ def _build_plan(config: dict, include_optional_backfill: bool = False,
         if not path.is_file():
             raise FileNotFoundError(f"A declared runner source is missing: {path}")
 
-        source_hashes[key] = _sha(path)
+        source_hashes[key] = sha256_file(path)
 
     implementation_paths = (
         "src/research_pipeline/cli.py",
@@ -1027,7 +1007,7 @@ def _build_plan(config: dict, include_optional_backfill: bool = False,
         if not path.is_file():
             raise FileNotFoundError(f"A required implementation source is missing: {path}")
 
-        source_hashes[f"implementation:{relative}"] = _sha(path)
+        source_hashes[f"implementation:{relative}"] = sha256_file(path)
 
     asset_paths = set()
 
@@ -1046,14 +1026,14 @@ def _build_plan(config: dict, include_optional_backfill: bool = False,
         if not path.is_file():
             raise FileNotFoundError(f"A declared scene/animation asset is missing: {path}")
 
-        source_hashes[f"asset:{path.relative_to(ROOT).as_posix()}"] = _sha(path)
+        source_hashes[f"asset:{path.relative_to(ROOT).as_posix()}"] = sha256_file(path)
 
     transfer_model = _rooted(config["feature_predictor"]["transfer_model"])
 
     if not transfer_model.is_file():
         raise FileNotFoundError(f"The original six-scene transfer model is missing: {transfer_model}")
 
-    source_hashes["feature_predictor_transfer_model"] = _sha(transfer_model)
+    source_hashes["feature_predictor_transfer_model"] = sha256_file(transfer_model)
 
     for key in ("existing_training_labels_csv", "existing_training_manifest"):
         source = _rooted(config["feature_predictor"][key])
@@ -1064,7 +1044,7 @@ def _build_plan(config: dict, include_optional_backfill: bool = False,
         hash_key = "existing_training_labels_sha256" if key.endswith("_csv") else "existing_training_manifest_sha256"
         expected = str(config["feature_predictor"][hash_key])
 
-        if _sha(source) != expected.lower():
+        if sha256_file(source) != expected.lower():
             raise ValueError(f"Pinned original FeaturePredictor source changed: {source}")
 
         source_hashes[f"feature_predictor:{key}"] = expected.lower()
@@ -1072,13 +1052,13 @@ def _build_plan(config: dict, include_optional_backfill: bool = False,
     design = {
         "schema": "scene_expansion_12_design_fingerprint_v1",
         "runner_config": config, "source_hashes": source_hashes,
-        "worker_sha256": _sha(ROOT / config["runtime"]["worker"]),
+        "worker_sha256": sha256_file(ROOT / config["runtime"]["worker"]),
         "trajectory_ids": [row["dataset_id"] for row in trajectory_rows],
         "configuration_ids": list(configurations)
     }
     return {
         "schema": "scene_expansion_12_execution_plan_v1", "status": "PREPARED_UNTESTED",
-        "created_utc": _utc(), "design_fingerprint": _digest(design),
+        "created_utc": utc_now(), "design_fingerprint": canonical_digest(design),
         "design": design, "units": units,
         "counts": {
             "trajectories": len(trajectory_rows), "frames_per_trajectory": len(EXPECTED_FRAMES),
@@ -1110,7 +1090,7 @@ def _runtime(config: dict, backend: str = "oidn_cuda") -> dict:
         return {
             "backend": backend, "optix_native_library": str(library),
             "optix_device_id": device_id,
-            "runtime_hashes": {str(library.resolve()): _sha(library)}
+            "runtime_hashes": {str(library.resolve()): sha256_file(library)}
         }
 
     if backend != "oidn_cuda":
@@ -1122,7 +1102,7 @@ def _runtime(config: dict, backend: str = "oidn_cuda") -> dict:
     binary_dir = resolve_oidn_binary_dir(oidn.get("binary_dir"), ROOT)
     implementation = oidn_implementation_record()
     cuda_override = os.environ.get("RESEARCH_CUDART_DLL")
-    cuda_path = Path(cuda_override).expanduser().resolve() if cuda_override else _cuda_runtime_path()
+    cuda_path = Path(cuda_override).expanduser().resolve() if cuda_override else cuda_runtime_path()
 
     if cuda_override and not cuda_path.is_file():
         raise FileNotFoundError(f"RESEARCH_CUDART_DLL is missing: {cuda_path}")
@@ -1137,7 +1117,7 @@ def _runtime(config: dict, backend: str = "oidn_cuda") -> dict:
         "backend": backend, "binary_dir": str(binary_dir), "oidn_implementation": implementation,
         "cudart_path": str(cuda_path),
         "input_scale": float(oidn.get("input_scale", 1.0)),
-        "runtime_hashes": {str(path.resolve()): _sha(path) for path in paths}
+        "runtime_hashes": {str(path.resolve()): sha256_file(path) for path in paths}
     }
 
 
@@ -1187,10 +1167,10 @@ def _model_payload(
 
         label_csv = Path(payload["label_csv"])
 
-        if not label_csv.is_file() or _sha(label_csv) != payload.get("label_csv_sha256"):
+        if not label_csv.is_file() or sha256_file(label_csv) != payload.get("label_csv_sha256"):
             raise ValueError("Transfer checkpoint label provenance is missing or hash-invalid")
 
-        return payload["model"], _sha(path)
+        return payload["model"], sha256_file(path)
 
     if model_mode == "loso":
         if not heldout_scene or heldout_scene != trajectory["scene_id"]:
@@ -1215,16 +1195,16 @@ def _model_payload(
 
         labels_path = Path(payload.get("training_labels_csv", ""))
 
-        if not labels_path.is_file() or _sha(labels_path) != payload.get("training_labels_sha256"):
+        if not labels_path.is_file() or sha256_file(labels_path) != payload.get("training_labels_sha256"):
             raise ValueError(f"LOSO training-label provenance is missing or hash-invalid: {model_path}")
 
         labels_manifest_path = Path(payload.get("training_labels_manifest", ""))
 
         if (not labels_manifest_path.is_file()
-            or _sha(labels_manifest_path) != payload.get("training_labels_manifest_sha256")):
+            or sha256_file(labels_manifest_path) != payload.get("training_labels_manifest_sha256")):
             raise ValueError(f"LOSO training-label manifest is missing or hash-invalid: {model_path}")
 
-        expected_fold = _digest({key: payload[key] for key in (
+        expected_fold = canonical_digest({key: payload[key] for key in (
             "test_scene", "training_scenes", "feature_names", "ridge_alpha",
             "training_labels_sha256", "training_labels_manifest_sha256", "training_rows"
         )})
@@ -1237,10 +1217,10 @@ def _model_payload(
         fold_state = _read_unit_state(state_path)
 
         if (not fold_state or fold_state.get("status") != "VALIDATED"
-            or fold_state.get("model_sha256") != _sha(model_path)):
+            or fold_state.get("model_sha256") != sha256_file(model_path)):
             raise ValueError(f"LOSO model lacks a matching VALIDATED training checkpoint: {model_path}")
 
-        return payload["model"], _sha(model_path)
+        return payload["model"], sha256_file(model_path)
 
     raise ValueError("FeaturePredictor requires --model-mode transfer or --model-mode loso")
 
@@ -1267,7 +1247,7 @@ def _worker_job(config: dict, entry: dict, configuration: dict, runtime: dict,
         context_label = "SDK_OVERLAP" if context_contract == "sdk_owned_overlap" else "all"
     else:
         halo = configuration.get("halo")
-        active_halo = 48 if halo is None else int(halo)
+        active_halo = 48 if halo is None else int(str(halo))
 
         if active_halo not in (48, 96):
             raise ValueError(f"Unsupported OIDN regional halo: {active_halo}")
@@ -1301,7 +1281,7 @@ def _worker_job(config: dict, entry: dict, configuration: dict, runtime: dict,
         "regions_by_halo": regions_by_context,
         "region_context_label": context_label,
         "active_halos": [active_halo], "predictor_model": predictor,
-        "predictor_model_sha256": _digest(predictor) if predictor else None,
+        "predictor_model_sha256": canonical_digest(predictor) if predictor else None,
         "input_source_manifest_sha256": manifest_sha,
         "reference_source_manifest_sha256": manifest_sha,
         "source_data_audit_sha256": entry.get("dataset_audit", {}).get("sha256"),
@@ -1351,7 +1331,9 @@ def _assert_checkpoint_kind(state: dict | None, requested_kind: str, unit_key: s
 
     if state and state.get("experiment_kind") != requested_kind:
         raise ValueError(
-            f"Checkpoint namespace kind mismatch for {unit_key}: " f"found {state.get('experiment_kind')}, requested {requested_kind}",
+            "Checkpoint namespace kind mismatch for "
+            f"{unit_key}: found {state.get('experiment_kind')}, "
+            f"requested {requested_kind}",
         )
 
 
@@ -1376,7 +1358,7 @@ def _write_unit_state(state_path: Path, state: dict) -> None:
     if state.get("status") not in STATES:
         raise ValueError(f"Unknown checkpoint status: {state.get('status')}")
 
-    state["updated_utc"] = _utc()
+    state["updated_utc"] = utc_now()
     _atomic_json(state_path, state)
 
 
@@ -1424,7 +1406,7 @@ def _validate_worker_summary(summary_path: Path, fingerprint: str, timing: bool)
     for artifact, digest in record.get("artifact_sha256", {}).items():
         path = Path(artifact)
 
-        if not path.is_file() or _sha(path) != digest:
+        if not path.is_file() or sha256_file(path) != digest:
             raise ValueError(f"Worker artifact failed SHA-256 validation: {artifact}")
 
     return record
@@ -1602,7 +1584,7 @@ def plan(config_path: Path, include_optional_backfill: bool = False,
     plan_path = (_experiment_root(config) / "runner" / "plans" /
                  f"execution_plan{suffix}_{document['design_fingerprint'][:12]}.json")
     document["plan_path"] = str(plan_path.resolve())
-    document["plan_sha256"] = _digest(document)
+    document["plan_sha256"] = canonical_digest(document)
 
     if plan_path.exists():
         existing = json.loads(plan_path.read_text(encoding="utf-8"))
@@ -1610,7 +1592,7 @@ def plan(config_path: Path, include_optional_backfill: bool = False,
         if existing.get("design_fingerprint") != document["design_fingerprint"]:
             raise FileExistsError("A plan with a different design already exists; use a new experiment ID")
 
-        existing_digest = _digest({key: value for key, value in existing.items() if key != "plan_sha256"})
+        existing_digest = canonical_digest({key: value for key, value in existing.items() if key != "plan_sha256"})
 
         if existing.get("plan_sha256") != existing_digest:
             raise ValueError("Existing execution plan failed its content fingerprint")
@@ -1900,6 +1882,15 @@ def main(argv: list[str] | None = None) -> int:
 
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0 if result.get("status") not in {"STATIC_CONFIG_INCOMPLETE", "PARTIAL"} else 2
+
+
+all_manifest_rows = _all_manifest_rows
+experiment_root = _experiment_root
+load_documents = _load_documents
+load_existing_view_catalog = _load_existing_view_catalog
+rooted = _rooted
+runtime = _runtime
+source_paths = _source_paths
 
 
 if __name__ == "__main__":

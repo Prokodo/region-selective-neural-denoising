@@ -330,8 +330,8 @@
     },
     {
       "path": "feature_predictor/manifests/interpretability/loso_association_provenance.json",
-      "bytes": 3016,
-      "sha256": "7c91717734f2c5e5aeb2d090871e9ef9b969f525151352bdf54705f95e36c786",
+      "bytes": 2041,
+      "sha256": "5dcbad3dcb1eecf1e4224bbe4541c098e618d59eab66ffea626e40b776d66d9f",
       "source_sha256": "18d955f9f0b5bd8ea8d27343a439c787245467f500fd4914b17454a6e2c45216",
       "source_bytes": 3184
     },

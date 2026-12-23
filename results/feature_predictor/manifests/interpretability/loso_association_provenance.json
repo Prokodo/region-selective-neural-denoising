@@ -22,12 +22,6 @@
   "target": "gain_mse",
   "scene_count": 12,
   "cache_state_context_count": 1035,
-  "partial_correlation_method": "Pearson correlation of least-squares residuals after removing an intercept and the other two features; rank partial correlations apply average ranks to all four variables before residualization.",
-  "spearman_tie_method": "average ranks; stable mergesort used for deterministic ties",
-  "vif_method": "1/(1-R^2) from OLS auxiliary regression with intercept and the other two features",
-  "within_context_method": "one Pearson and one average-rank Spearman feature-target correlation per key (dataset_id, scene_id, sequence_id, state_schedule, state_sha256, frame); contexts with constant feature or target are excluded from summaries and retained with blank correlation and reason",
-  "quantiles": "NumPy linear quantiles at 0.25 and 0.75; descriptive context summaries, no inferential intervals",
-  "loso_partition": "each partition excludes the named held-out scene; source labels are otherwise retained verbatim, including repeated rows",
   "retrained_models": false,
   "outputs": {
     "loso_correlation_matrices.csv": {

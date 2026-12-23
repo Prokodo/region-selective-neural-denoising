@@ -9,7 +9,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[3]
 PACKET = ROOT / "results"
 from .paths import resolve_packet_path
-from ..core.io import sha256_file as _hash_file
+from ..core.io import sha256_file
 
 
 ANALYSIS_MANIFEST = resolve_packet_path("streaming/manifests/analysis_manifest.json", packet_root=PACKET)
@@ -36,13 +36,12 @@ EXPECTED_INPUT_HASHES = {
 }
 
 
-def sha256(path: Path) -> str:
-    return _hash_file(Path(path))
-
 
 def _assert_finite(df: pd.DataFrame, cols: Iterable[str], name: str) -> None:
     for col in cols:
-        if not np.isfinite(pd.to_numeric(df[col], errors="coerce").to_numpy(dtype=float)).all():
+        numeric = np.asarray(pd.to_numeric(df[col], errors="coerce"), dtype=float)
+
+        if not np.isfinite(numeric).all():
             raise ValueError(f"Non-finite values in {name}.{col}")
 
 
@@ -59,11 +58,11 @@ def _load_inputs() -> tuple[dict[str, pd.DataFrame], dict[str, str]]:
     if manifest.get("bootstrap_replicates") != BOOTSTRAPS or manifest.get("bootstrap_seed") != SEED:
         raise ValueError("Bootstrap settings differ from the frozen plan")
 
-    hashes: dict[str, str] = {"analysis_manifest": sha256(manifest_path)}
+    hashes: dict[str, str] = {"analysis_manifest": sha256_file(manifest_path)}
     frames: dict[str, pd.DataFrame] = {}
 
     for key, path in INPUTS.items():
-        actual = sha256(path)
+        actual = sha256_file(path)
         expected = EXPECTED_INPUT_HASHES[key]
 
         if actual != expected or manifest["input_aggregate_sha256"].get(key) != expected:
@@ -73,14 +72,14 @@ def _load_inputs() -> tuple[dict[str, pd.DataFrame], dict[str, str]]:
         hashes[key] = actual
 
     paired_path = PAIRED_DIFFERENCES
-    paired_hash = sha256(paired_path)
+    paired_hash = sha256_file(paired_path)
 
     if paired_hash != manifest["outputs"].get("streaming/tables/paired_trajectory_differences.csv"):
         raise ValueError("Locked paired trajectory output hash mismatch")
 
     hashes["locked_paired_trajectory_differences"] = paired_hash
     effects_path = PAIRED_EFFECTS
-    effects_hash = sha256(effects_path)
+    effects_hash = sha256_file(effects_path)
     expected_effects_hash = manifest["outputs"].get("streaming/tables/paired_effects_cluster_bootstrap.csv")
 
     if effects_hash != expected_effects_hash:
@@ -292,7 +291,7 @@ def _coverage(qframes: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
         "results\\extensions\\final_scientific_analysis_20261118\\updated_region_coverage.csv",
     )
 
-    if sha256(cov_path) != expected_hash:
+    if sha256_file(cov_path) != expected_hash:
         raise ValueError("Locked updated_region_coverage.csv hash mismatch")
 
     cov = pd.read_csv(cov_path)
@@ -302,7 +301,7 @@ def _coverage(qframes: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     hash_to_path: dict[str, Path] = {}
 
     for p in root.glob("*.csv"):
-        h = sha256(p)
+        h = sha256_file(p)
 
         if h in wanted:
             hash_to_path[h] = p
@@ -313,9 +312,10 @@ def _coverage(qframes: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     per_frame = []
 
     for row in cov.itertuples(index=False):
-        path = hash_to_path[row.action_log_sha256]
+        action_digest = str(row.action_log_sha256)
+        path = hash_to_path[action_digest]
 
-        if sha256(path) != row.action_log_sha256:
+        if sha256_file(path) != action_digest:
             raise ValueError("Action log changed during verification")
 
         action = pd.read_csv(path).sort_values("frame")
@@ -339,14 +339,16 @@ def _coverage(qframes: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
 
             union |= ids
             per_frame.append({
-                "scene_id": row.scene_id, "trajectory_id": row.trajectory_id,
-                "sequence_type": row.sequence_type, "policy": row.configuration_id, "frame": int(frame),
-                "selected_core_count": len(ids), "cumulative_unique_refreshed_cores": len(union),
-                "core_count": int(row.core_count), "cumulative_selected_core_fraction": len(union) / int(row.core_count),
-                "action_log_sha256": row.action_log_sha256,
+                "scene_id": str(row.scene_id), "trajectory_id": str(row.trajectory_id),
+                "sequence_type": str(row.sequence_type), "policy": str(row.configuration_id),
+                "frame": int(str(frame)), "selected_core_count": len(ids),
+                "cumulative_unique_refreshed_cores": len(union),
+                "core_count": int(str(row.core_count)),
+                "cumulative_selected_core_fraction": len(union) / int(str(row.core_count)),
+                "action_log_sha256": action_digest,
             })
 
-        if len(union) != int(row.unique_regions_full_sequence):
+        if len(union) != int(str(row.unique_regions_full_sequence)):
             raise ValueError(f"Unique refreshed core count disagrees with coverage aggregate: {path}")
 
     out = pd.DataFrame(per_frame)
@@ -377,7 +379,8 @@ def _coverage(qframes: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
         values = group.full_sequence_cache_coverage_fraction.astype(float).to_numpy()
         unique = np.unique(np.round(values, 12))
         strata.append({
-            "configuration_id": policy, "sequence_type": sequence_type, "core_count": int(core_count),
+            "configuration_id": str(policy), "sequence_type": str(sequence_type),
+            "core_count": int(str(core_count)),
             "n_trajectories": int(len(values)), "unique_values": int(len(unique)),
             "min": float(values.min()), "max": float(values.max()), "range": float(values.max() - values.min()),
             "mean": float(values.mean()), "median": float(np.median(values)),
@@ -445,7 +448,7 @@ def run() -> dict:
             row["endpoint"] = label
 
             if logcol:
-                row["scene_macro_mean_log_ratio"] = float(subset[logcol].mean())
+                row["scene_macro_mean_log_ratio"] = float(np.asarray(subset[logcol], dtype=float).mean())
                 row["geometric_mean_ratio_fp_over_age"] = float(np.exp(subset[logcol].mean()))
                 row["scene_median_log_ratio"] = float(np.median(subset[logcol]))
             else:

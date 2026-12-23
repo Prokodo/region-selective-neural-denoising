@@ -8,7 +8,7 @@ from typing import Any
 from .paths import resolve_packet_path
 
 
-from ..core.io import sha256_file as _shared_sha
+from ..core.io import sha256_file
 
 ROOT = Path(__file__).resolve().parents[3]
 PACKET = ROOT / "results"
@@ -18,9 +18,6 @@ MODEL_DIR_REL = Path("feature_predictor/models/loso")
 FEATURES = ("age", "motion", "input_change")
 K_VALUES = (1, 4, 8)
 
-
-def _sha(path: Path) -> str:
-    return _shared_sha(Path(path))
 
 
 def _packet_hashes() -> dict[str, dict[str, Any]]:
@@ -123,10 +120,10 @@ def recompute(output_dir: Path) -> dict[str, Any]:
     labels_path = resolve_packet_path(LABELS_REL, packet_root=PACKET)
     labels_manifest_path = resolve_packet_path(LABEL_MANIFEST_REL, packet_root=PACKET)
 
-    if _sha(labels_path) != locks[LABELS_REL]["sha256"]:
+    if sha256_file(labels_path) != locks[LABELS_REL]["sha256"]:
         raise RuntimeError("Distributed training labels fail the public packet hash lock")
 
-    if _sha(labels_manifest_path) != locks[LABEL_MANIFEST_REL]["sha256"]:
+    if sha256_file(labels_manifest_path) != locks[LABEL_MANIFEST_REL]["sha256"]:
         raise RuntimeError("Distributed training-label manifest fails the public packet hash lock")
 
     label_manifest = json.loads(labels_manifest_path.read_text(encoding="utf-8"))
@@ -134,7 +131,7 @@ def recompute(output_dir: Path) -> dict[str, Any]:
     if label_manifest.get("status") != "COMPLETE_VALIDATED" or tuple(label_manifest.get("features", ())) != FEATURES:
         raise RuntimeError("Training-label manifest has an unexpected status or feature set")
 
-    label_manifest_hash = _sha(labels_manifest_path)
+    label_manifest_hash = sha256_file(labels_manifest_path)
     source_label_manifest_hash = label_manifest.get("source_manifest_sha256")
     source_label_hash = label_manifest.get("source_labels_csv_sha256")
 
@@ -147,7 +144,7 @@ def recompute(output_dir: Path) -> dict[str, Any]:
     for path in sorted(model_dir.glob("model_heldout_*.json")):
         rel = path.relative_to(PACKET).as_posix()
 
-        if rel not in locks or _sha(path) != locks[rel]["sha256"]:
+        if rel not in locks or sha256_file(path) != locks[rel]["sha256"]:
             raise RuntimeError(f"LOSO checkpoint is absent from or differs from packet manifest: {path.name}")
 
         model = json.loads(path.read_text(encoding="utf-8"))
@@ -185,13 +182,16 @@ def recompute(output_dir: Path) -> dict[str, Any]:
             raise RuntimeError(f"No scene-held-out checkpoint for {scene}")
 
         row = dict(source_row)
-        row["region_id"] = int(row["region_id"])
-        row["gain_mse"] = float(row["gain_mse"])
-        row["area"] = _core_area(scene, row["region_id"])
-        row["local_actual_score"] = row["gain_mse"]
-        row["area_actual_score"] = row["gain_mse"] * row["area"]
+        region_id = int(row["region_id"])
+        gain_mse = float(row["gain_mse"])
+        area = _core_area(scene, region_id)
+        row["region_id"] = region_id
+        row["gain_mse"] = gain_mse
+        row["area"] = area
+        row["local_actual_score"] = gain_mse
+        row["area_actual_score"] = gain_mse * area
         row["fp_local_score"] = _predict(models[scene], row)
-        row["fp_area_score"] = row["fp_local_score"] * row["area"]
+        row["fp_area_score"] = float(row["fp_local_score"]) * area
         key = (row["dataset_id"], row["state_schedule"], row["state_sha256"], int(row["frame"]))
         groups[key].append(row)
 
@@ -207,7 +207,6 @@ def recompute(output_dir: Path) -> dict[str, Any]:
         if len(region_ids) != len(set(region_ids)):
             raise RuntimeError(f"Duplicate region in S13 state {key}")
 
-        local_actual = set(_top(state_rows, "local_actual_score", max(K_VALUES)))
         area_actual_order = _top(state_rows, "area_actual_score", max(K_VALUES))
         fp_local_order = _top(state_rows, "fp_local_score", max(K_VALUES))
         fp_area_order = _top(state_rows, "fp_area_score", max(K_VALUES))
@@ -294,7 +293,7 @@ def recompute(output_dir: Path) -> dict[str, Any]:
     comparison = {
         "by_scene_27_cells": _compare_rows(per_scene, expected_by_scene, ("scene_id", "K"), by_scene_numeric),
         "overall_3_budgets": _compare_rows(overall, expected_overall, ("K",), overall_numeric),
-        "stored_source_csv_sha256": {"by_scene": _sha(expected_by_scene_path), "overall": _sha(expected_overall_path)},
+        "stored_source_csv_sha256": {"by_scene": sha256_file(expected_by_scene_path), "overall": sha256_file(expected_overall_path)},
     }
     _write_csv(output_dir / "area_weighting_by_scene.csv", per_scene)
     _write_csv(output_dir / "area_weighting_overall.csv", overall)
@@ -305,12 +304,12 @@ def recompute(output_dir: Path) -> dict[str, Any]:
         "context_count": len(groups), "trajectory_count": 17, "scene_count": 9,
         "training_label_rows_total": len(rows), "training_label_rows_used": len(eligible),
         "heldout_models_validated": len(models), "features": list(FEATURES), "budgets": list(K_VALUES),
-        "training_labels_sha256": _sha(labels_path), "label_manifest_sha256": label_manifest_hash,
+        "training_labels_sha256": sha256_file(labels_path), "label_manifest_sha256": label_manifest_hash,
         "source_label_manifest_sha256": source_label_manifest_hash,
-        "source_manifest_sha256": _sha(PACKET / "manifest.json"),
+        "source_manifest_sha256": sha256_file(PACKET / "manifest.json"),
         "comparison": comparison,
         "outputs": [
-            {"path": name, "sha256": _sha(output_dir / name), "bytes": (output_dir / name).stat().st_size}
+            {"path": name, "sha256": sha256_file(output_dir / name), "bytes": (output_dir / name).stat().st_size}
             for name in ["area_weighting_by_scene.csv", "area_weighting_overall.csv", "area_weighting_context_replay.csv"]
         ],
     }

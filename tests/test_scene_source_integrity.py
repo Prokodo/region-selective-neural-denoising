@@ -256,7 +256,7 @@ class SceneSourceIntegrityTests(unittest.TestCase):
         hdr = scene_root / "assets/procedural_environment.hdr"
         usd = scene_root / "assets/moving_occlusion.usda"
         self.assertEqual(sha256_file(hdr), "f4ba62cd16da57bc9e75d1fa78b1e0a6ddcd9a1f74b0df4eee5f4777f4400553")
-        self.assertEqual(sha256_file(usd), "95453830EB7BED3EA59550A389526F6E2A546E8ED87FCBE6E5637BD1B18D2173".lower())
+        self.assertEqual(sha256_file(usd), "cf1bd0a3413a0c7c193481f20a7c24f32d65eba67b8ef05757d581f1681fb5ac")
 
         from src.research_pipeline.data.geometry_corrections import correct
 

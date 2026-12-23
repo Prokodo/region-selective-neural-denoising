@@ -2,9 +2,10 @@ import csv
 import json
 from collections import defaultdict
 from pathlib import Path
+from typing import Any
 
 import numpy as np
-from ..core.io import read_csv_dicts as _shared_read_csv, sha256_file as _hash_file
+from ..core.io import read_csv_dicts as read_csv, read_json, sha256_file
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -14,16 +15,6 @@ LOCK = OUT / "dependent_revalidation_lock.json"
 TABLES = OUT / "tables"
 
 
-def sha(path: Path) -> str:
-    return _hash_file(Path(path))
-
-
-def read_json(path: Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-def read_csv(path: Path) -> list[dict]:
-    return _shared_read_csv(path)
 
 
 def write_csv(path: Path, rows: list[dict]) -> None:
@@ -38,9 +29,9 @@ def write_csv(path: Path, rows: list[dict]) -> None:
 
 def main() -> int:
     lock = read_json(LOCK)
-    state = read_json(STATE)
+    state: dict[str, Any] = read_json(STATE)
+    units: dict[str, dict[str, Any]] = state.get("units", {})
     stage = state.get("stages", {}).get("quality_replays", {})
-
     if stage.get("status") != "COMPLETE" or stage.get("completed_quality_units") != 120:
         raise SystemExit("Refusing aggregation: all 120 quality-only replay units must be complete")
 
@@ -48,8 +39,7 @@ def main() -> int:
     frame_rows: list[dict] = []
     action_rows: list[dict] = []
     source_rows: list[dict] = []
-
-    for unit_id, unit in sorted(state["units"].items()):
+    for unit_id, unit in sorted(units.items()):
         if not unit_id.startswith("stream:"):
             continue
 
@@ -58,19 +48,18 @@ def main() -> int:
 
         result = unit["result"]
         qpath, apath = Path(result["quality_log"]), Path(result["action_log"])
-
         for path, label, target in ((qpath, "quality", frame_rows), (apath, "actions", action_rows)):
             if not path.is_file():
                 raise FileNotFoundError(path)
 
-            source_rows.append({"unit_id": unit_id, "kind": label, "sha256": sha(path)})
+            source_rows.append({"unit_id": unit_id, "kind": label, "sha256": sha256_file(path)})
 
             for row in read_csv(path):
                 row.update({
                     "dataset_id": unit["dataset_id"],
                     "quality_mode": unit["quality_mode"],
                     "reference_design_fingerprint": fp,
-                    "reference_spp": 512,
+                    "reference_spp": "512",
                     "quality_replay_only": "true" if label == "quality" else "",
                     "timing_validity": "EXCLUDED_FROM_TIMING" if label == "quality" else "",
                     "source_unit_id": unit_id,
@@ -107,16 +96,15 @@ def main() -> int:
         "quality_trajectory_summary_512spp.csv": trajectory_rows,
         "aggregation_sources_512spp.csv": source_rows,
     }
-    output_meta = {}
 
+    output_meta = {}
     for name, rows in paths.items():
         path = TABLES / name
-
         write_csv(path, rows)
         output_meta[name] = {
             "path": path.relative_to(ROOT).as_posix(),
             "rows": len(rows),
-            "sha256": sha(path),
+            "sha256": sha256_file(path),
         }
 
     result = {
@@ -126,11 +114,7 @@ def main() -> int:
         "trajectory_config_rows": len(trajectory_rows), "outputs": output_meta,
     }
 
-    (OUT / "aggregation_manifest.json").write_text(
-        json.dumps(result, indent=2) + "\n",
-        encoding="utf-8",
-    )
-
+    (OUT / "aggregation_manifest.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))
     return 0
 

@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 
 from . import impact_revalidation as impact
+from ..core.io import read_json, sha256_file, write_json
 
 from ..publication.paths import resolve_packet_path
 
@@ -15,7 +16,7 @@ ORIGINAL_MATCHED_PACKAGE_PATH = "oracle/tables/historical/denoiser_matched_selec
 
 
 def _rows(path: Path) -> list[dict]:
-    return impact._read_csv(path)
+    return impact.read_csv(path)
 
 
 def _ids(value: str) -> list[int]:
@@ -23,27 +24,26 @@ def _ids(value: str) -> list[int]:
 
 
 def run() -> dict:
-    impact._locked()
+    impact.locked_design()
     original_matched_path = resolve_packet_path(ORIGINAL_MATCHED_PACKAGE_PATH)
-    state = impact._state()
+
+    state = impact.read_state()
     original_scenes = {"Arcade", "Bunny", "CornellBox"}
+
     labels: dict[str, dict] = {}
     old_jobs: dict[str, dict] = {}
     dedup_sources: set[tuple[str, str]] = set()
-
     for key, unit in state["units"].items():
         if not key.startswith("oracle_labels:") or unit.get("status") != "COMPLETE":
             continue
 
         src = unit["source"]
         ds, scene = str(src["dataset_id"]), str(src["scene_id"])
-
         if scene not in original_scenes:
             continue
 
-        source_hash = impact._sha(Path(src["source_csv"]))
+        source_hash = sha256_file(Path(src["source_csv"]))
         dedup = (ds, source_hash)
-
         if dedup in dedup_sources:
             continue
 
@@ -54,7 +54,7 @@ def run() -> dict:
             "regions": _rows(result_dir / "oracle_state_regions.csv"),
             "metrics": _rows(result_dir / "oracle_state_metrics.csv"),
         }
-        old_jobs[ds] = impact._read_json(Path(src["job_path"]))
+        old_jobs[ds] = read_json(Path(src["job_path"]))
 
     if len(labels) != 6:
         raise RuntimeError(f"Expected six unique source trajectories in original cohort, found {len(labels)}")
@@ -67,39 +67,37 @@ def run() -> dict:
            and r.get("selection_source") == "PerfectRepairOracle"
            and int(r["budget_regions"]) == 8
     ]
-    old_A: dict[tuple[str, str, int], dict] = {}
 
+    old_actions: dict[tuple[str, str, int], dict] = {}
     for r in old_selection_rows:
         k = (str(r["dataset_id"]), str(r["state_schedule"]), int(r["frame"]))
-        ids = _ids(r["selected_region_ids"])
+
         # PerfectRepairOracle can leave slots unused when the archived action
         # generator found fewer positive-gain candidate cores; retain its exact
         # stored action rather than fabricating a K-sized set.
+        ids = _ids(r["selected_region_ids"])
         if len(ids) > 8:
             raise ValueError(f"Archived action exceeds K=8: {k} -> {ids}")
 
         action_record = {"ids": ids, "stored_count": int(r["selected_region_count"]), "candidate_count": int(r["candidate_region_count"])}
-
         if len(ids) != action_record["stored_count"]:
             raise ValueError(f"Archived ID list/count mismatch for {k}: {action_record}")
 
-        if k in old_A and old_A[k] != action_record:
+        if k in old_actions and old_actions[k] != action_record:
             raise ValueError(f"Conflicting historical fixed action A for {k}")
 
-        old_A[k] = action_record
+        old_actions[k] = action_record
 
     region_lookup: dict[tuple[str, str, int], dict[int, dict]] = {}
     metric_lookup: dict[tuple[str, str, int, int, str], dict] = {}
     geometry: dict[str, dict[int, int]] = {}
     image_pixels: dict[str, int] = {}
-
     for ds, item in labels.items():
         job = old_jobs[ds]
         w, h = map(int, job["resolution"])
         image_pixels[ds] = w * h
-        geometry[ds] = {int(r["region_id"]): int(r["core_rect"][2]) * int(r["core_rect"][3])
-                        for r in job["regions"]}
 
+        geometry[ds] = {int(r["region_id"]): int(r["core_rect"][2]) * int(r["core_rect"][3]) for r in job["regions"]}
         for r in item["regions"]:
             k = (ds, str(r["state_schedule"]), int(r["frame"]))
             region_lookup.setdefault(k, {})[int(r["region_id"])] = r
@@ -109,12 +107,11 @@ def run() -> dict:
                 k = (ds, str(r["state_schedule"]), int(r["frame"]), int(r["budget_regions"]), str(r["policy"]))
                 metric_lookup[k] = r
 
-    if len(old_A) != 270:
-        raise RuntimeError(f"Expected 270 archived matched states, found {len(old_A)}")
+    if len(old_actions) != 270:
+        raise RuntimeError(f"Expected 270 archived matched states, found {len(old_actions)}")
 
     output = []
-
-    for (ds, schedule, frame), action in sorted(old_A.items()):
+    for (ds, schedule, frame), action in sorted(old_actions.items()):
         selected = action["ids"]
         rmap = region_lookup[(ds, schedule, frame)]
 
@@ -127,6 +124,7 @@ def run() -> dict:
         a_reuse = sum(float(rmap[i]["reuse_mse"]) * geometry[ds][i] for i in selected) / total
         a_run = sum(float(rmap[i]["run_mse"]) * geometry[ds][i] for i in selected) / total
         a_regional = sum((float(rmap[i]["reuse_mse"]) - float(rmap[i]["gain_mse"])) * geometry[ds][i] for i in selected) / total
+
         e_perfect = e_reuse - a_reuse
         e_fullpatch = e_reuse - a_reuse + a_run
         e_regional = e_reuse - a_reuse + a_regional
@@ -161,32 +159,33 @@ def run() -> dict:
         })
 
     output_csv = OUT / "fixed_action_decomposition_512spp.csv"
-    impact._write_csv(output_csv, output)
+    impact.write_csv(output_csv, output)
     summary = []
 
     for scene in sorted({str(r["scene_id"]) for r in output}):
         rows = [r for r in output if r["scene_id"] == scene]
-        means = {k: float(np.mean([float(r[k]) for r in rows])) for k in
-                 (
-                     "E_REUSE_MSE", "E_PERFECT_MSE_A", "E_FULLPATCH_MSE_A", "E_REGIONAL_MSE_A",
-                     "D_DENOISER_A", "D_REGIONAL_A", "D_TOTAL_A", "new_reference_regional_oracle_MSE"
-                 )}
-        means["state_count"] = len(rows)
-        means["mean_identity_residual_abs"] = float(np.mean([abs(float(r["identity_residual"])) for r in rows]))
-        means["max_identity_residual_abs"] = max(abs(float(r["identity_residual"])) for r in rows)
-        means["perfect_repair_gain_fraction_of_mean_reuse"] = 1.0 - means["E_PERFECT_MSE_A"] / means["E_REUSE_MSE"]
-        means["regional_gain_fraction_of_mean_reuse"] = 1.0 - means["E_REGIONAL_MSE_A"] / means["E_REUSE_MSE"]
-        means["scene_id"] = scene
-        summary.append(means)
+        means: dict[str, float] = {k: float(np.mean([float(r[k]) for r in rows])) for k in(
+            "E_REUSE_MSE", "E_PERFECT_MSE_A", "E_FULLPATCH_MSE_A", "E_REGIONAL_MSE_A",
+            "D_DENOISER_A", "D_REGIONAL_A", "D_TOTAL_A", "new_reference_regional_oracle_MSE"
+        )}
+        summary.append({
+            "scene_id": scene,
+            **means,
+            "state_count": len(rows),
+            "mean_identity_residual_abs": float(np.mean([abs(float(r["identity_residual"])) for r in rows])),
+            "max_identity_residual_abs": max(abs(float(r["identity_residual"])) for r in rows),
+            "perfect_repair_gain_fraction_of_mean_reuse": 1.0 - means["E_PERFECT_MSE_A"] / means["E_REUSE_MSE"],
+            "regional_gain_fraction_of_mean_reuse": 1.0 - means["E_REGIONAL_MSE_A"] / means["E_REUSE_MSE"],
+        })
 
     summary_csv = OUT / "fixed_action_decomposition_scene_summary_512spp.csv"
-    impact._write_csv(summary_csv, summary)
+    impact.write_csv(summary_csv, summary)
     result = {
-        "status": "COMPLETE", "source_rows": len(output), "shared_states": len(old_A),
-        "scene_summary_rows": len(summary), "csv_sha256": impact._sha(output_csv),
-        "summary_csv_sha256": impact._sha(summary_csv),
+        "status": "COMPLETE", "source_rows": len(output), "shared_states": len(old_actions),
+        "scene_summary_rows": len(summary), "csv_sha256": sha256_file(output_csv),
+        "summary_csv_sha256": sha256_file(summary_csv),
     }
-    impact._write_json(OUT / "fixed_action_decomposition_summary.json", result)
+    write_json(OUT / "fixed_action_decomposition_summary.json", result)
     return result
 
 

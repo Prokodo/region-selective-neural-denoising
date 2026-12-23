@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from ...core.io import sha256_file, utc_now
 
 import numpy as np
 
@@ -14,8 +15,6 @@ from .runner import (
     _load_documents,
     _read_unit_state,
     _rooted,
-    _sha,
-    _utc,
     _write_unit_state,
     load_configuration,
 )
@@ -55,11 +54,18 @@ def run_reference_pilot(
     if state and state.get("status") == "VALIDATED":
         report_path = Path(state["validation_path"])
 
-        if report_path.is_file() and _sha(report_path) == state.get("validation_sha256"):
+        if report_path.is_file() and sha256_file(report_path) == state.get("validation_sha256"):
             report = json.loads(report_path.read_text(encoding="utf-8"))
 
-            if all(Path(path).is_file() and _sha(Path(path)) == digest for path, digest in report.get("artifact_sha256", {}).items()):
-                return {"status": "REUSED_VALIDATED_REFERENCE_PILOT", "validation": str(report_path)}
+            artifacts_valid = all(
+                Path(path).is_file() and sha256_file(Path(path)) == digest
+                for path, digest in report.get("artifact_sha256", {}).items()
+            )
+            if artifacts_valid:
+                return {
+                    "status": "REUSED_VALIDATED_REFERENCE_PILOT",
+                    "validation": str(report_path),
+                }
 
         raise ValueError("Prior validated reference-pilot output is missing or hash-invalid")
 
@@ -78,10 +84,13 @@ def run_reference_pilot(
         try:
             value = json.loads(candidate.read_text(encoding="utf-8"))
 
-            if (value.get("status") == "SMOKE_COMPLETE_NOT_EXPERIMENTAL_DATA"
+            if (
+                value.get("status") == "SMOKE_COMPLETE_NOT_EXPERIMENTAL_DATA"
                 and value.get("target_capture_file_frame") == frame
-                and value.get("scene_sha256") == _sha(_rooted(job["scene_path"]))
-                and value.get("source_sha256", {}).get("runner_configuration") == _sha(config_path_on_disk)):
+                and value.get("scene_sha256") == sha256_file(_rooted(job["scene_path"]))
+                and value.get("source_sha256", {}).get("runner_configuration")
+                == sha256_file(config_path_on_disk)
+            ):
                 smoke, smoke_path = value, candidate
                 break
         except (OSError, TypeError, ValueError, json.JSONDecodeError):
@@ -92,15 +101,18 @@ def run_reference_pilot(
 
     capture_validation_path = Path(smoke["capture_validation"])
 
-    if _sha(capture_validation_path) != smoke.get("capture_validation_sha256"):
+    if sha256_file(capture_validation_path) != smoke.get("capture_validation_sha256"):
         raise ValueError("Smoke capture validation hash mismatch")
 
     source_capture_config_path = capture_validation_path.parent / "capture_config.json"
     source_capture_config = json.loads(source_capture_config_path.read_text(encoding="utf-8"))
 
-    if (source_capture_config.get("camera_motion") != job.get("input_motion")
+    if (
+        source_capture_config.get("camera_motion") != job.get("input_motion")
         or source_capture_config.get("lighting_change") != job.get("lighting")
-        or [source_capture_config.get("width"), source_capture_config.get("height")] != [960, 540]):
+        or [source_capture_config.get("width"), source_capture_config.get("height")]
+        != [960, 540]
+    ):
         raise ValueError("Smoke capture state does not match the declared scene/trajectory configuration")
 
     artifact_root = root / "attempt_001"
@@ -111,11 +123,11 @@ def run_reference_pilot(
         "unit_key": f"reference_pilot__{trajectory_id}__frame{frame:04d}",
         "experiment_id": str(config["experiments"]["input_and_reference"]),
         "experiment_kind": "reference_pilot", "trajectory_id": trajectory_id,
-        "scene_id": job["scene_id"], "frame_id": frame, "started_utc": _utc(),
+        "scene_id": job["scene_id"], "frame_id": frame, "started_utc": utc_now(),
     })
 
     try:
-        from ..diagnostics.targeted import _capture_accumulated_reference_poses
+        from ..diagnostics.targeted import capture_accumulated_reference_poses
         animation_asset = None
         animation = job.get("animation") or {}
 
@@ -132,7 +144,7 @@ def run_reference_pilot(
             source_capture_config["reference_animation_usda"] = str(animation_asset.resolve())
 
         scene_path = _rooted(job["scene_path"]).resolve(strict=True)
-        result = _capture_accumulated_reference_poses(
+        result = capture_accumulated_reference_poses(
             unit_id=f"scene12_pilot_{trajectory_id}_f{frame:04d}",
             scene_path=scene_path,
             source_capture_config=source_capture_config,
@@ -147,14 +159,23 @@ def run_reference_pilot(
         a_seed = list(map(int, ref["batch_a"]["pathtracer_framecount_seeds"]))
         b_seed = list(map(int, ref["batch_b"]["pathtracer_framecount_seeds"]))
 
-        if (capture_doc.get("status") != "COMPLETE" or capture_doc.get("log_spp_clamp_warning")
+        if (
+            capture_doc.get("status") != "COMPLETE"
+            or capture_doc.get("log_spp_clamp_warning")
             or capture_doc.get("accumulation_pass") != "Falcor AccumulatePass, SingleCompensated, fixed pose per batch"
-            or len(a_seed) != 16 or len(b_seed) != 16 or set(a_seed) & set(b_seed)
+            or len(a_seed) != 16
+            or len(b_seed) != 16
+            or set(a_seed) & set(b_seed)
             or int(ref["batch_a"]["samples_per_pixel"]) != 256
             or int(ref["batch_b"]["samples_per_pixel"]) != 256
-            or bool(capture_doc.get("animated_scene_pose_freeze")) != bool(animation.get("enabled"))
-            or (animation_asset is not None and
-                capture_doc.get("scene_animation_usda_sha256") != _sha(animation_asset))):
+            or bool(capture_doc.get("animated_scene_pose_freeze"))
+            != bool(animation.get("enabled"))
+            or (
+                animation_asset is not None
+                and capture_doc.get("scene_animation_usda_sha256")
+                != sha256_file(animation_asset)
+            )
+        ):
             raise ValueError("Reference pilot did not validate two unclamped 256-SPP accumulations")
 
         width, height = 960, 540
@@ -194,28 +215,37 @@ def run_reference_pilot(
         if not np.isfinite(a).all() or not np.isfinite(b).all() or not np.isfinite(cpu_mean).all():
             raise ValueError("Reference pilot contains non-finite HDR values")
 
-        split_rmse = float(np.sqrt(np.mean((a.astype(np.float64) - b.astype(np.float64)) ** 2)))
+        split_difference = a.astype(np.float64) - b.astype(np.float64)
+        split_rmse = float(np.sqrt(np.mean(split_difference ** 2)))
         source = {
-            "runner": _sha(_rooted("src/research_pipeline/experiments/scene_expansion_12/runner.py")),
-            "capture_script": _sha(_rooted("src/research_pipeline/data/falcor_capture.py")),
-            "targeted_capture_helper": _sha(_rooted("src/research_pipeline/experiments/diagnostics/targeted.py")),
-            "scene": _sha(scene_path), "configuration": _sha(config_path_on_disk),
-            "smoke_summary": _sha(smoke_path), "smoke_capture_validation": _sha(capture_validation_path)
+            "runner": sha256_file(_rooted("src/research_pipeline/experiments/scene_expansion_12/runner.py")),
+            "capture_script": sha256_file(_rooted("src/research_pipeline/data/falcor_capture.py")),
+            "targeted_capture_helper": sha256_file(_rooted("src/research_pipeline/experiments/diagnostics/targeted.py")),
+            "scene": sha256_file(scene_path), "configuration": sha256_file(config_path_on_disk),
+            "smoke_summary": sha256_file(smoke_path), "smoke_capture_validation": sha256_file(capture_validation_path)
         }
 
         if animation_asset is not None:
-            source["reference_pose_animation_asset"] = _sha(animation_asset)
+            source["reference_pose_animation_asset"] = sha256_file(animation_asset)
 
-        artifact_hashes = {str(path.resolve()): _sha(path) for path in
-                           (
-                               a_path, b_path, mean_path, capture_validation_path, source_capture_config_path,
-                               smoke_path, Path(result["capture_validation"])
-                           )}
+        artifact_paths = (
+            a_path,
+            b_path,
+            mean_path,
+            capture_validation_path,
+            source_capture_config_path,
+            smoke_path,
+            Path(result["capture_validation"]),
+        )
+        artifact_hashes = {
+            str(path.resolve()): sha256_file(path)
+            for path in artifact_paths
+        }
 
         if animation_asset is not None:
-            artifact_hashes[str(animation_asset.resolve())] = _sha(animation_asset)
+            artifact_hashes[str(animation_asset.resolve())] = sha256_file(animation_asset)
             animation_manifest = animation_asset.with_suffix(animation_asset.suffix + ".manifest.json")
-            artifact_hashes[str(animation_manifest.resolve())] = _sha(animation_manifest)
+            artifact_hashes[str(animation_manifest.resolve())] = sha256_file(animation_manifest)
 
         summary_path = artifact_root / "reference_pilot_validation.json"
         summary = {
@@ -237,7 +267,7 @@ def run_reference_pilot(
             "capture_elapsed_seconds": capture_doc.get("elapsed_seconds"),
             "gpu_before": json.loads((capture_root / "started.json").read_text(encoding="utf-8")).get("gpu_before"),
             "gpu_after": json.loads((capture_root / "finished.json").read_text(encoding="utf-8")).get("gpu_after"),
-            "created_utc": _utc(),
+            "created_utc": utc_now(),
         }
         atomic_write_json(summary_path, summary)
         state = {
@@ -247,7 +277,7 @@ def run_reference_pilot(
             "experiment_kind": "reference_pilot", "trajectory_id": trajectory_id,
             "scene_id": job["scene_id"], "frame_id": frame,
             "validation_path": str(summary_path.resolve()),
-            "validation_sha256": _sha(summary_path), "validated_utc": _utc()
+            "validation_sha256": sha256_file(summary_path), "validated_utc": utc_now()
         }
         _write_unit_state(state_path, state)
         return {
@@ -262,6 +292,6 @@ def run_reference_pilot(
             "experiment_id": str(config["experiments"]["input_and_reference"]),
             "experiment_kind": "reference_pilot", "trajectory_id": trajectory_id,
             "scene_id": job["scene_id"], "frame_id": frame,
-            "error_type": type(exc).__name__, "error": str(exc), "failed_utc": _utc(),
+            "error_type": type(exc).__name__, "error": str(exc), "failed_utc": utc_now(),
         })
         raise

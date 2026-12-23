@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 
 from ..reference import impact_revalidation as impact
+from ..core.io import read_json, sha256_file, write_json
 from ..scheduling.region_selection import RegionObservation, RidgeFeaturePredictor, select_regions
 
 
@@ -12,11 +13,11 @@ OUT = impact.OUT / "oracle_revalidation"
 
 
 def _read(path: Path) -> list[dict]:
-    return impact._read_csv(path)
+    return impact.read_csv(path)
 
 
 def _write(path: Path, rows: list[dict]) -> None:
-    impact._write_csv(path, rows)
+    impact.write_csv(path, rows)
 
 
 def _parse_ids(text: str) -> list[int]:
@@ -34,16 +35,16 @@ def _key(row: dict) -> tuple:
 
 
 def run() -> dict:
-    impact._locked()
-    state = impact._state()
+    impact.locked_design()
+    state = impact.read_state()
 
     if state.get("stages", {}).get("oracle_labels", {}).get("status") != "COMPLETE":
         raise RuntimeError("New-reference shared-state oracle labels are incomplete")
 
-    model_manifest = impact._read_json(OUT.parent / "checkpoints/feature_predictor_loso/manifest.json")
+    model_manifest = read_json(OUT.parent / "checkpoints/feature_predictor_loso/manifest.json")
     models = {
         str(f["test_scene"]): RidgeFeaturePredictor.from_dict(
-            impact._read_json(Path(f["model_path"]))["model"]
+            read_json(Path(f["model_path"]))["model"]
         )
         for f in model_manifest["folds"]
     }
@@ -64,15 +65,13 @@ def run() -> dict:
         # Arcade camera-cut was captured twice in the source registry. The
         # source files and derived outputs are byte-identical; count it once.
         source_csv = Path(src["source_csv"])
-        source_hash = impact._sha(source_csv)
+        source_hash = sha256_file(source_csv)
         dedup_key = (dataset_id, source_hash)
-
         if dedup_key in seen_source_hashes:
             continue
 
         seen_source_hashes.add(dedup_key)
         result_dir = Path(unit["result"]["summary_path"]).parent
-
         for r in _read(result_dir / "oracle_state_regions.csv"):
             k = (dataset_id, str(r["state_schedule"]), int(r["frame"]))
             existing = new_regions.setdefault(k, [])
@@ -92,18 +91,16 @@ def run() -> dict:
             new_metrics[_key(r) + (str(r["policy"]), int(r["replicate"]))] = r
 
         old_path = Path(src["source_csv"]).with_name("oracle_state_metrics.csv")
-
         if not old_path.is_file():
             raise FileNotFoundError(old_path)
 
-        source_jobs[dataset_id] = impact._read_json(Path(src["job_path"]))
+        source_jobs[dataset_id] = read_json(Path(src["job_path"]))
 
         for r in _read(old_path):
             old_metrics[_key(r) + (str(r["policy"]), int(r["replicate"]))] = r
 
     rows = []
     state_keys = sorted(new_regions)
-
     if len(state_keys) != 270:
         raise ValueError(
             f"Expected 270 common cache states from the original six trajectories, found {len(state_keys)}",
@@ -118,11 +115,10 @@ def run() -> dict:
 
         scene = str(region_rows[0]["scene_id"])
         job = source_jobs[ds]
-        region_areas = {int(r["region_id"]): int(r["core_rect"][2]) * int(r["core_rect"][3])
-                        for r in job["regions"]}
+
+        region_areas = {int(r["region_id"]): int(r["core_rect"][2]) * int(r["core_rect"][3]) for r in job["regions"]}
         width, height = map(int, job["resolution"])
         frame_pixels = width * height
-
         for budget in (1, 4, 8):
             # The archived one-step shared-state study did not include FP; its
             # refit LOSO one-step action is computed below as a separate method.
@@ -147,6 +143,7 @@ def run() -> dict:
                 gain_sum = sum(float(region_map[r]["gain_mse"]) * region_areas[r] for r in old_ids)
                 old_action_new_ref_mse = reuse_mse - gain_sum / frame_pixels
                 old_action_new_ref_rmse = float(np.sqrt(max(0.0, old_action_new_ref_mse)))
+
                 gain_new = sum(float(region_map[r]["gain_mse"]) * region_areas[r] for r in new_ids) / frame_pixels
                 new_action_mse = reuse_mse - gain_new
                 # The candidate worker's metric is an independent implementation check.
@@ -210,8 +207,7 @@ def run() -> dict:
     )
 
     for scene, sequence, budget, policy in keys:
-        subset = [r for r in rows if (r["scene_id"], r["sequence_id"], r["budget_regions"], r["policy"])
-                  == (scene, sequence, budget, policy)]
+        subset = [r for r in rows if (r["scene_id"], r["sequence_id"], r["budget_regions"], r["policy"]) == (scene, sequence, budget, policy)]
         summary_rows.append({
             "scene_id": scene, "sequence_id": sequence, "budget_regions": budget,
             "policy": policy, "common_state_count": len(subset),
@@ -226,11 +222,11 @@ def run() -> dict:
     _write(summary_csv, summary_rows)
     result = {
         "status": "COMPLETE", "states": len(state_keys), "rows": len(rows),
-        "trajectory_summary_rows": len(summary_rows), "csv": {str(p): impact._sha(p) for p in (out_csv, summary_csv)},
-        "design_fingerprint": impact._locked()["design_fingerprint"],
+        "trajectory_summary_rows": len(summary_rows), "csv": {str(p): sha256_file(p) for p in (out_csv, summary_csv)},
+        "design_fingerprint": impact.locked_design()["design_fingerprint"],
     }
-    impact._write_json(OUT / "summary.json", result)
-    result["summary_sha256"] = impact._sha(OUT / "summary.json")
+    write_json(OUT / "summary.json", result)
+    result["summary_sha256"] = sha256_file(OUT / "summary.json")
     return result
 
 

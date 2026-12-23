@@ -20,10 +20,10 @@ from .denoising.backends import build_optix_native_backend
 from .experiments.denoiser_comparison.optix_study import run_optix_standalone_pilot
 from .experiments.scene_expansion_12 import runner
 from .experiments.scene_expansion_12.runner import (
-    _all_manifest_rows,
-    _load_documents,
-    _load_existing_view_catalog,
-    _source_paths,
+    all_manifest_rows as _all_manifest_rows,
+    load_documents as _load_documents,
+    load_existing_view_catalog as _load_existing_view_catalog,
+    source_paths as _source_paths,
     audit_data,
     load_configuration,
     main as runner_main,
@@ -372,7 +372,7 @@ def _run_stage(args: argparse.Namespace) -> int:
         scenes = [args.heldout_scene] if args.heldout_scene else []
 
         if args.all:
-            docs = runner._load_documents(config)
+            docs = runner.load_documents(config)
             scenes = [str(row["scene_id"]) for row in docs["scene_registry"].get("existing_scenes", [])]
             scenes.extend(str(row["scene_id"]) for row in docs["scene_registry"].get("new_scenes", []))
 

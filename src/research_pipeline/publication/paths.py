@@ -1,14 +1,11 @@
 import json
 from pathlib import Path, PurePosixPath, PureWindowsPath
-from ..core.io import sha256_file as _hash_file
+from ..core.io import sha256_file
 
 
 ROOT = Path(__file__).resolve().parents[3]
 PACKET_ROOT = ROOT / "results"
 
-
-def _sha256(path: Path) -> str:
-    return _hash_file(Path(path))
 
 
 def _safe_relative_path(value: str) -> str:
@@ -55,7 +52,7 @@ def _resolve_distributed_file(
     if not path.is_relative_to(repository) or not path.is_file():
         raise FileNotFoundError(f"Distributed file is missing: {relative}")
 
-    actual_sha256 = _sha256(path)
+    actual_sha256 = sha256_file(path)
 
     if actual_sha256 != record.get("sha256") or path.stat().st_size != record.get(size_field):
         raise ValueError(f"Distributed file hash/size mismatch for {relative}")

@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.backends.backend_pdf import PdfPages
 
-from ...core.io import read_csv_dicts as _shared_read_csv, sha256_file as _hash_file
+from ...core.io import read_csv_dicts as read_csv, sha256_file
 
 
 SEED = 20261118
@@ -32,12 +32,6 @@ MANIFEST = OUT / "manifests/experiment_manifest.json"
 RUN_STATE = OUT / "manifests/quality_run_state.json"
 
 
-def sha(path: Path) -> str:
-    return _hash_file(Path(path))
-
-
-def read_csv(path: Path) -> list[dict]:
-    return _shared_read_csv(path)
 
 
 def write_csv(path: Path, rows: list[dict]) -> None:
@@ -114,17 +108,14 @@ def read_methods(manifest: dict) -> tuple[dict, dict, dict, dict]:
         for method in ("FeaturePredictor", "AgeMotion", "FullRUN"):
             source = rec["source_jobs"][method]
             quality_path = Path(source["quality_path"])
-
-            if sha(quality_path) != source["quality_sha256"]:
+            if sha256_file(quality_path) != source["quality_sha256"]:
                 raise ValueError(f"Frozen quality source hash mismatch: {quality_path}")
 
             summary_path = Path(source["summary_path"])
-
-            if sha(summary_path) != source["summary_sha256"]:
+            if sha256_file(summary_path) != source["summary_sha256"]:
                 raise ValueError(f"Frozen summary source hash mismatch: {summary_path}")
 
             baseline = read_csv(quality_path)
-
             if len(baseline) != 16 or {int(r["frame"]) for r in baseline} != set(FRAMES):
                 raise ValueError(f"Frozen baseline is not matched on frames 24-39: {method}/{traj}")
 
@@ -139,16 +130,16 @@ def read_methods(manifest: dict) -> tuple[dict, dict, dict, dict]:
                 "summary_path": str(summary_path.resolve()),
                 "summary_sha256": source["summary_sha256"],
                 "action_path": str(action_path.resolve()),
-                "action_sha256": sha(action_path)
+                "action_sha256": sha256_file(action_path)
             }
 
         sources[("RoundRobinK4", traj)] = {
             "quality_path": str(rrq.resolve()),
-            "quality_sha256": sha(rrq),
+            "quality_sha256": sha256_file(rrq),
             "summary_path": str((out / "summary.json").resolve()),
-            "summary_sha256": sha(out / "summary.json"),
+            "summary_sha256": sha256_file(out / "summary.json"),
             "action_path": str(rra.resolve()),
-            "action_sha256": sha(rra)
+            "action_sha256": sha256_file(rra)
         }
 
     return q, acts, rr_by_traj, sources
@@ -162,7 +153,6 @@ def exact_coverage(
     fullrun: bool = False,
 ) -> dict:
     by_id = {int(r["region_id"]): tuple(map(int, r["core_rect"])) for r in geometry}
-
     if not by_id:
         raise ValueError("Missing core geometry")
 
@@ -259,12 +249,10 @@ def main() -> int:
     job_by_traj = {r["trajectory_id"]: r for r in manifest["jobs"]}
 
     trajectories = sorted(job_by_traj)
-
     if len(trajectories) != 24 or set(q) != set(METHODS):
         raise ValueError("Matched 12-scene/24-trajectory quality set is incomplete")
 
     per_frame, quality_summary = [], []
-
     for traj in trajectories:
         jobrec = job_by_traj[traj]
         scene = jobrec["scene_id"]

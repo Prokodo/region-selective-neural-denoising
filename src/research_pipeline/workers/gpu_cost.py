@@ -19,13 +19,10 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from ..core.io import atomic_write_json, sha256_file, utc_now as _shared_utc
+from ..core.io import atomic_write_json, sha256_file, utc_now
 from ..denoising.native_runtime import read_pfm
 from ..denoising.oidn_capi import DefaultDeviceOIDN, validate_oidn_implementation
 
-
-def _utc() -> str:
-    return _shared_utc()
 
 
 def _write_csv_atomic(path: Path, rows: list[dict], fields: list[str]) -> None:
@@ -458,7 +455,7 @@ def _run_group(
         "composition_ms": composition_ms,
         "end_to_end_latency_ms": e2e_ms,
         "cuda_event_elapsed_ms": cuda_event_ms,
-        "timestamp_utc": _utc(),
+        "timestamp_utc": utc_now(),
         "output_images": output_images,
     }
 
@@ -597,7 +594,7 @@ def main() -> int:
             raw_rows.append(row)
 
         snapshots["after"] = gpu_snapshot()
-        measured_wall_end_utc = _utc()
+        measured_wall_end_utc = utc_now()
         # Verify that external-stream instrumentation changes neither numerical output nor
         # the original default-device OIDN path for this exact scene/frame/geometry.
         if not latest_outputs:
@@ -678,7 +675,7 @@ def main() -> int:
             "raw_samples_csv": str(samples_path.resolve()),
             "raw_samples_sha256": sha256_file(samples_path),
             "process_replicate": int(job["replicate"]), "process_id": os.getpid(),
-            "host": platform.node(), "captured_utc": _utc(),
+            "host": platform.node(), "captured_utc": utc_now(),
             "measured_wall_window_ended_utc": measured_wall_end_utc,
             "input_sha256": {str(k): v for k, v in input_hashes.items()},
             "oidn_implementation": job["oidn_implementation"],

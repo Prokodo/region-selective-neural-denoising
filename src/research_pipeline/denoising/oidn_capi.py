@@ -55,6 +55,13 @@ def validate_oidn_implementation(record: dict) -> None:
 
 
 class DefaultDeviceOIDN:
+    """Minimal ctypes binding for batched OIDN CUDA filters.
+
+    Filter and buffer handles remain owned by the instance until ``close``. Group
+    execution synchronizes the device before callers read outputs, so timing and
+    readback boundaries stay explicit in the worker pipeline.
+    """
+
     def __init__(self, binary_dir: str | Path) -> None:
         self.binary_dir = Path(binary_dir).expanduser().resolve()
         self._dll_cookie = os.add_dll_directory(str(self.binary_dir))

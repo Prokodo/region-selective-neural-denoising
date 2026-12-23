@@ -11,6 +11,12 @@ def _resolve_valid_dataset_attempt(
     entry: dict,
     frames: list[int],
 ) -> tuple[dict, dict]:
+    """Resolve the registered dataset or a complete, hash-valid sibling attempt.
+
+    The registry path is checked first, followed by attempt directories newest-first.
+    A candidate is returned only after its manifest identity, completion hash, frame
+    set, and independent-reference dataset validation all agree with the registry.
+    """
     generation = entry.get("generation", {})
     manifest_path = resolve_path(ROOT, entry["input_manifest"])
     output_dir = resolve_path(ROOT, generation.get("output_dir", str(manifest_path.parent)))
@@ -71,3 +77,6 @@ def _resolve_valid_dataset_attempt(
         f"No complete hash-valid dataset attempt for {dataset_id}; checked {len(candidates)} location(s). "
         + ("; ".join(failures[-3:]) if failures else "No candidate had a complete manifest.")
     )
+
+
+resolve_valid_dataset_attempt = _resolve_valid_dataset_attempt

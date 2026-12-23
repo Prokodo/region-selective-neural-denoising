@@ -7,10 +7,12 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.image import AxesImage
 import numpy as np
+from typing import cast
 
 from ..core.io import atomic_write_json, sha256_file
-from .reporting_common import _quality_read_rows, _read_json, _write_csv
+from .reporting_common import _quality_read_rows, read_json, _write_csv
 
 
 def _quality_state_context_key(row: dict) -> tuple:
@@ -40,9 +42,9 @@ def _build_denoiser_error_decomposition_report(exp_dir: Path, phase_status: dict
         folder.mkdir(parents=True, exist_ok=True)
 
     run_state_path = exp_dir / "checkpoints" / "run_state.json"
-    run_state = _read_json(run_state_path) if run_state_path.is_file() else {"units": {}, "phases": {}}
+    run_state = read_json(run_state_path) if run_state_path.is_file() else {"units": {}, "phases": {}}
     quality_design_path = exp_dir / "checkpoints" / "quality_limit_validation_design.json"
-    quality_design = _read_json(quality_design_path) if quality_design_path.is_file() else {}
+    quality_design = read_json(quality_design_path) if quality_design_path.is_file() else {}
     design_fingerprint = quality_design.get("design_fingerprint")
 
     def valid_attempt(attempt: dict) -> bool:
@@ -69,7 +71,7 @@ def _build_denoiser_error_decomposition_report(exp_dir: Path, phase_status: dict
                 continue
 
             summary_path = Path(attempt["record_path"])
-            summary = _read_json(summary_path)
+            summary = read_json(summary_path)
 
             if (summary.get("status") != "COMPLETE"
                 or summary.get("quality_design_fingerprint") != design_fingerprint):
@@ -112,7 +114,7 @@ def _build_denoiser_error_decomposition_report(exp_dir: Path, phase_status: dict
             integrity_issues.append(f"Missing decomposition job for {dataset_id}/{sequence_id}")
             continue
 
-        job = _read_json(job_path)
+        job = read_json(job_path)
         source_summary = Path(job.get("existing_quality_summary", ""))
         source_sha = job.get("source_sha256", {})
 
@@ -127,12 +129,12 @@ def _build_denoiser_error_decomposition_report(exp_dir: Path, phase_status: dict
             integrity_issues.append(f"Missing original quality job for {dataset_id}/{sequence_id}")
             continue
 
-        source_job = _read_json(source_job_path)
+        source_job = read_json(source_job_path)
         reference_seed_by_id = {
             str(item["id"]): item.get("fixed_seed")
             for item in source_job.get("reference_variants", [])}
         source_outputs = {Path(path).name: Path(path) for path in
-                          _read_json(source_summary).get("saved_outputs", [])}
+                          read_json(source_summary).get("saved_outputs", [])}
         state_csv = source_outputs.get("quality_limit_state_metrics.csv")
         region_csv = source_outputs.get("quality_limit_region_metrics.csv")
 
@@ -1142,7 +1144,7 @@ def _build_denoiser_error_decomposition_report(exp_dir: Path, phase_status: dict
 
         if map_image is not None:
             fig.colorbar(
-                map_image,
+                cast(AxesImage, map_image),
                 ax=axes[1, 1:].tolist(),
                 fraction=0.018,
                 pad=0.015,

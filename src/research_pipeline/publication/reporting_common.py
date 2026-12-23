@@ -11,11 +11,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from ..core.io import atomic_write_bytes, sha256_file, read_json as _shared_read_json
-
-
-def _read_json(path: Path) -> dict:
-    return _shared_read_json(path)
+from ..core.io import atomic_write_bytes, read_json, sha256_file
 
 
 def _atomic_write_text(path: Path, value: str, errors: str = "strict") -> None:
@@ -61,7 +57,7 @@ def _write_csv(path: Path, rows: list[dict]) -> None:
     )
 
 
-def _latex_escape(value: str) -> str:
+def _latex_escape(value: str | None) -> str:
     if value is None:
         return ""
 
@@ -120,14 +116,15 @@ def _collect_units(exp_dir: Path) -> tuple[list[dict], list[dict], list[dict], l
     state_path = exp_dir / "checkpoints" / "run_state.json"
 
     if not state_path.is_file():
-        return [], [], [], 0
+        return [], [], [], [], 0
 
-    state = _read_json(state_path)
+    state = read_json(state_path)
     profiles, policies, oracle_records, halo_records, invalid_attempts = [], [], [], [], 0
 
     for phase_key, phase in state.get("units", {}).items():
         all_attempts = phase.get("attempts", [])
         latest_id = phase.get("latest_attempt_id")
+        attempts = []
 
         if latest_id is not None:
             # Older successful attempts remain in the checkpoint history, but
@@ -160,7 +157,7 @@ def _collect_units(exp_dir: Path) -> tuple[list[dict], list[dict], list[dict], l
                 invalid_attempts += 1
                 continue
 
-            record = _read_json(record_path)
+            record = read_json(record_path)
             record["_unit_key"] = phase_key.split(":", 1)[1] if ":" in phase_key else phase_key
 
             if phase_key.startswith("gpu_profiling:"):
@@ -182,7 +179,7 @@ def _collect_phase_records(exp_dir: Path, phase_name: str) -> tuple[list[dict], 
     if not state_path.is_file():
         return [], 0
 
-    state = _read_json(state_path)
+    state = read_json(state_path)
     records, invalid = [], 0
     prefix = phase_name + ":"
 
@@ -216,7 +213,7 @@ def _collect_phase_records(exp_dir: Path, phase_name: str) -> tuple[list[dict], 
             invalid += 1
             continue
 
-        record = _read_json(record_path)
+        record = read_json(record_path)
         record["_unit_key"] = unit_key[len(prefix):]
         records.append(record)
 
@@ -246,7 +243,7 @@ def _csv_float(row: dict, key: str) -> float | None:
         return None
 
     try:
-        result = float(value)
+        result = float(str(value))
     except (TypeError, ValueError):
         return None
 
@@ -276,6 +273,9 @@ def _quality_float(row: dict, key: str, default: float = float("nan")) -> float:
         return default
 
     try:
-        return float(value)
+        return float(str(value))
     except (TypeError, ValueError):
         return default
+
+
+collect_units = _collect_units

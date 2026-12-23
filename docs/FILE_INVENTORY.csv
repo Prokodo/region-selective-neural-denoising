@@ -511,6 +511,7 @@ src/research_pipeline/analysis/metrics.py,implementation
 src/research_pipeline/cli.py,implementation
 src/research_pipeline/core/__init__.py,implementation
 src/research_pipeline/core/checkpoints.py,implementation
+src/research_pipeline/core/config.py,implementation
 src/research_pipeline/core/dataset_generation.py,implementation
 src/research_pipeline/core/dataset_validation.py,implementation
 src/research_pipeline/core/environment.py,implementation
@@ -655,6 +656,7 @@ src/research_pipeline/workers/gpu_cost.py,implementation
 src/research_pipeline/workers/halo_validation.py,implementation
 src/research_pipeline/workers/optix_cross.py,implementation
 src/research_pipeline/workers/profile.py,implementation
+src/research_pipeline/workers/region_arrays.py,implementation
 src/research_pipeline/workers/sequence.py,implementation
 src/research_pipeline/workers/shared_state_oracle.py,implementation
 src/research_pipeline/workers/streaming.py,implementation

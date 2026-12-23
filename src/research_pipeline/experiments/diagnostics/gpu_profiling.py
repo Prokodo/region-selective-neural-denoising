@@ -1,19 +1,21 @@
 import json
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
-from ...core.checkpoints import _phase, _write_state
-from ...core.io import atomic_write_json, sha256_file
-from ...core.provenance import _fingerprint, utc_now
-from ...core.regions import _region_dict
+from ...core.config import read_yaml_mapping as load_yaml
+from ...core.checkpoints import phase as _phase, write_state as _write_state
+from ...core.io import atomic_write_json, sha256_file, utc_now
+from ...core.provenance import fingerprint as _fingerprint
+from ...core.regions import region_dict as _region_dict
 from ...core.reporting import report_only
 from ...core.runtime import DATASET_MANIFEST_PATH, ROOT
-from ...core.worker_execution import _launch_unit, _process_class
-from ...data.catalog import load_yaml, profile_input_files, resolve_path, validate_dataset
+from ...core.worker_execution import launch_unit as _launch_unit, process_class as _process_class
+from ...data.catalog import profile_input_files, resolve_path, validate_dataset
 from ...data.geometry import spatial_candidate_regions
 from ...denoising.oidn_capi import oidn_implementation_record, resolve_oidn_binary_dir
-from ...publication.reporting import _collect_units
+from ...publication.reporting_common import collect_units as _collect_units
 
 
 def extend_gpu_profiling(experiment_id: str, additional_replicates: int = 2) -> tuple[int, dict]:
@@ -46,19 +48,30 @@ def extend_gpu_profiling(experiment_id: str, additional_replicates: int = 2) -> 
         dataset = current_dataset
 
     semantic_fields = (
-        "scene_id", "sequence_id", "split", "frames", "resolution", "inputs",
+        "scene_id",
+        "sequence_id",
+        "split",
+        "frames",
+        "resolution",
+        "inputs",
         "reference_pattern", "reference_kind", "motion_vector_pattern",
         "motion_vector_channels", "color_space", "independent_reference_available"
     )
-    changed_dataset_fields = [field for field in semantic_fields
-                              if dataset.get(field) != current_dataset.get(field)]
+    changed_dataset_fields = [
+        field
+        for field in semantic_fields
+        if dataset.get(field) != current_dataset.get(field)
+    ]
 
     for field in ("input_dir", "input_manifest"):
         if resolve_path(ROOT, dataset[field]) != resolve_path(ROOT, current_dataset[field]):
             changed_dataset_fields.append(field)
 
     if changed_dataset_fields:
-        raise ValueError(f"The configured dataset entry changed since this experiment: {changed_dataset_fields}")
+        raise ValueError(
+            "The configured dataset entry changed since this experiment: "
+            f"{changed_dataset_fields}"
+        )
 
     current_dataset_manifest_sha256 = sha256_file(DATASET_MANIFEST_PATH)
 
@@ -72,10 +85,16 @@ def extend_gpu_profiling(experiment_id: str, additional_replicates: int = 2) -> 
     # from the original experiment. Only those frame inputs are rehashed here;
     # the full sequence remains covered by the initial experiment manifest.
     profile_paths = profile_input_files(ROOT, dataset, frame)
-    profile_input_hashes = {str(path.resolve()): sha256_file(path) for path in profile_paths}
+    profile_input_hashes = {
+        str(path.resolve()): sha256_file(path)
+        for path in profile_paths
+    }
     original_input_hashes = metadata.get("input_hashes", {})
-    changed_inputs = [path for path, digest in profile_input_hashes.items()
-                      if original_input_hashes.get(path) != digest]
+    changed_inputs = [
+        path
+        for path, digest in profile_input_hashes.items()
+        if original_input_hashes.get(path) != digest
+    ]
 
     if changed_inputs:
         raise ValueError(f"Profile-frame inputs differ from the original experiment: {changed_inputs}")
@@ -83,11 +102,18 @@ def extend_gpu_profiling(experiment_id: str, additional_replicates: int = 2) -> 
     worker = ROOT / "src" / "research_pipeline" / "workers/profile.py"
     implementation = oidn_implementation_record()
     oidn_dir = resolve_oidn_binary_dir(config["oidn"].get("binary_dir"), ROOT)
-    dependency_paths = [ROOT / "src" / "research_pipeline" / name
-                        for name in ("data/geometry.py", "core/io.py", "analysis/metrics.py")]
+    dependency_paths = [
+        ROOT / "src" / "research_pipeline" / name
+        for name in ("data/geometry.py", "core/io.py", "analysis/metrics.py")
+    ]
     runtime_paths = [
-        *(oidn_dir / name for name in
-          ("OpenImageDenoise.dll", "OpenImageDenoise_device_cuda.dll")),
+        *(
+            oidn_dir / name
+            for name in (
+                "OpenImageDenoise.dll",
+                "OpenImageDenoise_device_cuda.dll",
+            )
+        ),
         *dependency_paths
     ]
     # native.py contributes input parsing and nvidia-smi snapshots outside the
@@ -98,20 +124,29 @@ def extend_gpu_profiling(experiment_id: str, additional_replicates: int = 2) -> 
     required_paths = [
         worker, *runtime_paths, implementation_path, native_path,
         ROOT / "src" / "research_pipeline" / "cli.py",
-        *(ROOT / "src" / "research_pipeline" / "core" / name for name in (
-            "checkpoints.py",
-            "provenance.py",
-            "regions.py",
-            "reporting.py",
-            "runtime.py",
-            "worker_execution.py",
-        ))
+        *(
+            ROOT / "src" / "research_pipeline" / "core" / name
+            for name in (
+                "checkpoints.py",
+                "provenance.py",
+                "regions.py",
+                "reporting.py",
+                "runtime.py",
+                "worker_execution.py",
+            )
+        ),
     ]
-    current_required_hashes = {str(path.resolve()): sha256_file(path) for path in required_paths}
+    current_required_hashes = {
+        str(path.resolve()): sha256_file(path)
+        for path in required_paths
+    }
     original_source_hashes = metadata.get("source_hashes", {})
-    changed_sources = [str(path.resolve()) for path in [*runtime_paths, implementation_path]
-                       for digest in [sha256_file(path)]
-                       if original_source_hashes.get(str(path.resolve())) != digest]
+    changed_sources = [
+        str(path.resolve())
+        for path in [*runtime_paths, implementation_path]
+        for digest in [sha256_file(path)]
+        if original_source_hashes.get(str(path.resolve())) != digest
+    ]
 
     if changed_sources:
         raise ValueError(
@@ -129,7 +164,13 @@ def extend_gpu_profiling(experiment_id: str, additional_replicates: int = 2) -> 
     alignment = int(config["oidn"]["expected_tile_alignment"])
     halo = int(config["regions"]["halo_each_side"])
     region_counts = list(map(int, config["gpu_profile"]["region_counts"]))
-    profile_sizes = list(map(int, config["gpu_profile"].get("profile_crop_sizes", [config["regions"]["crop_width"]])))
+    profile_sizes = list(map(
+        int,
+        config["gpu_profile"].get(
+            "profile_crop_sizes",
+            [config["regions"]["crop_width"]],
+        ),
+    ))
     profile_regions = {}
 
     for size in profile_sizes:
@@ -141,9 +182,11 @@ def extend_gpu_profiling(experiment_id: str, additional_replicates: int = 2) -> 
         profile_regions[size] = spatial_candidate_regions(width, height, size, size, halo, alignment, columns, rows)
 
     batch_seed = int(config["seed"]) + 1_900_001
-    batch_id = _fingerprint(
-        {"experiment_id": experiment_id, "replicates": [first_new_replicate, final_new_replicate], "seed": batch_seed},
-    )[:12]
+    batch_id = _fingerprint({
+        "experiment_id": experiment_id,
+        "replicates": [first_new_replicate, final_new_replicate],
+        "seed": batch_seed,
+    })[:12]
     profile_specs = []
 
     for replicate in range(first_new_replicate, final_new_replicate + 1):
@@ -162,7 +205,11 @@ def extend_gpu_profiling(experiment_id: str, additional_replicates: int = 2) -> 
                     selected = list(candidates)
                 elif config["gpu_profile"].get("randomized_subsets", True):
                     sampler = np.random.default_rng(subset_seed)
-                    chosen = set(map(int, sampler.choice([r.region_id for r in candidates], size=count, replace=False)))
+                    chosen = set(map(int, sampler.choice(
+                        [region.region_id for region in candidates],
+                        size=count,
+                        replace=False,
+                    )))
                     selected = [region for region in candidates if region.region_id in chosen]
                 else:
                     selected = candidates[:count]
@@ -173,14 +220,28 @@ def extend_gpu_profiling(experiment_id: str, additional_replicates: int = 2) -> 
     order_rng = np.random.default_rng(batch_seed)
     order_rng.shuffle(profile_specs)
     extension_log_path = exp_dir / "checkpoints" / "gpu_profile_extensions.json"
-    extension_log = json.loads(extension_log_path.read_text(encoding="utf-8")) if extension_log_path.is_file() else {
-        "schema": "research_gpu_profile_extensions_v1", "batches": []
-    }
-    batch_log = next((item for item in extension_log["batches"] if item.get("batch_id") == batch_id), None)
+    extension_log: dict[str, Any] = (
+        json.loads(extension_log_path.read_text(encoding="utf-8"))
+        if extension_log_path.is_file()
+        else {"schema": "research_gpu_profile_extensions_v1", "batches": []}
+    )
+    stored_batches = extension_log.get("batches")
+    batches: list[dict[str, Any]] = []
+
+    if isinstance(stored_batches, list):
+        batches.extend(item for item in stored_batches if isinstance(item, dict))
+
+    extension_log["batches"] = batches
+
+    batch_log: dict[str, Any] | None = next(
+        (item for item in batches if isinstance(item, dict) and item.get("batch_id") == batch_id),
+        None,
+    )
 
     if batch_log is None:
-        batch_log = {"batch_id": batch_id}
-        extension_log["batches"].append(batch_log)
+        new_batch: dict[str, Any] = {"batch_id": batch_id}
+        batches.append(new_batch)
+        batch_log = new_batch
 
     batch_log.update({
         "status": "RUNNING", "seed": batch_seed,
@@ -190,8 +251,10 @@ def extend_gpu_profiling(experiment_id: str, additional_replicates: int = 2) -> 
         "measured_groups": int(config["gpu_profile"]["measured_groups"]),
         "worker_source_sha256": current_required_hashes[str(worker.resolve())],
         "source_sha256": current_required_hashes,
-        "native_source_changed_since_base": original_source_hashes.get(str(native_path.resolve())) !=
-                                            current_required_hashes[str(native_path.resolve())],
+        "native_source_changed_since_base": (
+            original_source_hashes.get(str(native_path.resolve()))
+            != current_required_hashes[str(native_path.resolve())]
+        ),
         "original_dataset_manifest_sha256": metadata.get("dataset_manifest_sha256"),
         "current_dataset_manifest_sha256": current_dataset_manifest_sha256,
         "profile_input_sha256": profile_input_hashes,
@@ -231,7 +294,13 @@ def extend_gpu_profiling(experiment_id: str, additional_replicates: int = 2) -> 
             "batch_id": batch_id, "order_index": order_index,
             "subset_seed": subset_seed
         }
-        batch_log["job_order"].append({
+        job_order = batch_log.get("job_order")
+
+        if not isinstance(job_order, list):
+            job_order = []
+            batch_log["job_order"] = job_order
+
+        job_order.append({
             "order_index": order_index, "unit_key": unit_key,
             "case_id": case_id, "replicate": replicate,
             "profile_crop_size": size, "subset_seed": subset_seed,

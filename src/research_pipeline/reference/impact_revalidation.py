@@ -16,10 +16,12 @@ from .revalidation import DATASET_PATHS
 from ..workers.dispatch import worker_entrypoint
 from ..scheduling.region_selection import RidgeFeaturePredictor, assert_scene_disjoint
 from ..core.io import (
-    sha256_file as _shared_sha,
-    read_json as _shared_read_json,
-    read_csv_dicts as _shared_read_csv,
-    utc_now as _shared_utc,
+    canonical_digest,
+    sha256_file,
+    read_json,
+    read_csv_dicts as _read_csv,
+    utc_now,
+    write_json,
 )
 
 
@@ -36,38 +38,6 @@ ARCHIVE_MANIFEST = PACKET_ROOT / "manifest.json"
 LOCK_PATH = OUT / "dependent_revalidation_lock.json"
 STATE_PATH = OUT / "checkpoints/dependent_revalidation_state.json"
 VIEW_ROOT = OUT / "input_views"
-
-
-def _utc() -> str:
-    return _shared_utc()
-
-
-def _sha(path: Path) -> str:
-    return _shared_sha(Path(path))
-
-
-def _canonical_hash(value: object) -> str:
-    raw = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-    return hashlib.sha256(raw).hexdigest()
-
-
-def _write_json(path: Path, value: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-
-    tmp.write_text(
-        json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
-    os.replace(tmp, path)
-
-
-def _read_json(path: Path) -> dict:
-    return _shared_read_json(path)
-
-
-def _read_csv(path: Path) -> list[dict]:
-    return _shared_read_csv(path)
 
 
 def _write_csv(path: Path, rows: list[dict]) -> None:
@@ -87,18 +57,18 @@ def _write_csv(path: Path, rows: list[dict]) -> None:
 
 def _state() -> dict:
     if STATE_PATH.is_file():
-        return _read_json(STATE_PATH)
+        return read_json(STATE_PATH)
 
     return {"schema": "reference_dependent_revalidation_state_v1", "units": {}, "stages": {}}
 
 
 def _save_state(state: dict) -> None:
-    _write_json(STATE_PATH, state)
+    write_json(STATE_PATH, state)
 
 
 def _check_reference_gate() -> tuple[dict, dict]:
-    complete = _read_json(REF_COMPLETE_PATH)
-    frame_map = _read_json(REF_MAP_PATH)
+    complete = read_json(REF_COMPLETE_PATH)
+    frame_map = read_json(REF_MAP_PATH)
 
     if complete.get("status") != "COMPLETE" or frame_map.get("status") != "COMPLETE":
         raise RuntimeError("512-SPP reference validation has not passed; dependent computations are blocked")
@@ -112,7 +82,6 @@ def _check_reference_gate() -> tuple[dict, dict]:
     for dataset in frame_map.get("datasets", {}).values():
         for row in dataset.values():
             state_id = str(row["state_id"])
-
             if state_id in seen:
                 continue
 
@@ -122,10 +91,10 @@ def _check_reference_gate() -> tuple[dict, dict]:
                 packet_root=PACKET_ROOT,
             )
 
-            if _sha(validation_path) != validated.get(state_id):
+            if sha256_file(validation_path) != validated.get(state_id):
                 raise ValueError(f"Validated reference sidecar hash missing or mismatched for {state_id}")
 
-            sidecar = _read_json(validation_path)
+            sidecar = read_json(validation_path)
             combined = sidecar.get("reference_paths", {}).get("combined", {})
 
             if combined.get("sha256") != row.get("reference_sha256"):
@@ -149,9 +118,8 @@ def _training_label_provenance() -> dict:
     if not ARCHIVE_MANIFEST.is_file():
         raise FileNotFoundError(ARCHIVE_MANIFEST)
 
-    labels_manifest = _read_json(OLD_LABELS_MANIFEST)
+    labels_manifest = read_json(OLD_LABELS_MANIFEST)
     historical_sha256 = labels_manifest.get("labels_csv_sha256")
-
     if (not isinstance(historical_sha256, str) or len(historical_sha256) != 64
         or any(char not in "0123456789abcdef" for char in historical_sha256)):
         raise ValueError("Historical FeaturePredictor labels manifest has an invalid source SHA-256")
@@ -160,36 +128,33 @@ def _training_label_provenance() -> dict:
         raise ValueError("Historical FeaturePredictor manifest has a different label source identity")
 
     expected_labels_path = OLD_LABELS.relative_to(PACKET_ROOT).as_posix()
-    archive_manifest = _read_json(ARCHIVE_MANIFEST)
-    matches = [row for row in archive_manifest.get("files", [])
-               if row.get("path") == expected_labels_path]
 
+    archive_manifest = read_json(ARCHIVE_MANIFEST)
+    matches = [row for row in archive_manifest.get("files", []) if row.get("path") == expected_labels_path]
     if len(matches) != 1:
         raise ValueError(f"Expected one archive provenance record for {expected_labels_path}")
 
     record = matches[0]
-    distributed_sha256 = _sha(OLD_LABELS)
-
+    distributed_sha256 = sha256_file(OLD_LABELS)
     if record.get("sha256") != distributed_sha256:
         raise ValueError("Distributed FeaturePredictor labels CSV differs from its confirmatory package hash")
 
     manifest_path = OLD_LABELS_MANIFEST.relative_to(PACKET_ROOT).as_posix()
-    manifest_matches = [row for row in archive_manifest.get("files", [])
-                        if row.get("path") == manifest_path]
-
+    manifest_matches = [row for row in archive_manifest.get("files", []) if row.get("path") == manifest_path]
     if len(manifest_matches) != 1:
         raise ValueError(f"Expected one confirmatory provenance record for {manifest_path}")
 
     manifest_record = manifest_matches[0]
-    manifest_package_sha256 = _sha(OLD_LABELS_MANIFEST)
-
+    manifest_package_sha256 = sha256_file(OLD_LABELS_MANIFEST)
     if manifest_record.get("sha256") != manifest_package_sha256:
         raise ValueError("Distributed FeaturePredictor checkpoint manifest differs from its confirmatory hash")
 
     manifest_source_sha256 = manifest_record.get("source_sha256")
 
-    if (not isinstance(manifest_source_sha256, str) or len(manifest_source_sha256) != 64
-        or any(char not in "0123456789abcdef" for char in manifest_source_sha256)):
+    if (
+        not isinstance(manifest_source_sha256, str) or len(manifest_source_sha256) != 64
+        or any(char not in "0123456789abcdef" for char in manifest_source_sha256)
+    ):
         raise ValueError("FeaturePredictor checkpoint manifest has no valid historical source SHA-256")
 
     return {
@@ -197,14 +162,14 @@ def _training_label_provenance() -> dict:
         "distributed_package_sha256": distributed_sha256,
         "checkpoint_manifest_sha256": manifest_package_sha256,
         "checkpoint_manifest_source_sha256": manifest_source_sha256,
-        "archive_manifest_sha256": _sha(ARCHIVE_MANIFEST),
+        "archive_manifest_sha256": sha256_file(ARCHIVE_MANIFEST),
     }
 
 
 def _training_sources(label_provenance: dict | None = None) -> list[dict]:
     label_provenance = label_provenance or _training_label_provenance()
 
-    if label_provenance.get("distributed_package_sha256") != _sha(OLD_LABELS):
+    if label_provenance.get("distributed_package_sha256") != sha256_file(OLD_LABELS):
         raise ValueError("Distributed FeaturePredictor labels CSV changed during provenance validation")
 
     rows = _read_csv(OLD_LABELS)
@@ -223,18 +188,17 @@ def _training_sources(label_provenance: dict | None = None) -> list[dict]:
 
     for source_text in sources:
         source = Path(source_text).resolve(strict=True)
-        source_rows = [r for r in rows
-                       if str(Path(r["source_csv"]).expanduser().resolve(strict=True)) == str(source)]
-        declared = {str(r["source_csv_sha256"]) for r in source_rows}
+        source_rows = [r for r in rows if str(Path(r["source_csv"]).expanduser().resolve(strict=True)) == str(source)]
 
-        if declared != {_sha(source)}:
+        declared = {str(r["source_csv_sha256"]) for r in source_rows}
+        if declared != {sha256_file(source)}:
             raise ValueError(f"Historical predictor label source hash mismatch: {source}")
 
         job_path = source.parent / "job.json"
-        job = _read_json(job_path)
+        job = read_json(job_path)
         result.append({
-            "source_csv": str(source), "source_csv_sha256": _sha(source),
-            "job_path": str(job_path), "job_sha256": _sha(job_path),
+            "source_csv": str(source), "source_csv_sha256": sha256_file(source),
+            "job_path": str(job_path), "job_sha256": sha256_file(job_path),
             "dataset_id": str(job["dataset_id"]), "scene_id": str(job["scene_id"]),
             "sequence_id": str(job["sequence_id"]), "frames": list(map(int, job["frames"])),
             "historical_row_count": len(source_rows), "job": job
@@ -265,7 +229,7 @@ def _code_inventory() -> dict:
         ROOT / "src/research_pipeline/denoising/hdr_flip.py",
         ROOT / "configs/experiments/six_scene_extension.yaml",
     ]
-    return {str(p.resolve()): _sha(p) for p in paths}
+    return {str(p.resolve()): sha256_file(p) for p in paths}
 
 
 def plan() -> dict:
@@ -278,8 +242,8 @@ def plan() -> dict:
         "schema": "reference_dependent_revalidation_plan_v1",
         "experiment_id": "denoising_reference_revalidation_20261113",
         "reference_design_fingerprint": complete.get("design_fingerprint"),
-        "reference_manifest_sha256": _sha(SOURCE_REF_ROOT / "SHA256SUMS.txt"),
-        "completion_sha256": _sha(REF_COMPLETE_PATH), "frame_map_sha256": _sha(REF_MAP_PATH),
+        "reference_manifest_sha256": sha256_file(SOURCE_REF_ROOT / "SHA256SUMS.txt"),
+        "completion_sha256": sha256_file(REF_COMPLETE_PATH), "frame_map_sha256": sha256_file(REF_MAP_PATH),
         "historical_feature_predictor_label_csv_sha256": label_provenance["historical_source_sha256"],
         "distributed_feature_predictor_label_csv_sha256": label_provenance["distributed_package_sha256"],
         "feature_predictor_label_manifest_sha256": label_provenance["checkpoint_manifest_sha256"],
@@ -313,27 +277,27 @@ def plan() -> dict:
             "optix": "only retained validated output images can be re-scored; no OptiX inference or timing is repeated",
         },
     }
-    fingerprint = _canonical_hash(plan_payload)
+    fingerprint = canonical_digest(plan_payload)
     lock = {
-        "status": "LOCKED_BEFORE_REFERENCE_DEPENDENT_GPU_RERUN", "locked_utc": _utc(),
+        "status": "LOCKED_BEFORE_REFERENCE_DEPENDENT_GPU_RERUN", "locked_utc": utc_now(),
         "design_fingerprint": fingerprint, "plan": plan_payload
     }
     OUT.mkdir(parents=True, exist_ok=True)
-    existing = _read_json(LOCK_PATH) if LOCK_PATH.is_file() else None
+    existing: dict | None = read_json(LOCK_PATH) if LOCK_PATH.is_file() else None
 
-    if existing and existing.get("design_fingerprint") != fingerprint:
+    if existing is not None and existing.get("design_fingerprint") != fingerprint:
         raise RuntimeError(
             "Dependent revalidation lock already exists with a different fingerprint; preserve it and use an amendment",
         )
 
-    _write_json(LOCK_PATH, lock)
+    write_json(LOCK_PATH, lock)
     result = {
         "status": "LOCKED", "design_fingerprint": fingerprint,
         "training_label_jobs": len(sources), "quality_replay_units": plan_payload["quality_replay_process_units"],
         "datasets": len(datasets), "frames": plan_payload["source_frame_count"],
         "lock_path": str(LOCK_PATH)
     }
-    _write_json(
+    write_json(
         OUT / "dependent_revalidation_plan.json",
         {**plan_payload, "design_fingerprint": fingerprint},
     )
@@ -350,23 +314,20 @@ def _dataset_descriptors(frame_map: dict | None = None) -> list[dict]:
         _, frame_map = _check_reference_gate()
 
     result = []
-
     for dataset_id, directory in DATASET_PATHS.items():
         manifest_path = directory / "input_manifest.json"
-        manifest = _read_json(manifest_path)
-
+        manifest = read_json(manifest_path)
         if dataset_id not in frame_map["datasets"]:
             raise KeyError(f"No new reference map for {dataset_id}")
 
         frames = sorted(map(int, manifest["frames"].keys()))
-
         if not all(str(frame) in frame_map["datasets"][dataset_id] for frame in frames):
             raise ValueError(f"Incomplete reference map for {dataset_id}")
 
         result.append({
             "dataset_id": dataset_id, "directory": directory,
             "manifest_path": manifest_path, "manifest": manifest,
-            "manifest_sha256": _sha(manifest_path), "frames": frames,
+            "manifest_sha256": sha256_file(manifest_path), "frames": frames,
             "scene_id": str(manifest["scene_id"]), "sequence_id": str(manifest["sequence_id"]),
             "resolution": list(map(int, manifest["resolution"]))
         })
@@ -377,13 +338,13 @@ def _dataset_descriptors(frame_map: dict | None = None) -> list[dict]:
 def _hardlink_verified(source: Path, target: Path, expected_sha: str | None = None) -> None:
     source = source.resolve(strict=True)
     target.parent.mkdir(parents=True, exist_ok=True)
-    digest = expected_sha or _sha(source)
+    digest = expected_sha or sha256_file(source)
 
-    if _sha(source) != digest:
+    if sha256_file(source) != digest:
         raise ValueError(f"Source hash mismatch before input-view link: {source}")
 
     if target.exists():
-        if _sha(target) != digest:
+        if sha256_file(target) != digest:
             raise ValueError(f"Staged input view has stale content: {target}")
 
         return
@@ -393,25 +354,25 @@ def _hardlink_verified(source: Path, target: Path, expected_sha: str | None = No
     except FileExistsError:
         pass
 
-    if _sha(target) != digest:
+    if sha256_file(target) != digest:
         raise ValueError(f"Hard-linked staged input does not match its source: {target}")
 
 
 def _ensure_views() -> dict[str, dict]:
     _, frame_map = _check_reference_gate()
     descriptors = _dataset_descriptors(frame_map)
-    views = {}
 
+    views = {}
     for d in descriptors:
         view_dir = VIEW_ROOT / d["dataset_id"]
         view_dir.mkdir(parents=True, exist_ok=True)
-        rows = []
 
+        rows = []
         for frame in d["frames"]:
             rec = d["manifest"]["frames"][str(frame)]
             new_ref = frame_map["datasets"][d["dataset_id"]][str(frame)]
-            link_paths = {}
 
+            link_paths = {}
             for kind in ("color", "albedo", "normal"):
                 original = Path(rec["outputs"][kind]["path"]).expanduser()
 
@@ -428,7 +389,7 @@ def _ensure_views() -> dict[str, dict]:
 
             ref_source = SOURCE_REF_ROOT / "references" / new_ref["state_id"] / "reference_combined_512spp.pfm"
 
-            if _sha(ref_source) != new_ref["reference_sha256"]:
+            if sha256_file(ref_source) != new_ref["reference_sha256"]:
                 raise ValueError(f"New 512-SPP reference hash mismatch: {ref_source}")
 
             ref_target = view_dir / f"frame{frame:04d}_reference.pfm"
@@ -448,7 +409,6 @@ def _ensure_views() -> dict[str, dict]:
             raise FileNotFoundError(f"Motion capture is not part of the public checkout: {source_motion}")
 
         match = re.search(r"(\d+)(\.exr)$", source_motion.name, flags=re.IGNORECASE)
-
         if not match:
             raise ValueError(f"Cannot identify motion-frame suffix: {source_motion}")
 
@@ -470,7 +430,7 @@ def _ensure_views() -> dict[str, dict]:
                                          d["manifest"]["frames"][str(f)]["source_files_sha256"]["motion"]
                                      for f in d["frames"]}
         }
-        _write_json(view_dir / "view_manifest.json", view_manifest)
+        write_json(view_dir / "view_manifest.json", view_manifest)
         views[d["dataset_id"]] = {
             "dataset_id": d["dataset_id"], "scene_id": d["scene_id"],
             "sequence_id": d["sequence_id"], "frames": d["frames"], "resolution": d["resolution"],
@@ -480,10 +440,10 @@ def _ensure_views() -> dict[str, dict]:
             "independent_reference_available": True, "motion_vector_pattern": motion_pattern,
             "motion_vector_channels": [0, 1], "input_manifest_sha256": d["manifest_sha256"],
             "view_manifest": str((view_dir / "view_manifest.json").resolve()),
-            "view_manifest_sha256": _sha(view_dir / "view_manifest.json")
+            "view_manifest_sha256": sha256_file(view_dir / "view_manifest.json")
         }
 
-    _write_json(OUT / "input_view_manifest.json", {
+    write_json(OUT / "input_view_manifest.json", {
         "schema": "reference_revalidation_all_input_views_v1",
         "experiment_id": "denoising_reference_revalidation_20261113", "dataset_count": len(views),
         "view_manifest_sha256": {k: v["view_manifest_sha256"] for k, v in views.items()}
@@ -492,12 +452,12 @@ def _ensure_views() -> dict[str, dict]:
 
 
 def _locked() -> dict:
-    lock = _read_json(LOCK_PATH)
+    lock = read_json(LOCK_PATH)
 
     if lock.get("status") != "LOCKED_BEFORE_REFERENCE_DEPENDENT_GPU_RERUN":
         raise RuntimeError("Reference-dependent rerun lock missing")
 
-    if lock["design_fingerprint"] != _canonical_hash(lock["plan"]):
+    if lock["design_fingerprint"] != canonical_digest(lock["plan"]):
         raise RuntimeError("Reference-dependent rerun lock is corrupt")
 
     return lock
@@ -513,7 +473,7 @@ def _run_child_worker(
     out_dir.mkdir(parents=True, exist_ok=True)
     job_path.parent.mkdir(parents=True, exist_ok=True)
     job["out_dir"] = str(out_dir.resolve())
-    _write_json(job_path, job)
+    write_json(job_path, job)
     env = os.environ.copy()
     env["OPENCV_IO_ENABLE_OPENEXR"] = "1"
     env["REGION_RESEARCH_PROJECT_ROOT"] = str(ROOT)
@@ -522,8 +482,8 @@ def _run_child_worker(
 
     if worker_module == "src.research_pipeline.workers.streaming":
         _load_extension_config()
-        from ..experiments.six_scene.confirmatory import _base_runtime
-        runtime = _base_runtime()
+        from ..experiments.six_scene.confirmatory import base_runtime
+        runtime = base_runtime()
         env["PATH"] = runtime["binary_dir"] + os.pathsep + env.get("PATH", "")
 
     stdout_path, stderr_path = out_dir / "worker.stdout.log", out_dir / "worker.stderr.log"
@@ -543,7 +503,6 @@ def _run_child_worker(
         )
 
     summary_path = out_dir / "summary.json"
-
     if proc.returncode != 0 or not summary_path.is_file():
         return {
             "status": "FAILED", "returncode": proc.returncode,
@@ -551,8 +510,7 @@ def _run_child_worker(
             "stderr": str(stderr_path.resolve()), "summary_path": str(summary_path.resolve())
         }
 
-    summary = _read_json(summary_path)
-
+    summary = read_json(summary_path)
     if summary.get("status") != "COMPLETE":
         return {
             "status": "INVALID", "returncode": proc.returncode,
@@ -562,13 +520,13 @@ def _run_child_worker(
     for path_text, digest in summary.get("artifact_sha256", {}).items():
         p = Path(path_text)
 
-        if not p.is_file() or _sha(p) != digest:
+        if not p.is_file() or sha256_file(p) != digest:
             return {"status": "INVALID", "summary_path": str(summary_path.resolve()), "bad_artifact": path_text}
 
     return {
         "status": "COMPLETE", "returncode": proc.returncode,
-        "job_path": str(job_path.resolve()), "job_sha256": _sha(job_path),
-        "summary_path": str(summary_path.resolve()), "summary_sha256": _sha(summary_path),
+        "job_path": str(job_path.resolve()), "job_sha256": sha256_file(job_path),
+        "summary_path": str(summary_path.resolve()), "summary_sha256": sha256_file(summary_path),
         "artifact_sha256": summary.get("artifact_sha256", {}),
         "quality_log": summary.get("quality_log"), "stage_log": summary.get("stage_log"),
         "action_log": summary.get("action_log")
@@ -581,8 +539,8 @@ def revalidate_predictor_labels() -> dict:
     sources = _training_sources()
     state = _state()
     worker_module = "src.research_pipeline.workers.shared_state_oracle"
-    done, failures = [], []
 
+    done, failures = [], []
     for index, src in enumerate(sources, 1):
         dataset_id = src["dataset_id"]
 
@@ -604,7 +562,7 @@ def revalidate_predictor_labels() -> dict:
         safe_source = Path(src["source_csv"]).stem + "_" + hashlib.sha256(src["source_csv"].encode()).hexdigest()[:8]
         out_dir = OUT / "oracle_labels" / safe_source
         job_path = OUT / "jobs" / f"oracle_{safe_source}.json"
-        unit_fp = _canonical_hash({
+        unit_fp = canonical_digest({
             "source_job_sha256": src["job_sha256"],
             "source_label_csv_sha256": src["source_csv_sha256"],
             "new_reference_manifest": view["view_manifest_sha256"],
@@ -618,7 +576,7 @@ def revalidate_predictor_labels() -> dict:
             rec = previous["result"]
             p = Path(rec["summary_path"])
 
-            if p.is_file() and _sha(p) == rec["summary_sha256"]:
+            if p.is_file() and sha256_file(p) == rec["summary_sha256"]:
                 done.append({"unit": key, "resumed": True, **rec})
                 continue
 
@@ -628,7 +586,7 @@ def revalidate_predictor_labels() -> dict:
             "status": result["status"], "fingerprint": unit_fp,
             "source": {k: v for k, v in src.items() if k != "job"}, "result": result
         }
-        state["progress"] = {"phase": "oracle_labels", "completed": index, "total": len(sources), "last_unit": key, "updated_utc": _utc()}
+        state["progress"] = {"phase": "oracle_labels", "completed": index, "total": len(sources), "last_unit": key, "updated_utc": utc_now()}
         _save_state(state)
 
         if result["status"] != "COMPLETE":
@@ -636,14 +594,13 @@ def revalidate_predictor_labels() -> dict:
             break
 
         done.append({"unit": key, "resumed": False, **result})
-
         print(json.dumps(state["progress"], ensure_ascii=False), flush=True)
 
     stage = {
         "status": "COMPLETE" if not failures and len(done) == len(sources) else "INCOMPLETE",
         "expected_label_jobs": len(sources), "completed_label_jobs": len(done),
         "historical_label_rows": sum(s["historical_row_count"] for s in sources),
-        "done": done, "failures": failures, "finished_utc": _utc()
+        "done": done, "failures": failures, "finished_utc": utc_now()
     }
     state["stages"]["oracle_labels"] = stage
     _save_state(state)
@@ -653,16 +610,15 @@ def revalidate_predictor_labels() -> dict:
 def fit_loso_models() -> dict:
     lock = _locked()
     state = _state()
-
     if state.get("stages", {}).get("oracle_labels", {}).get("status") != "COMPLETE":
         raise RuntimeError(
             "Recomputed reference-dependent oracle labels must complete before fitting LOSO models",
         )
 
     sources = _training_sources()
+
     rows = []
     label_sources = []
-
     for src in sources:
         safe_source = Path(src["source_csv"]).stem + "_" + hashlib.sha256(src["source_csv"].encode()).hexdigest()[:8]
         unit = state["units"][f"oracle_labels:{safe_source}"]["result"]
@@ -672,7 +628,7 @@ def fit_loso_models() -> dict:
             raise FileNotFoundError(regions_path)
 
         label_sources.append({
-            "path": str(regions_path.resolve()), "sha256": _sha(regions_path),
+            "path": str(regions_path.resolve()), "sha256": sha256_file(regions_path),
             "source_label_csv": src["source_csv"], "historical_rows": src["historical_row_count"]
         })
 
@@ -687,17 +643,15 @@ def fit_loso_models() -> dict:
                 "region_id": int(r["region_id"]), "age": float(r["cache_age"]),
                 "motion": float(r["motion_magnitude_mean"]),
                 "input_change": float(r["input_change_mean"]), "gain_mse": float(r["gain_mse"]),
-                "new_label_source_csv": str(regions_path.resolve()), "new_label_source_sha256": _sha(regions_path)
+                "new_label_source_csv": str(regions_path.resolve()), "new_label_source_sha256": sha256_file(regions_path)
             })
 
     old_rows = _read_csv(OLD_LABELS)
-
     if len(rows) != len(old_rows):
         raise ValueError(f"LOSO row count changed: rebuilt {len(rows)} vs original {len(old_rows)}")
 
     required_scenes = sorted({str(r["scene_id"]) for r in rows})
     expected_scenes = ["Arcade", "Bunny", "CornellBox", "DynamicOcclusion", "GlossyMaterials", "HFGeometry"]
-
     if required_scenes != expected_scenes:
         raise ValueError(f"LOSO scene set mismatch: {required_scenes}")
 
@@ -709,11 +663,11 @@ def fit_loso_models() -> dict:
         train_scenes = [s for s in required_scenes if s != test_scene]
         assert_scene_disjoint(train_scenes, [test_scene])
         train = [r for r in rows if r["scene_id"] in train_scenes]
-        X = np.asarray([[r["age"], r["motion"], r["input_change"]] for r in train], dtype=float)
+        design_matrix = np.asarray([[r["age"], r["motion"], r["input_change"]] for r in train], dtype=float)
         y = np.asarray([r["gain_mse"] for r in train], dtype=float)
-        predictor = RidgeFeaturePredictor.fit(X, y, alpha=1.0, feature_names=("age", "motion", "input_change"))
+        predictor = RidgeFeaturePredictor.fit(design_matrix, y, alpha=1.0, feature_names=("age", "motion", "input_change"))
         label_hashes = sorted({r["new_label_source_sha256"] for r in train})
-        fp = _canonical_hash({
+        fp = canonical_digest({
             "design_fingerprint": lock["design_fingerprint"],
             "test_scene": test_scene, "training_scenes": train_scenes,
             "training_rows": len(train), "features": ["age", "motion", "input_change"],
@@ -729,12 +683,12 @@ def fit_loso_models() -> dict:
             "heldout_scene_labels_excluded": True
         }
         p = model_dir / f"test_{test_scene}.json"
-        _write_json(p, payload)
+        write_json(p, payload)
         models[test_scene] = predictor.to_dict()
         folds.append({
             "test_scene": test_scene, "training_scenes": train_scenes,
             "training_rows": len(train), "fold_fingerprint": fp,
-            "model_path": str(p.resolve()), "model_sha256": _sha(p)
+            "model_path": str(p.resolve()), "model_sha256": sha256_file(p)
         })
 
     labels_path = model_dir / "training_labels_512spp.csv"
@@ -744,52 +698,49 @@ def fit_loso_models() -> dict:
         "design_fingerprint": lock["design_fingerprint"], "scene_count": 6,
         "source_label_job_count": len(label_sources), "training_row_count": len(rows),
         "original_row_count": len(old_rows), "folds": folds, "label_sources": label_sources,
-        "training_labels_csv": str(labels_path.resolve()), "training_labels_sha256": _sha(labels_path),
+        "training_labels_csv": str(labels_path.resolve()), "training_labels_sha256": sha256_file(labels_path),
         "configuration_preserved": {"features": ["age", "motion", "input_change"], "ridge_alpha": 1.0, "scene_split": "six leave-one-scene-out folds"}
     }
-    _write_json(model_dir / "manifest.json", manifest)
+    write_json(model_dir / "manifest.json", manifest)
     state["stages"]["feature_predictor_loso"] = {
         "status": "COMPLETE", "fold_count": len(folds),
         "training_rows": len(rows), "manifest_path": str((model_dir / "manifest.json").resolve()),
-        "manifest_sha256": _sha(model_dir / "manifest.json"), "finished_utc": _utc()
+        "manifest_sha256": sha256_file(model_dir / "manifest.json"), "finished_utc": utc_now()
     }
     _save_state(state)
     return state["stages"]["feature_predictor_loso"]
 
 
 def run_quality_replays() -> dict:
-    from ..experiments.six_scene.confirmatory import _base_runtime, _worker_job
+    from ..experiments.six_scene.confirmatory import base_runtime, build_worker_job
 
     lock = _locked()
     views = _ensure_views()
     config = _load_extension_config()
-    runtime = _base_runtime()
+    runtime = base_runtime()
     model_manifest_path = OUT / "checkpoints/feature_predictor_loso/manifest.json"
-
     if not model_manifest_path.is_file():
         raise RuntimeError("New six-fold FeaturePredictor models are missing")
 
-    model_manifest = _read_json(model_manifest_path)
-
+    model_manifest = read_json(model_manifest_path)
     if model_manifest.get("design_fingerprint") != lock["design_fingerprint"]:
         raise RuntimeError("FeaturePredictor models were fit under a different reference-revalidation lock")
 
-    models = {str(f["test_scene"]): _read_json(Path(f["model_path"]))["model"]
-              for f in model_manifest["folds"]}
+    models = {str(f["test_scene"]): read_json(Path(f["model_path"]))["model"] for f in model_manifest["folds"]}
     state = _state()
-    dataset_descriptors = {d["dataset_id"]: d for d in _dataset_descriptors()}
+
     dataset_ids = list(views)
     quality_modes = list(map(str, config["oidn"]["quality_modes"]))
+
     methods = [
         ("FullRUN", 1), ("AgeMotion", 1), ("AgeMotion", 4),
         ("AgeMotion", 8), ("FeaturePredictor", 4)
     ]
     done, failures = [], []
     total = len(dataset_ids) * len(quality_modes) * len(methods)
-    index = 0
 
+    index = 0
     for dataset_id in dataset_ids:
-        descriptor = dataset_descriptors[dataset_id]
         view = views[dataset_id]
         entry = {**view, "split": "test"}
 
@@ -800,7 +751,7 @@ def run_quality_replays() -> dict:
                 unit = f"{dataset_id}__{quality}__{policy}_k{budget}__rep1"
                 out_dir = OUT / "quality_replays" / unit
                 job_path = OUT / "jobs" / f"stream_{unit}.json"
-                old_job = _worker_job(
+                old_job = build_worker_job(
                     config,
                     entry,
                     runtime,
@@ -814,27 +765,28 @@ def run_quality_replays() -> dict:
                     compute_hdr_flip=True,
                     analysis_only_quality=True,
                 )
+
                 old_job["reference_revalidation_design_fingerprint"] = lock["design_fingerprint"]
                 old_job["input_source_manifest_sha256"] = view["view_manifest_sha256"]
                 old_job["reference_source_manifest_sha256"] = view["view_manifest_sha256"]
-                fp = _canonical_hash({
+                fp = canonical_digest({
                     "job": {k: v for k, v in old_job.items() if k != "out_dir"},
                     "reference_lock": lock["design_fingerprint"],
                     "loso_model_sha256": next(
                         (f["model_sha256"] for f in model_manifest["folds"] if f["test_scene"] == view["scene_id"]),
                         None,
                     ),
-                    "worker_sha256": _sha(ROOT / "src/research_pipeline/workers/streaming.py"),
+                    "worker_sha256": sha256_file(ROOT / "src/research_pipeline/workers/streaming.py"),
                     "runner_hashes": runtime["runtime_hashes"]
                 })
+
                 key = f"stream:{unit}"
                 previous = state["units"].get(key, {})
-
                 if previous.get("fingerprint") == fp and previous.get("status") == "COMPLETE":
                     rec = previous["result"]
                     p = Path(rec["summary_path"])
 
-                    if p.is_file() and _sha(p) == rec["summary_sha256"]:
+                    if p.is_file() and sha256_file(p) == rec["summary_sha256"]:
                         done.append({"unit": unit, "resumed": True, **rec})
                         continue
 
@@ -846,17 +798,16 @@ def run_quality_replays() -> dict:
                     "policy": policy, "budget_regions": budget,
                     "result": result
                 }
-                state["progress"] = {"phase": "quality_replays", "completed": index, "total": total, "last_unit": unit, "updated_utc": _utc()}
+
+                state["progress"] = {"phase": "quality_replays", "completed": index, "total": total, "last_unit": unit, "updated_utc": utc_now()}
                 _save_state(state)
 
                 if result["status"] != "COMPLETE":
                     failures.append({"unit": unit, **result})
-
                     print(json.dumps(state["progress"], ensure_ascii=False), flush=True)
                     break
 
                 done.append({"unit": unit, "resumed": False, **result})
-
                 if index == 1 or index % 5 == 0 or index == total:
                     print(json.dumps(state["progress"], ensure_ascii=False), flush=True)
 
@@ -870,7 +821,7 @@ def run_quality_replays() -> dict:
         "status": "COMPLETE" if not failures and len(done) == total else "INCOMPLETE",
         "expected_quality_units": total, "completed_quality_units": len(done),
         "quality_modes": quality_modes, "methods": [f"{p} K={k}" for p, k in methods],
-        "timing_used": False, "failures": failures, "finished_utc": _utc()
+        "timing_used": False, "failures": failures, "finished_utc": utc_now()
     }
     state["stages"]["quality_replays"] = stage
     _save_state(state)
@@ -885,13 +836,12 @@ def aggregate() -> dict:
         raise RuntimeError("All quality replay units must validate before aggregation")
 
     frame_rows, action_rows, timing_rows = [], [], []
-
     for key, unit in state["units"].items():
         if not key.startswith("stream:") or unit.get("status") != "COMPLETE":
             continue
 
         result = unit["result"]
-        summary = _read_json(Path(result["summary_path"]))
+        summary = read_json(Path(result["summary_path"]))
         quality_path = Path(summary["quality_log"])
         action_path = Path(summary["action_log"])
 
@@ -920,9 +870,9 @@ def aggregate() -> dict:
     _write_csv(tables / "quality_frames_512spp.csv", frame_rows)
     _write_csv(tables / "actions_512spp.csv", action_rows)
     _write_csv(tables / "quality_replay_timing_diagnostic_excluded.csv", timing_rows)
-    trajectory_rows = []
-    groups = {}
 
+    groups = {}
+    trajectory_rows = []
     for row in frame_rows:
         k = (
             row["dataset_id"], row["scene_id"], row["sequence_id"], row["quality_mode"],
@@ -946,8 +896,8 @@ def aggregate() -> dict:
     stage = {
         "status": "COMPLETE", "quality_frame_rows": len(frame_rows),
         "action_rows": len(action_rows), "trajectory_config_rows": len(trajectory_rows),
-        "tables": {p.name: {"path": str(p.resolve()), "sha256": _sha(p)} for p in tables.glob("*.csv")},
-        "finished_utc": _utc()
+        "tables": {p.name: {"path": str(p.resolve()), "sha256": sha256_file(p)} for p in tables.glob("*.csv")},
+        "finished_utc": utc_now()
     }
     state["stages"]["aggregate"] = stage
     _save_state(state)
@@ -955,10 +905,11 @@ def aggregate() -> dict:
 
 
 def status() -> dict:
-    lock = _read_json(LOCK_PATH) if LOCK_PATH.is_file() else None
+    lock: dict | None = read_json(LOCK_PATH) if LOCK_PATH.is_file() else None
     state = _state()
     return {
-        "status": "LOCKED" if lock else "NOT_PLANNED", "design_fingerprint": lock.get("design_fingerprint") if lock else None,
+        "status": "LOCKED" if lock is not None else "NOT_PLANNED",
+        "design_fingerprint": lock.get("design_fingerprint") if lock is not None else None,
         "stages": state.get("stages", {}), "completed_units": sum(v.get("status") == "COMPLETE" for v in state.get("units", {}).values()),
         "total_units": len(state.get("units", {}))
     }
@@ -978,14 +929,25 @@ def main(argv: list[str] | None = None) -> int:
         "plan": plan, "labels": revalidate_predictor_labels, "fit-models": fit_loso_models,
         "quality-replay": run_quality_replays, "aggregate": aggregate, "status": status
     }
+
     result = actions[args.action]()
-
     print(json.dumps(result, indent=2, ensure_ascii=False))
-
     if result.get("status") in {"LOCKED", "COMPLETE", "IN_PROGRESS", "NOT_PLANNED"}:
         return 0
 
     return 2
+
+
+# Stable public helpers used by companion reference analyses.
+read_csv = _read_csv
+write_csv = _write_csv
+read_state = _state
+check_reference_gate = _check_reference_gate
+load_extension_config = _load_extension_config
+dataset_descriptors = _dataset_descriptors
+ensure_views = _ensure_views
+locked_design = _locked
+run_child_worker = _run_child_worker
 
 
 if __name__ == "__main__":

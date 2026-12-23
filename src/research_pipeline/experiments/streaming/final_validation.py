@@ -8,6 +8,7 @@ import shutil
 from collections import defaultdict
 from pathlib import Path
 from statistics import median
+from typing import Any
 
 import numpy as np
 import matplotlib
@@ -15,13 +16,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from ...data.catalog import load_yaml
-from ...core.io import atomic_write_json, sha256_file, utc_now as _shared_utc
+from ...core.io import atomic_write_json, sha256_file, utc_now
 from ...denoising.oidn_capi import oidn_implementation_record, resolve_oidn_binary_dir
 
-from ...core.checkpoints import _valid_attempt
-from ...core.provenance import _fingerprint
-from ...core.checkpoints import _phase, _write_state
-from ...core.worker_execution import _launch_unit
+from ...core.checkpoints import phase as _phase, valid_attempt as _valid_attempt, write_state as _write_state
+from ...core.provenance import fingerprint as _fingerprint
+from ...core.worker_execution import launch_unit as _launch_unit
 from ...data.generation import read_exr_rgb
 from ...denoising.native_runtime import read_pfm
 
@@ -30,9 +30,6 @@ ROOT = Path(__file__).resolve().parents[4]
 CONFIG_PATH = ROOT / "configs" / "streaming" / "confirmatory_validation.yaml"
 EXPERIMENT_ID = "denoising_independent_pilot_79f6192b19f8"
 
-
-def _utc() -> str:
-    return _shared_utc()
 
 
 def _write_csv(path: Path, rows: list[dict]) -> None:
@@ -68,15 +65,26 @@ def _read_csv(path_text: str | Path) -> list[dict]:
 
 
 def _latest_final_records(exp_dir: Path, design_fingerprint: str) -> list[tuple[str, dict, dict]]:
-
-    state = json.loads((exp_dir / "checkpoints" / "run_state.json").read_text(encoding="utf-8"))
+    state: dict[str, Any] = json.loads(
+        (exp_dir / "checkpoints" / "run_state.json").read_text(encoding="utf-8"),
+    )
     result = []
     prefix = "streaming_final_validation:"
-    for state_key, unit_state in sorted(state.get("units", {}).items()):
-        if not state_key.startswith(prefix):
+    units = state.get("units", {})
+
+    if not isinstance(units, dict):
+        return result
+
+    for state_key, unit_state in sorted(units.items(), key=lambda item: str(item[0])):
+        if not isinstance(state_key, str) or not state_key.startswith(prefix) or not isinstance(unit_state, dict):
             continue
 
-        for attempt in reversed(unit_state.get("attempts", [])):
+        attempts = unit_state.get("attempts", [])
+
+        if not isinstance(attempts, list):
+            continue
+
+        for attempt in reversed(attempts):
             if not _valid_attempt(attempt, attempt.get("fingerprint", "")):
                 continue
             record_path = Path(attempt["record_path"])
@@ -116,7 +124,10 @@ def _prepare_design(
 
     stream_config = load_yaml(STUDY_CONFIG_PATH)
     manifest = load_yaml(MANIFEST_PATH)["datasets"]
-    quality_design = json.loads((exp_dir / "checkpoints" / "quality_limit_validation_design.json").read_text(encoding="utf-8"))
+    quality_design_path = (
+        exp_dir / "checkpoints" / "quality_limit_validation_design.json"
+    )
+    quality_design = json.loads(quality_design_path.read_text(encoding="utf-8"))
     dataset_ids = list(map(str, final_config["data"]["dataset_ids"]))
     trajectories = {
         dataset_id: _trajectory_sources(
@@ -152,7 +163,10 @@ def _prepare_design(
         "cudart_path": str(cudart_path.resolve()),
         "quality": int(base_config["oidn"].get("quality_enum", 6)),
         "input_scale": float(base_config["oidn"].get("input_scale", 1.0)),
-        "runtime_hashes": {str(path.resolve()): sha256_file(path) for path in runtime_files}
+        "runtime_hashes": {
+            str(path.resolve()): sha256_file(path)
+            for path in runtime_files
+        },
     }
     worker = ROOT / "src" / "research_pipeline" / "workers/streaming.py"
     source_files = [
@@ -168,12 +182,15 @@ def _prepare_design(
         ROOT / "configs" / "validation" / "quality_limits.yaml",
         MANIFEST_PATH,
     ]
-    source_hashes = {
+    source_hashes: dict[str, str] = {
         str(path.resolve()): sha256_file(path)
         for path in source_files
         if path.is_file()
     }
-    source_hashes.update(runtime["runtime_hashes"])
+    runtime_hashes = runtime.get("runtime_hashes", {})
+
+    if isinstance(runtime_hashes, dict):
+        source_hashes.update({str(path): str(digest) for path, digest in runtime_hashes.items()})
     source_hashes[oidn_implementation["path"]] = oidn_implementation["sha256"]
     input_hashes = {
         dataset_id: trajectory["input_frame_hashes"]
@@ -183,7 +200,7 @@ def _prepare_design(
     design = {
         "schema": "research_streaming_final_validation_design_v1",
         "experiment_id": exp_dir.name,
-        "created_utc": _utc(),
+        "created_utc": utc_now(),
         "protocol_frozen_before_new_measurement": True,
         "configuration": final_config,
         "source_hashes": source_hashes,
@@ -192,15 +209,27 @@ def _prepare_design(
             {
                 key: value
                 for key, value in trajectory.items()
-                if key not in ("input_paths", "input_frame_hashes", "dataset_validation", "source_hashes", "predictor_model")
+                if key not in (
+                    "input_paths",
+                    "input_frame_hashes",
+                    "dataset_validation",
+                    "source_hashes",
+                    "predictor_model",
+                )
             }
             for trajectory in trajectories.values()
         ],
         "runtime": runtime,
         "gpu_tools": nsight,
         "measurement": {
-            "lifecycle": "persistent OIDN device and per-shape/per-concurrent-slot filter+buffer reuse",
-            "slot_key": "actual width x height plus ordinal among same-shaped regions in each batch; never shares a mutable slot concurrently",
+            "lifecycle": (
+                "persistent OIDN device and per-shape/per-concurrent-slot "
+                "filter+buffer reuse"
+            ),
+            "slot_key": (
+                "actual width x height plus ordinal among same-shaped regions "
+                "in each batch; never shares a mutable slot concurrently"
+            ),
             "configuration_pairing": (
                 "FullRUN and each policy/K use the same trajectory, frame order, process replicate seed and "
                 "OIDN parameters; AgeMotion branches select the same cores at both halos or the worker fails."
@@ -210,12 +239,25 @@ def _prepare_design(
                 "OIDN, readback, and host composition; disk reads excluded."
             ),
             "gpu_resident_wall": "synchronized GPU inputs through execute, synchronization, readback, and composition.",
-            "cuda_events": "events bracket OIDN execute calls on the exact external CUDA stream; not an isolated kernel-time sum.",
-            "quality": "per-frame global pixel-weighted linear HDR RGB MSE/RMSE against the hash-validated mean of two independent PathTracer 64-SPP renders.",
+            "cuda_events": (
+                "events bracket OIDN execute calls on the exact external CUDA "
+                "stream; not an isolated kernel-time sum."
+            ),
+            "quality": (
+                "per-frame global pixel-weighted linear HDR RGB MSE/RMSE "
+                "against the hash-validated mean of two independent "
+                "PathTracer 64-SPP renders."
+            ),
             "primary_process_repetitions": int(final_config["execution"]["process_repetitions"]),
-            "replication_unit": "separate worker process nested within one of six fixed trajectories; trajectories/frames are not independent scenes.",
+            "replication_unit": (
+                "separate worker process nested within one of six fixed "
+                "trajectories; trajectories/frames are not independent scenes."
+            ),
             "smoke_only": bool(smoke_only),
-            "wddm": "nvidia-smi snapshots cannot prove exclusive GPU access; timing remains EXPLORATORY if other WDDM contexts are present.",
+            "wddm": (
+                "nvidia-smi snapshots cannot prove exclusive GPU access; "
+                "timing remains EXPLORATORY if other WDDM contexts are present."
+            ),
         },
     }
     design["design_fingerprint"] = _fingerprint({k: v for k, v in design.items() if k != "created_utc"})
@@ -224,7 +266,10 @@ def _prepare_design(
     if design_path.is_file():
         old = json.loads(design_path.read_text(encoding="utf-8"))
         if old.get("design_fingerprint") != design["design_fingerprint"]:
-            archive = design_path.with_name(f"streaming_final_validation_design_{old.get('design_fingerprint', 'unknown')[:12]}.json")
+            archive = design_path.with_name(
+                "streaming_final_validation_design_"
+                f"{old.get('design_fingerprint', 'unknown')[:12]}.json"
+            )
             if not archive.exists():
                 atomic_write_json(archive, old)
             atomic_write_json(design_path, design)
@@ -336,8 +381,22 @@ def run_streaming_final_validation(
         completed += 1
         parity = record.get("parity_validation", {})
 
-        if record.get("parity_failure_count", 0) or parity.get("status") not in ("PASS", "MATCHES_AUDITED_DEFAULT_RUNNER_BY_IMPLEMENTATION"):
-            failures.append({"unit_key": unit_key, "failure": "persistent filter reuse failed fresh-filter parity", "parity_validation": parity})
+        parity_status = parity.get("status")
+        accepted_parity_statuses = (
+            "PASS",
+            "MATCHES_AUDITED_DEFAULT_RUNNER_BY_IMPLEMENTATION",
+        )
+        if (
+            record.get("parity_failure_count", 0)
+            or parity_status not in accepted_parity_statuses
+        ):
+            failures.append(
+                {
+                    "unit_key": unit_key,
+                    "failure": "persistent filter reuse failed fresh-filter parity",
+                    "parity_validation": parity,
+                },
+            )
             _phase(state, "streaming_final_validation", "INCONCLUSIVE",
                 f"Numerical parity failed in {unit_key}; timing results are not accepted as validated runner output.",
                 design_fingerprint=design_fingerprint, completed_process_units=completed,
@@ -356,7 +415,13 @@ def run_streaming_final_validation(
 
     if failures:
         phase_status = "INCOMPLETE" if completed else "BLOCKED"
-        data_status = "INCONCLUSIVE" if any("parity" in x.get("failure", "") for x in failures) else "VALIDATED_REFERENCE"
+        has_parity_failure = any(
+            "parity" in failure.get("failure", "")
+            for failure in failures
+        )
+        data_status = (
+            "INCONCLUSIVE" if has_parity_failure else "VALIDATED_REFERENCE"
+        )
     elif smoke_only:
         phase_status, data_status = "INCOMPLETE", "VALIDATED_REFERENCE"
     else:
@@ -551,24 +616,50 @@ def _compute_paired_metrics(
         group_timing[group].append(row)
     timing_summary = []
     for key, values in sorted(group_timing.items(), key=lambda item: tuple(map(str, item[0]))):
-        process_speedups = [v["process_median_paired_speedup"] for v in values]
-        timing_summary.append({
-            "dataset_id": key[0], "scene_id": key[1], "sequence_id": key[2],
-            "policy": key[3], "budget_regions": key[4], "halo_each_side_pixels": key[5],
-            "runner": key[6], "implementation_variant": key[7],
-            "process_repetitions": len(values),
-            "regional_pipeline_p50_across_process_medians_ms": _median_or_none([v["regional_pipeline_ms"] for v in values]),
-            "regional_pipeline_p10_ms": _percentile([v["regional_pipeline_ms"] for v in values], .10),
-            "regional_pipeline_p90_ms": _percentile([v["regional_pipeline_ms"] for v in values], .90),
-            "fullrun_pipeline_p50_across_paired_process_medians_ms": _median_or_none([v["fullrun_pipeline_ms"] for v in values]),
-            "regional_gpu_resident_p50_ms": _median_or_none([v["regional_gpu_resident_ms"] for v in values]),
-            "fullrun_gpu_resident_p50_ms": _median_or_none([v["fullrun_gpu_resident_ms"] for v in values]),
-            "paired_speedup_median_of_process_medians": _median_or_none(process_speedups),
-            "paired_speedup_p10_across_processes": _percentile(process_speedups, .10),
-            "paired_speedup_p90_across_processes": _percentile(process_speedups, .90),
-            "frames_per_process": int(median(v["paired_frame_count"] for v in values)),
-            "timing_validity": "EXPLORATORY_WDDM"
-        })
+        process_speedups = [
+            value["process_median_paired_speedup"]
+            for value in values
+        ]
+        regional_pipeline = [value["regional_pipeline_ms"] for value in values]
+        fullrun_pipeline = [value["fullrun_pipeline_ms"] for value in values]
+        regional_gpu = [value["regional_gpu_resident_ms"] for value in values]
+        fullrun_gpu = [value["fullrun_gpu_resident_ms"] for value in values]
+        timing_summary.append(
+            {
+                "dataset_id": key[0],
+                "scene_id": key[1],
+                "sequence_id": key[2],
+                "policy": key[3],
+                "budget_regions": key[4],
+                "halo_each_side_pixels": key[5],
+                "runner": key[6],
+                "implementation_variant": key[7],
+                "process_repetitions": len(values),
+                "regional_pipeline_p50_across_process_medians_ms": (
+                    _median_or_none(regional_pipeline)
+                ),
+                "regional_pipeline_p10_ms": _percentile(regional_pipeline, 0.10),
+                "regional_pipeline_p90_ms": _percentile(regional_pipeline, 0.90),
+                "fullrun_pipeline_p50_across_paired_process_medians_ms": (
+                    _median_or_none(fullrun_pipeline)
+                ),
+                "regional_gpu_resident_p50_ms": _median_or_none(regional_gpu),
+                "fullrun_gpu_resident_p50_ms": _median_or_none(fullrun_gpu),
+                "paired_speedup_median_of_process_medians": (
+                    _median_or_none(process_speedups)
+                ),
+                "paired_speedup_p10_across_processes": (
+                    _percentile(process_speedups, 0.10)
+                ),
+                "paired_speedup_p90_across_processes": (
+                    _percentile(process_speedups, 0.90)
+                ),
+                "frames_per_process": int(
+                    median(value["paired_frame_count"] for value in values),
+                ),
+                "timing_validity": "EXPLORATORY_WDDM",
+            },
+        )
 
     # Pixel-weighted sequence RMSE is sqrt(mean of per-frame global MSE); pair on
     # dataset, scene, trajectory, frame and process repetition before aggregating.
@@ -589,7 +680,7 @@ def _compute_paired_metrics(
             int(row["budget_regions"]) if str(row.get("budget_regions", "")).isdigit() else 1,
             replicate, str(row["runner"]), str(row["implementation_variant"])
         )
-        halo = halo_raw if halo_raw == "all" else halo_raw
+        halo = halo_raw
         quality_by[key][(frame, halo)] = mse
 
     full_quality_by_process = {}
@@ -606,8 +697,13 @@ def _compute_paired_metrics(
         full_key = (dataset_id, scene_id, sequence_id, replicate, runner, variant)
         full_frames = full_quality_by_process.get(full_key, {})
         for halo in ("48", "96"):
-            regional_frames = {frame: mse for (frame, h), mse in values.items()
-                               if h == halo or (frame == min((f for f, _ in values), default=-1) and h == "all")}
+            first_frame = min((frame for frame, _ in values), default=-1)
+            regional_frames = {
+                frame: mse
+                for (frame, current_halo), mse in values.items()
+                if current_halo == halo
+                or (frame == first_frame and current_halo == "all")
+            }
             # The initial frame is a shared FullRUN state labeled "all"; include it in both branches.
             for frame, regional_mse in sorted(regional_frames.items()):
                 full_mse = full_frames.get(frame)
@@ -621,7 +717,10 @@ def _compute_paired_metrics(
                     "implementation_variant": variant, "frame": frame,
                     "regional_mse": regional_mse, "regional_rmse": math.sqrt(max(regional_mse, 0.0)),
                     "fullrun_mse": full_mse, "fullrun_rmse": math.sqrt(max(full_mse, 0.0)),
-                    "delta_rmse_vs_fullrun": math.sqrt(max(regional_mse, 0.0)) - math.sqrt(max(full_mse, 0.0)),
+                    "delta_rmse_vs_fullrun": (
+                        math.sqrt(max(regional_mse, 0.0))
+                        - math.sqrt(max(full_mse, 0.0))
+                    ),
                     "quality_validity": "VALIDATED_REFERENCE"
                 })
             matched = [row for row in quality_frames if row["dataset_id"] == dataset_id
@@ -645,7 +744,11 @@ def _compute_paired_metrics(
                 "sequence_rmse_vs_reference": reg_rmse,
                 "fullrun_sequence_rmse_vs_reference": full_rmse,
                 "delta_sequence_rmse_vs_fullrun": reg_rmse - full_rmse,
-                "relative_delta_sequence_rmse_percent": ((reg_rmse / full_rmse - 1.0) * 100.0) if full_rmse > 1e-12 else None,
+                "relative_delta_sequence_rmse_percent": (
+                    (reg_rmse / full_rmse - 1.0) * 100.0
+                    if full_rmse > 1e-12
+                    else None
+                ),
                 "worst_frame_delta_rmse": max(deltas),
                 "matched_frames": len(matched), "quality_validity": "VALIDATED_REFERENCE"
             })
@@ -792,7 +895,16 @@ def _figure_outputs(
     path = figures / "optimized_quality_latency_by_trajectory.png"
     fig.savefig(path, dpi=180)
     plt.close(fig)
-    outputs.append(_save_figure_meta(path, "optimized_quality_latency_by_trajectory", root, quality_summary, design, "EXPLORATORY_WDDM_AND_VALIDATED_REFERENCE"))
+    outputs.append(
+        _save_figure_meta(
+            path,
+            "optimized_quality_latency_by_trajectory",
+            root,
+            quality_summary,
+            design,
+            "EXPLORATORY_WDDM_AND_VALIDATED_REFERENCE",
+        ),
+    )
 
     # Figure 3: temporal RMSE around cuts, with a FullRUN line and one halo to
     # keep scene-wise curves legible. Repeated process outputs are summarized
@@ -892,7 +1004,7 @@ def _figure_outputs(
         ]
         clean = [vals for _, vals in series if vals]
         labels = [name for name, vals in series if vals]
-        ax.boxplot(clean, labels=labels, showfliers=False, whis=(10, 90))
+        ax.boxplot(clean, tick_labels=labels, showfliers=False, whis=(10, 90))
         ax.set_ylabel("Pipeline wall latency (ms)")
         ax.set_title("FullRUN startup and steady streaming latency")
         ax.tick_params(axis="x", labelrotation=18)
@@ -900,7 +1012,16 @@ def _figure_outputs(
         path = figures / "fullrun_startup_warmup_steady_latency.png"
         fig.savefig(path, dpi=180)
         plt.close(fig)
-        outputs.append(_save_figure_meta(path, "fullrun_startup_warmup_steady_latency", root, full_first + full_warm + full_steady, design, "EXPLORATORY_WDDM"))
+        outputs.append(
+            _save_figure_meta(
+                path,
+                "fullrun_startup_warmup_steady_latency",
+                root,
+                full_first + full_warm + full_steady,
+                design,
+                "EXPLORATORY_WDDM",
+            ),
+        )
     return outputs
 
 
@@ -920,8 +1041,18 @@ def _save_figure_meta(
         "validity": validity, "source_tables": [str(p.resolve()) for p in candidates],
         "source_sha256": {str(p.resolve()): sha256_file(p) for p in candidates},
         "experiment_unit_count": len(rows),
-        "experimental_unit_keys": ["dataset_id", "scene_id", "sequence_id", "frame", "replicate", "runner", "policy", "budget_regions", "halo_each_side_pixels"],
-        "created_utc": _utc()
+        "experimental_unit_keys": [
+            "dataset_id",
+            "scene_id",
+            "sequence_id",
+            "frame",
+            "replicate",
+            "runner",
+            "policy",
+            "budget_regions",
+            "halo_each_side_pixels",
+        ],
+        "created_utc": utc_now()
     }
     meta_path = root / "metadata" / f"{name}.json"
     atomic_write_json(meta_path, metadata)
@@ -943,48 +1074,129 @@ def _scene_quality_latency_summary(
         # FullRUN reference row, deduplicated across policies/halos.
         fullrun_rows = []
         for dataset_id, sequence_id in trajectories:
-            t = next((r for r in scene_timing if r["dataset_id"] == dataset_id and r["sequence_id"] == sequence_id and r["policy"] == "FullRUN"), None)
-            q = next((r for r in scene_quality if r["dataset_id"] == dataset_id), None)
+            t = next(
+                (
+                    row
+                    for row in scene_timing
+                    if row["dataset_id"] == dataset_id
+                    and row["sequence_id"] == sequence_id
+                    and row["policy"] == "FullRUN"
+                ),
+                None,
+            )
+            q = next(
+                (
+                    row
+                    for row in scene_quality
+                    if row["dataset_id"] == dataset_id
+                ),
+                None,
+            )
 
             if t and q:
                 fullrun_rows.append((t, q))
 
         if fullrun_rows:
-            output.append({
-                "scene_id": scene, "trajectory_count": len(fullrun_rows),
-                "policy": "FullRUN", "budget_regions": "", "halo_each_side_pixels": "",
-                "process_repetitions_per_trajectory": min(int(t["process_repetitions"]) for t, _ in fullrun_rows),
-                "regional_sequence_rmse_median_over_trajectory_medians": _median_or_none([float(q["fullrun_sequence_rmse_median"]) for _, q in fullrun_rows]),
-                "fullrun_sequence_rmse_median_over_trajectory_medians": _median_or_none([float(q["fullrun_sequence_rmse_median"]) for _, q in fullrun_rows]),
-                "delta_sequence_rmse_median_over_trajectory_medians": 0.0,
-                'pipeline_latency_p50_median_over_trajectory_p50s_ms': _median_or_none(
-                    [float(t['regional_pipeline_p50_across_process_medians_ms']) for t, _ in fullrun_rows]
-                ),
-                "paired_speedup_median_over_trajectory_process_medians": 1.0,
-                "trajectory_speedup_min": 1.0, "trajectory_speedup_max": 1.0,
-                "quality_validity": "VALIDATED_REFERENCE", "timing_validity": "EXPLORATORY_WDDM",
-            })
+            fullrun_rmse = [
+                float(quality["fullrun_sequence_rmse_median"])
+                for _, quality in fullrun_rows
+            ]
+            fullrun_latency = [
+                float(timing["regional_pipeline_p50_across_process_medians_ms"])
+                for timing, _ in fullrun_rows
+            ]
+            output.append(
+                {
+                    "scene_id": scene,
+                    "trajectory_count": len(fullrun_rows),
+                    "policy": "FullRUN",
+                    "budget_regions": "",
+                    "halo_each_side_pixels": "",
+                    "process_repetitions_per_trajectory": min(
+                        int(timing["process_repetitions"])
+                        for timing, _ in fullrun_rows
+                    ),
+                    "regional_sequence_rmse_median_over_trajectory_medians": (
+                        _median_or_none(fullrun_rmse)
+                    ),
+                    "fullrun_sequence_rmse_median_over_trajectory_medians": (
+                        _median_or_none(fullrun_rmse)
+                    ),
+                    "delta_sequence_rmse_median_over_trajectory_medians": 0.0,
+                    "pipeline_latency_p50_median_over_trajectory_p50s_ms": (
+                        _median_or_none(fullrun_latency)
+                    ),
+                    "paired_speedup_median_over_trajectory_process_medians": 1.0,
+                    "trajectory_speedup_min": 1.0,
+                    "trajectory_speedup_max": 1.0,
+                    "quality_validity": "VALIDATED_REFERENCE",
+                    "timing_validity": "EXPLORATORY_WDDM",
+                },
+            )
         groups = defaultdict(list)
         for row in joined:
             if row["scene_id"] == scene:
-                groups[(row["policy"], int(row["budget_regions"]), int(row["halo_each_side_pixels"]))].append(row)
+                group = (
+                    row["policy"],
+                    int(row["budget_regions"]),
+                    int(row["halo_each_side_pixels"]),
+                )
+                groups[group].append(row)
 
         for (policy, budget, halo), rows in sorted(groups.items()):
-            speedups = [float(r["paired_speedup_median_of_process_medians"]) for r in rows
-                        if r.get("paired_speedup_median_of_process_medians") is not None]
-            output.append({
-                "scene_id": scene, "trajectory_count": len(rows), "policy": policy,
-                "budget_regions": budget, "halo_each_side_pixels": halo,
-                "process_repetitions_per_trajectory": min(int(r["process_repetitions"]) for r in rows),
-                "regional_sequence_rmse_median_over_trajectory_medians": _median_or_none([float(r["regional_sequence_rmse_median"]) for r in rows]),
-                "fullrun_sequence_rmse_median_over_trajectory_medians": _median_or_none([float(r["fullrun_sequence_rmse_median"]) for r in rows]),
-                "delta_sequence_rmse_median_over_trajectory_medians": _median_or_none([float(r["delta_sequence_rmse_median"]) for r in rows]),
-                "pipeline_latency_p50_median_over_trajectory_p50s_ms": _median_or_none([float(r["regional_pipeline_p50_across_process_medians_ms"]) for r in rows]),
-                "paired_speedup_median_over_trajectory_process_medians": _median_or_none(speedups),
-                "trajectory_speedup_min": min(speedups) if speedups else None,
-                "trajectory_speedup_max": max(speedups) if speedups else None,
-                "quality_validity": "VALIDATED_REFERENCE", "timing_validity": "EXPLORATORY_WDDM",
-            })
+            speedups = [
+                float(row["paired_speedup_median_of_process_medians"])
+                for row in rows
+                if row.get("paired_speedup_median_of_process_medians") is not None
+            ]
+            regional_rmse = [
+                float(row["regional_sequence_rmse_median"])
+                for row in rows
+            ]
+            fullrun_rmse = [
+                float(row["fullrun_sequence_rmse_median"])
+                for row in rows
+            ]
+            delta_rmse = [
+                float(row["delta_sequence_rmse_median"])
+                for row in rows
+            ]
+            regional_latency = [
+                float(row["regional_pipeline_p50_across_process_medians_ms"])
+                for row in rows
+            ]
+            output.append(
+                {
+                    "scene_id": scene,
+                    "trajectory_count": len(rows),
+                    "policy": policy,
+                    "budget_regions": budget,
+                    "halo_each_side_pixels": halo,
+                    "process_repetitions_per_trajectory": min(
+                        int(row["process_repetitions"])
+                        for row in rows
+                    ),
+                    "regional_sequence_rmse_median_over_trajectory_medians": (
+                        _median_or_none(regional_rmse)
+                    ),
+                    "fullrun_sequence_rmse_median_over_trajectory_medians": (
+                        _median_or_none(fullrun_rmse)
+                    ),
+                    "delta_sequence_rmse_median_over_trajectory_medians": (
+                        _median_or_none(delta_rmse)
+                    ),
+                    "pipeline_latency_p50_median_over_trajectory_p50s_ms": (
+                        _median_or_none(regional_latency)
+                    ),
+                    "paired_speedup_median_over_trajectory_process_medians": (
+                        _median_or_none(speedups)
+                    ),
+                    "trajectory_speedup_min": min(speedups) if speedups else None,
+                    "trajectory_speedup_max": max(speedups) if speedups else None,
+                    "quality_validity": "VALIDATED_REFERENCE",
+                    "timing_validity": "EXPLORATORY_WDDM",
+                },
+            )
     return output
 
 
@@ -1015,13 +1227,23 @@ def _reference_seed_sensitivity(
             continue
         trajectory = trajectories.get(str(record.get("dataset_id")))
         if not trajectory:
-            unavailable.append({"dataset_id": record.get("dataset_id"), "reason": "trajectory missing from frozen design"})
+            unavailable.append(
+                {
+                    "dataset_id": record.get("dataset_id"),
+                    "reason": "trajectory missing from frozen design",
+                },
+            )
             continue
         input_dir = Path(trajectory["input_dir"])
         raw_dir = input_dir.parent / "raw_reference"
 
         if not raw_dir.is_dir():
-            unavailable.append({"dataset_id": trajectory["dataset_id"], "reason": f"raw reference directory missing: {raw_dir}"})
+            unavailable.append(
+                {
+                    "dataset_id": trajectory["dataset_id"],
+                    "reason": f"raw reference directory missing: {raw_dir}",
+                },
+            )
             continue
         seed_images = []
         for seed_dir in sorted(raw_dir.glob("seed_*")):
@@ -1033,16 +1255,36 @@ def _reference_seed_sensitivity(
             capture = json.loads(capture_path.read_text(encoding="utf-8"))
             if capture.get("returncode") != 0 or int(capture.get("samples_per_pixel", 0)) != 64:
                 continue
-            seed_images.append((int(capture["fixed_seed"]), images_dir, capture_path, set(map(int, capture.get("frames", []))), capture))
+            seed_images.append(
+                (
+                    int(capture["fixed_seed"]),
+                    images_dir,
+                    capture_path,
+                    set(map(int, capture.get("frames", []))),
+                    capture,
+                ),
+            )
 
         if len(seed_images) != 2:
-            unavailable.append({"dataset_id": trajectory["dataset_id"], "reason": f"expected exactly two valid 64-SPP seeds, found {len(seed_images)}"})
+            unavailable.append(
+                {
+                    "dataset_id": trajectory["dataset_id"],
+                    "reason": (
+                        "expected exactly two valid 64-SPP seeds, "
+                        f"found {len(seed_images)}"
+                    ),
+                },
+            )
             continue
 
         for sample_path_text in record.get("sample_outputs", []):
             sample_path = Path(sample_path_text)
             name = sample_path.name
-            match = re.fullmatch(r"(?P<policy>FullRUN|AgeMotion|FeaturePredictor)_h(?P<halo>full|48|96)_frame(?P<frame>\d+)\.pfm", name)
+            match = re.fullmatch(
+                r"(?P<policy>FullRUN|AgeMotion|FeaturePredictor)_h"
+                r"(?P<halo>full|48|96)_frame(?P<frame>\d+)\.pfm",
+                name,
+            )
             if not match or not sample_path.is_file():
                 continue
             frame = int(match.group("frame"))
@@ -1178,22 +1420,34 @@ def _reference_seed_sensitivity(
             signs = [0 if abs(values[k]) <= 1e-12 else (1 if values[k] > 0 else -1)
                      for k in values]
             complete_signs.append(len(set(signs)) == 1)
+    seed_pairs_by_trajectory = {}
+    for trajectory in trajectories.values():
+        raw_dir = Path(trajectory["input_dir"]).parent / "raw_reference"
+        fixed_seeds = []
+
+        for seed_dir in sorted(raw_dir.glob("seed_*")):
+            capture_path = seed_dir / "capture_validation.json"
+
+            if not capture_path.is_file():
+                continue
+
+            capture = json.loads(capture_path.read_text(encoding="utf-8"))
+            fixed_seeds.append(int(capture["fixed_seed"]))
+
+        seed_pairs_by_trajectory[trajectory["dataset_id"]] = sorted(fixed_seeds)
+
     metadata = {
         "schema": "reference_seed_sensitivity_v1",
         "design_fingerprint": design["design_fingerprint"],
         "primary_reference": "registered mean of two independent 64-SPP PathTracer renders",
-        "seed_pairs_by_trajectory": {t["dataset_id"]: sorted(
-            int(json.loads((Path(t["input_dir"]).parent / "raw_reference" / seed / "capture_validation.json").read_text(encoding="utf-8"))["fixed_seed"])
-            for seed in sorted(p.name for p in (Path(t["input_dir"]).parent / "raw_reference").glob("seed_*")
-                               if (Path(t["input_dir"]).parent / "raw_reference" / p.name / "capture_validation.json").is_file()))
-            for t in trajectories.values()},
+        "seed_pairs_by_trajectory": seed_pairs_by_trajectory,
         "row_count": len(raw_rows), "unavailable_count": len(unavailable),
         "reference_file_hashes": reference_hashes, "sample_output_hashes": output_hashes,
         "mean_reference_pair_exact_or_within_1e-6": not any("mean mismatch" in x.get("reason", "") for x in unavailable),
         "paired_delta_sign_same_for_seed_a_seed_b_and_mean_count": sum(complete_signs),
         "paired_delta_sign_checked_count": len(complete_signs),
         "unavailable": unavailable, "report_generator_sha256": sha256_file(Path(__file__).resolve()),
-        "created_utc": _utc()
+        "created_utc": utc_now()
     }
     return raw_rows, metadata
 
@@ -1242,7 +1496,15 @@ def build_streaming_final_validation_report(exp_dir: Path, design: dict | None =
         flattened["first_frames"],
         flattened["warmups"],
     )
-    parity_failures = [r for r in flattened["processes"] if r.get("parity_status") not in ("PASS", "MATCHES_AUDITED_DEFAULT_RUNNER_BY_IMPLEMENTATION")]
+    accepted_parity_statuses = (
+        "PASS",
+        "MATCHES_AUDITED_DEFAULT_RUNNER_BY_IMPLEMENTATION",
+    )
+    parity_failures = [
+        row
+        for row in flattened["processes"]
+        if row.get("parity_status") not in accepted_parity_statuses
+    ]
     contexts = [r for r in flattened["processes"] if r.get("other_gpu_contexts_observed")]
     six_trajectories = len({(r.get("scene_id"), r.get("sequence_id")) for r in flattened["processes"]})
     independent_runs = len(records)
@@ -1266,7 +1528,7 @@ def build_streaming_final_validation_report(exp_dir: Path, design: dict | None =
         "reference_seed_pairs_by_trajectory": sensitivity_meta["seed_pairs_by_trajectory"],
         "report_generator_sha256": sha256_file(Path(__file__).resolve()),
         "tables": [str(p.resolve()) for p in sorted(tables.glob("*.csv"))],
-        "figures": figures, "created_utc": _utc()
+        "figures": figures, "created_utc": utc_now()
     }
     atomic_write_json(root / "summary.json", summary)
     _write_csv(root / "metadata" / "summary_metadata.json.csv", [

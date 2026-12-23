@@ -19,11 +19,8 @@ from ...data.scene_expansion_protocol import (
 import numpy as np
 from ...data.catalog import parse_pfm_header, read_exr, validate_pfm
 from ...data.generation import read_exr_raw
-from ...core.io import sha256_file as _shared_sha
+from ...core.io import sha256_file
 
-
-def _sha(path: Path) -> str:
-    return _shared_sha(Path(path))
 
 
 def _load(path: Path) -> dict[str, Any]:
@@ -118,7 +115,10 @@ def build_plan(config_path: Path = CONFIG, jobs_path: Path = JOBS) -> dict[str, 
         if scene_id in scene_by_id:
             declared = trajectory_by_id.get(trajectory_id)
 
-            if declared is None or str(declared["scene_id"]) != scene_id or str(declared["kind"]) != str(job["kind"]):
+            if not isinstance(declared, dict):
+                raise ValueError(f"Trajectory is missing from the frozen registry: {trajectory_id}")
+
+            if str(declared["scene_id"]) != scene_id or str(declared["kind"]) != str(job["kind"]):
                 raise ValueError(f"Trajectory registry identity/kind mismatch: {trajectory_id}")
 
             if int(declared["input_seed"]) != input_seed or declared["lighting_change"] != job["lighting"]:
@@ -127,9 +127,13 @@ def build_plan(config_path: Path = CONFIG, jobs_path: Path = JOBS) -> dict[str, 
             if job["kind"] == "camera_cut":
                 camera = job["input_motion"]
 
-                if (camera.get("sequence") != "camera_cut"
-                    or int(camera.get("cut_frame", -1)) != int(trajectory_manifest["camera_cut"]["callback_threshold_frame"])
-                    or float(camera.get("amplitude_m", -1)) != float(declared["cut_amplitude_m"])):
+                if (
+                    camera.get("sequence") != "camera_cut"
+                    or int(camera.get("cut_frame", -1))
+                    != int(trajectory_manifest["camera_cut"]["callback_threshold_frame"])
+                    or float(camera.get("amplitude_m", -1))
+                    != float(declared["cut_amplitude_m"])
+                ):
                     raise ValueError(f"Camera-cut schedule mismatch: {trajectory_id}")
             elif job["kind"] == "lateral_pan":
                 camera = job["input_motion"]
@@ -154,7 +158,8 @@ def build_plan(config_path: Path = CONFIG, jobs_path: Path = JOBS) -> dict[str, 
         animation = job.get("animation")
         path_base = f"{output_root}/{trajectory_id}"
 
-        for pose_index, frame in enumerate(frame_ids):
+        for pose_index, frame_value in enumerate(frame_ids):
+            frame = int(frame_value)
             unit_id = f"{scene_id}/{trajectory_id}/frame_{frame:04d}"
 
             if unit_id in seen_units:
@@ -206,19 +211,43 @@ def build_plan(config_path: Path = CONFIG, jobs_path: Path = JOBS) -> dict[str, 
                 "frame_id": frame,
                 "pose_index": pose_index,
                 "resolution": [960, 540],
-                "camera": {"schedule": job["input_motion"], "schedule_frame": capture_file_to_callback_frame(frame), "capture_file_frame": frame},
-                "lighting": {"schedule": job["lighting"], "schedule_frame": capture_file_to_callback_frame(frame), "capture_file_frame": frame},
+                "camera": {
+                    "schedule": job["input_motion"],
+                    "schedule_frame": capture_file_to_callback_frame(frame),
+                    "capture_file_frame": frame,
+                },
+                "lighting": {
+                    "schedule": job["lighting"],
+                    "schedule_frame": capture_file_to_callback_frame(frame),
+                    "capture_file_frame": frame,
+                },
                 "geometry": {
                     "asset": job["scene_path"], "animation": animation,
-                    "scene_state_frame": capture_file_to_animation_time_code(frame) if animation else None
+                    "scene_state_frame": (
+                        capture_file_to_animation_time_code(frame)
+                        if animation
+                        else None
+                    ),
                 },
                 "input": {
                     "spp": 1, "seed": input_seed,
                     "raw_capture_exr": {
-                        "color": f"{path_base}/source_input/seed_{job['input_seed']}/images/input_{trajectory_id}_{job['input_seed']}.PathTracer.color.{frame}.exr",
-                        "albedo": f"{path_base}/source_input/seed_{job['input_seed']}/images/input_{trajectory_id}_{job['input_seed']}.GBufferRT.diffuseOpacity.{frame}.exr",
-                        "normal": f"{path_base}/source_input/seed_{job['input_seed']}/images/input_{trajectory_id}_{job['input_seed']}.GBufferRT.guideNormalW.{frame}.exr",
-                        "motion": f"{path_base}/source_input/seed_{job['input_seed']}/images/input_{trajectory_id}_{job['input_seed']}.GBufferRT.mvec.{frame}.exr"
+                        "color": (
+                            f"{path_base}/source_input/seed_{job['input_seed']}/images/"
+                            f"input_{trajectory_id}_{job['input_seed']}.PathTracer.color.{frame}.exr"
+                        ),
+                        "albedo": (
+                            f"{path_base}/source_input/seed_{job['input_seed']}/images/"
+                            f"input_{trajectory_id}_{job['input_seed']}.GBufferRT.diffuseOpacity.{frame}.exr"
+                        ),
+                        "normal": (
+                            f"{path_base}/source_input/seed_{job['input_seed']}/images/"
+                            f"input_{trajectory_id}_{job['input_seed']}.GBufferRT.guideNormalW.{frame}.exr"
+                        ),
+                        "motion": (
+                            f"{path_base}/source_input/seed_{job['input_seed']}/images/"
+                            f"input_{trajectory_id}_{job['input_seed']}.GBufferRT.mvec.{frame}.exr"
+                        ),
                     },
                     "normalized_pfm": {
                         "color": f"{path_base}/inputs/frame{frame:04d}_color.pfm",
@@ -278,7 +307,7 @@ def build_plan(config_path: Path = CONFIG, jobs_path: Path = JOBS) -> dict[str, 
         "experiment_id": config["experiment"]["id"],
         "dataset_root": output_root,
         "status": "PLAN_ONLY_NOT_EXECUTED",
-        "source_hashes": {str(path.relative_to(ROOT)): _sha(path) for path in
+        "source_hashes": {str(path.relative_to(ROOT)): sha256_file(path) for path in
                           (
                               config_path, jobs_path, scene_registry_path, trajectory_path,
                               STREAMING_CONFIG, ANALYSIS_CONFIG
@@ -364,7 +393,7 @@ def audit_plan(plan_path: Path) -> dict[str, Any]:
             complete = json.loads(complete_path.read_text(encoding="utf-8"))
 
             if (complete.get("status") != "COMPLETE"
-                or complete.get("input_manifest_sha256") != _sha(manifest_path)
+                or complete.get("input_manifest_sha256") != sha256_file(manifest_path)
                 or manifest.get("dataset_id") != dataset_id
                 or manifest.get("resolution") != [960, 540]
                 or sorted(map(int, manifest.get("frames", {}).keys())) != expected_frames):
@@ -390,10 +419,11 @@ def audit_plan(plan_path: Path) -> dict[str, Any]:
 
                 if not path.is_file():
                     missing.append(str(path))
-                elif _sha(path) != digest:
+                elif sha256_file(path) != digest:
                     mismatched.append(str(path))
 
-            for frame in expected_frames:
+            for frame_value in expected_frames:
+                frame = int(frame_value)
                 record = manifest["frames"][str(frame)]
 
                 for role in ("color", "albedo", "normal", "reference"):
@@ -426,7 +456,7 @@ def audit_plan(plan_path: Path) -> dict[str, Any]:
                 motion = record["motion_vector"]
                 motion_path = Path(motion["path"])
 
-                if not motion_path.is_file() or _sha(motion_path) != motion["sha256"]:
+                if not motion_path.is_file() or sha256_file(motion_path) != motion["sha256"]:
                     mismatched.append(f"motion vector: {motion_path}")
                 else:
                     motion_array = read_exr(motion_path)
@@ -453,10 +483,11 @@ def audit_plan(plan_path: Path) -> dict[str, Any]:
             for row in alignment:
                 frame, role, batch = int(row["frame"]), str(row["aov"]), str(row["batch"])
                 guide_path = Path(row["reference_guide_path"])
-                source_path = Path(manifest["frames"][str(frame)]["source_file_paths"][role])
+                record = manifest["frames"][str(frame)]
+                source_path = Path(record["source_file_paths"][role])
 
-                if (not guide_path.is_file() or _sha(guide_path) != row.get("reference_guide_sha256")
-                    or _sha(source_path) != row.get("input_sha256")):
+                if (not guide_path.is_file() or sha256_file(guide_path) != row.get("reference_guide_sha256")
+                    or sha256_file(source_path) != row.get("input_sha256")):
                     mismatched.append(f"guide alignment source hash: {dataset_id}/f{frame}/{role}/{batch}")
                 elif not np.array_equal(read_exr_raw(source_path, 960, 540), read_exr_raw(guide_path, 960, 540)):
                     mismatched.append(f"guide pixel alignment: {dataset_id}/f{frame}/{role}/{batch}")
@@ -479,7 +510,7 @@ def audit_plan(plan_path: Path) -> dict[str, Any]:
                     source_path = Path(path_text)
                     checked += 1
 
-                    if not source_path.is_file() or _sha(source_path) != record["source_files_sha256"].get(role):
+                    if not source_path.is_file() or sha256_file(source_path) != record["source_files_sha256"].get(role):
                         mismatched.append(f"source AOV provenance: {dataset_id}/f{frame}/{role}")
 
                 checked += 1
@@ -489,7 +520,7 @@ def audit_plan(plan_path: Path) -> dict[str, Any]:
     status = "COMPLETE" if not missing and not mismatched else "INCOMPLETE_OR_INVALID"
     return {
         "schema": "scene_expansion_12_artifact_audit_v1", "status": status,
-        "plan_sha256": _sha(plan_path), "files_checked": checked, "missing": missing,
+        "plan_sha256": sha256_file(plan_path), "files_checked": checked, "missing": missing,
         "hash_mismatches": mismatched
     }
 

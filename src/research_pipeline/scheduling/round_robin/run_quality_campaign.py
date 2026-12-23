@@ -8,7 +8,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ...core.io import sha256_file as _hash_file
+from ...core.io import sha256_file
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -22,9 +22,6 @@ MANIFEST = OUT / "manifests/experiment_manifest.json"
 ENTRY = Path(__file__).with_name("round_robin_worker_entry.py")
 FRAMES = list(range(24, 40))
 
-
-def sha(path: Path) -> str:
-    return _hash_file(Path(path))
 
 
 def atomic_json(path: Path, payload: dict) -> None:
@@ -64,7 +61,7 @@ def validate_attempt(job: dict, out_dir: Path) -> dict:
     for artifact, expected_hash in summary.get("artifact_sha256", {}).items():
         artifact_path = Path(artifact)
 
-        if not artifact_path.is_file() or sha(artifact_path) != expected_hash:
+        if not artifact_path.is_file() or sha256_file(artifact_path) != expected_hash:
             raise ValueError(f"Worker artifact hash mismatch: {artifact_path}")
 
     with quality_path.open("r", newline="", encoding="utf-8-sig") as f:
@@ -120,10 +117,10 @@ def validate_attempt(job: dict, out_dir: Path) -> dict:
             raise ValueError(f"Saved HDR-FLIP map is missing or empty: {path}")
 
     return {
-        "summary_sha256": sha(summary_path),
-        "quality_sha256": sha(quality_path),
-        "action_sha256": sha(action_path),
-        "timing_sha256": sha(timing_path),
+        "summary_sha256": sha256_file(summary_path),
+        "quality_sha256": sha256_file(quality_path),
+        "action_sha256": sha256_file(action_path),
+        "timing_sha256": sha256_file(timing_path),
         "saved_image_count": len(pfm_paths),
         "hdr_flip_map_count": len(flip_maps),
         "quality_frames": qframes,
@@ -187,7 +184,7 @@ def main() -> int:
         job_path = Path(record["job_path"])
         job = json.loads(job_path.read_text(encoding="utf-8-sig"))
 
-        if sha(job_path) != record["job_sha256"]:
+        if sha256_file(job_path) != record["job_sha256"]:
             raise ValueError(f"Prepared job changed after preflight: {job_path}")
 
         out_dir = Path(job["out_dir"])
@@ -244,7 +241,7 @@ def main() -> int:
             "attempt": attempt,
             "started_utc": started,
             "job_path": str(attempt_job.resolve()),
-            "job_sha256": sha(attempt_job),
+            "job_sha256": sha256_file(attempt_job),
             "source_job_sha256": record["source_jobs"]["AgeMotion"]["job_sha256"],
             "output_dir": str(out_dir.resolve()),
             "log_path": str(log_path.resolve()),
@@ -321,7 +318,7 @@ def main() -> int:
     atomic_json(run_state, final)
     manifest["status"] = final["status"]
     manifest["quality_run_state"] = str(run_state.resolve())
-    manifest["quality_run_state_sha256"] = sha(run_state)
+    manifest["quality_run_state_sha256"] = sha256_file(run_state)
     atomic_json(MANIFEST, manifest)
     return 0 if complete else 2
 

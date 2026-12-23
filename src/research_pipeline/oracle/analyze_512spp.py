@@ -5,20 +5,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ..publication.paths import resolve_packet_path
-from ..core.io import read_csv_dicts as _shared_read_csv, sha256_file as _hash_file
+from ..core.io import read_csv_dicts as read_csv, sha256_file
 
 
 ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "runs/reference_512spp/oracle_revalidation_512spp_20261114"
+
 REPORTS = ROOT / "runs/reference_512spp/reports"
-OLD_SOURCE_PACKAGE_PATH = "oracle/tables/historical/denoiser_matched_selection_results.csv"
-NEW = OUT / "tables/full_grid_matched_actions_512spp.csv"
 CROSS = OUT / "tables/cross_reference_oracle_512spp.csv"
-
-
-def _old_source_path() -> Path:
-
-    return resolve_packet_path(OLD_SOURCE_PACKAGE_PATH)
+NEW = OUT / "tables/full_grid_matched_actions_512spp.csv"
+OLD_SOURCE_PACKAGE_PATH = "oracle/tables/historical/denoiser_matched_selection_results.csv"
 
 
 REF_MAP = {
@@ -28,17 +24,10 @@ REF_MAP = {
 }
 
 
-def sha256(path: Path) -> str:
-    return _hash_file(Path(path))
-
-
-def read_csv(path: Path) -> list[dict[str, str]]:
-    return _shared_read_csv(path)
 
 
 def write_csv(path: Path, rows: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-
     if not rows:
         raise ValueError(f"Refusing to write an empty analytical table: {path}")
 
@@ -65,7 +54,6 @@ def action_set(value: str) -> set[int]:
 
 def grouped(rows: list[dict], keys: tuple[str, ...]) -> dict[tuple, list[dict]]:
     out: dict[tuple, list[dict]] = defaultdict(list)
-
     for row in rows:
         out[tuple(row[k] for k in keys)].append(row)
 
@@ -73,28 +61,18 @@ def grouped(rows: list[dict], keys: tuple[str, ...]) -> dict[tuple, list[dict]]:
 
 
 def analyze() -> dict:
-    aggregate_manifest = json.loads(
-        (OUT / "oracle512_grid_aggregate.json").read_text(encoding="utf-8")
-    )
-
-    if (
-        aggregate_manifest.get("status") != "COMPLETE"
-        or aggregate_manifest.get("matched_rows") != 58320
-    ):
+    aggregate_manifest = json.loads((OUT / "oracle512_grid_aggregate.json").read_text(encoding="utf-8"))
+    if aggregate_manifest.get("status") != "COMPLETE" or aggregate_manifest.get("matched_rows") != 58320:
         raise RuntimeError("A complete, exact 58,320-row oracle grid is required")
 
-    old_source = _old_source_path()
+    old_source = resolve_packet_path(OLD_SOURCE_PACKAGE_PATH)
     old_rows, new_rows, cross_rows = (
         read_csv(old_source),
         read_csv(NEW),
         read_csv(CROSS),
     )
 
-    if (
-        len(old_rows) != 58320
-        or len(new_rows) != 58320
-        or len(cross_rows) != 4860
-    ):
+    if len(old_rows) != 58320 or len(new_rows) != 58320 or len(cross_rows) != 4860:
         raise RuntimeError(
             f"Unexpected source/output row counts: {len(old_rows)}, {len(new_rows)}, {len(cross_rows)}"
         )
@@ -109,13 +87,12 @@ def analyze() -> dict:
         "budget_regions",
         "selection_source",
     )
-    old_lookup = {}
 
+    old_lookup = {}
     for row in old_rows:
         key = tuple(
             REF_MAP.get(row[k], row[k])
-            if k == "reference_variant"
-            else str(row[k])
+            if k == "reference_variant" else str(row[k])
             for k in join_keys
         )
 
@@ -144,7 +121,6 @@ def analyze() -> dict:
 
     for key, old in old_lookup.items():
         new = new_lookup[key]
-
         if old["selection_source"] in online:
             metric = selection_checks[(old["selection_source"], old["reference_variant"])]
             metric["n"] += 1
@@ -176,17 +152,18 @@ def analyze() -> dict:
         "AgeMotion",
         "FeaturePredictor",
     ]
-    scene_rows = []
 
+    scene_rows = []
     for scene in ("Arcade", "Bunny", "CornellBox"):
         new_scene = [r for r in focus if r["scene_id"] == scene]
         old_scene = [r for r in old_focus if r["scene_id"] == scene]
+
         reuse = avg([f(r, "E_REUSE_MSE") for r in new_scene])
         old_reuse = avg([f(r, "E_REUSE_MSE") for r in old_scene])
-
         for source in sources:
             nsrc = [r for r in new_scene if r["selection_source"] == source]
             osrc = [r for r in old_scene if r["selection_source"] == source]
+
             # The relevant quality target for this source is the selected-set regional h48 output.
             new_mse = avg([f(r, "E_REGIONAL_48_MSE") for r in nsrc])
             old_mse = avg([f(r, "E_REGIONAL_48_MSE") for r in osrc])
@@ -214,12 +191,10 @@ def analyze() -> dict:
             })
 
     scene_csv = OUT / "tables/scene_k8_canonical_vs_historical.csv"
-
     write_csv(scene_csv, scene_rows)
 
     # Canonical K=8 oracle selection stability against each individual 256-SPP batch.
-    selection_by_state = {}
-
+    selection_by_state: dict[tuple[tuple, str], set[int]] = {}
     for row in new_rows:
         if (
             row["coverage_set"] == "full_grid"
@@ -236,8 +211,7 @@ def analyze() -> dict:
             if ref_id >= other_id:
                 continue
 
-            other = selection_by_state.get((state_key, other_id))
-
+            other: set[int] | None = selection_by_state.get((state_key, other_id))
             if other is None:
                 continue
 
@@ -262,11 +236,7 @@ def analyze() -> dict:
     write_csv(stability_csv, stability_rows)
 
     cross_summary = []
-
-    for (scene, direction, budget, coverage), group in grouped(
-        cross_rows,
-        ("scene_id", "selection_reference", "budget_regions", "coverage_set"),
-    ).items():
+    for (scene, direction, budget, coverage), group in grouped(cross_rows, ("scene_id", "selection_reference", "budget_regions", "coverage_set")).items():
         cross_summary.append({
             "scene_id": scene,
             "selection_reference": direction,
@@ -282,10 +252,7 @@ def analyze() -> dict:
                 [float(r["gain_fraction_of_evaluation_REUSE"]) for r in group]
             ),
             "same_eval_reference_oracle_gain_fraction_mean": avg(
-                [
-                    float(r["local_oracle_gain_fraction_of_evaluation_REUSE"])
-                    for r in group
-                ]
+                [float(r["local_oracle_gain_fraction_of_evaluation_REUSE"]) for r in group]
             ),
             "selection_regret_MSE_mean": avg([f(r, "selection_regret_MSE") for r in group]),
             "selection_jaccard_mean": avg(
@@ -294,7 +261,6 @@ def analyze() -> dict:
         })
 
     cross_summary_csv = OUT / "tables/cross_reference_oracle_summary.csv"
-
     write_csv(cross_summary_csv, cross_summary)
 
     # Check the exact fixed-action identity over every row and both halo values.
@@ -316,7 +282,6 @@ def analyze() -> dict:
     ]
 
     invariant_rows = []
-
     for (policy, _historical_ref), d in sorted(selection_checks.items()):
         invariant_rows.append({
             "selection_source": policy,
@@ -327,9 +292,7 @@ def analyze() -> dict:
         })
 
     invariant_csv = OUT / "tables/online_policy_selection_reference_invariance.csv"
-
     write_csv(invariant_csv, invariant_rows)
-
     manifest_paths = [
         NEW,
         CROSS,
@@ -339,6 +302,7 @@ def analyze() -> dict:
         invariant_csv,
         OUT / "oracle512_grid_aggregate.json",
     ]
+
     result = {
         "schema": "oracle512_analysis_v1",
         "status": "COMPLETE",
@@ -355,7 +319,7 @@ def analyze() -> dict:
             "generated_separately": True,
             "required_inputs": "external 512-SPP reference images",
         },
-        "outputs": {str(p.relative_to(ROOT)): sha256(p) for p in manifest_paths},
+        "outputs": {str(p.relative_to(ROOT)): sha256_file(p) for p in manifest_paths},
         "created_utc": datetime.now(timezone.utc).isoformat(),
     }
 

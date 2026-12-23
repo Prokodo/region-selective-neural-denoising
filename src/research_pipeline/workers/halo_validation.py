@@ -68,7 +68,6 @@ def save_diagnostics(path: Path, arrays: dict[str, np.ndarray], halo_results: li
         ax.set_axis_off()
 
     png = path.with_name("halo_validation_diagnostic.png")
-
     figure.savefig(png, dpi=180)
     plt.close(figure)
 
@@ -84,6 +83,7 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     validate_oidn_implementation(job["oidn_implementation"])
     frame = int(job["frame"])
+
     width, height = map(int, job["resolution"])
     read_pfm = read_pfm_generic
     arrays = {
@@ -139,24 +139,23 @@ def main() -> int:
         for _ in range(int(job["warmup_groups"])):
             device.execute_group([item[1] for item in filters])
 
-        timings = [float(device.execute_group([item[1] for item in filters]))
-                   for _ in range(int(job["measured_groups"]))]
-
+        timings = [float(device.execute_group([item[1] for item in filters])) for _ in range(int(job["measured_groups"]))]
         if not timings or any(not np.isfinite(value) or value <= 0 for value in timings):
             raise ValueError(f"Invalid OIDN synchronized measurements: {timings}")
 
         full = device.read_output(full_buffer, width, height)
         full_core = full[core.y:core.y + core.height, core.x:core.x + core.width]
         reference_core = arrays["reference"][core.y:core.y + core.height, core.x:core.x + core.width]
+
         results = []
         saved_arrays = {"reference_crop": reference_core, "full_oidn_crop": full_core}
-
         for halo, _filt, outbuf in filters[1:]:
             crop_width, crop_height = core.width + 2 * halo, core.height + 2 * halo
             crop_output = device.read_output(outbuf, crop_width, crop_height)
             regional_core = crop_output[halo:halo + core.height, halo:halo + core.width]
             difference = np.abs(regional_core.astype(np.float64) - full_core.astype(np.float64))
             band = min(16, max(1, min(core.width, core.height) // 4))
+
             boundary = np.zeros((core.height, core.width), dtype=bool)
             boundary[:band] = True
             boundary[-band:] = True
@@ -186,6 +185,7 @@ def main() -> int:
 
     after = nvidia_snapshot()
     environment = classify_environment(before, after, os.getpid())
+
     summary_path = Path(job["out_path"])
     maps_path = out_dir / "halo_validation_maps.npz"
     save_diagnostics(maps_path, saved_arrays, results)
@@ -197,9 +197,11 @@ def main() -> int:
         "resolution": [width, height], "model": "OIDN RT 2.5.1 CUDA", "quality": "high",
         "hdr": True, "inputScale": 1.0,
         "tile_alignment": int(job["tile_alignment"]), "queried_tile_overlap": int(job["tile_overlap"]),
-        "queried_tile_overlap_semantics": ("OIDN documents tileOverlap as the overlap between adjacent manually denoised tiles. "
-                                           "For abutting output cores, symmetric halo h yields 2h pixels of input overlap; "
-                                           "tileOverlap=96 therefore corresponds to 48 px per side geometrically, but does not certify numerical equivalence to full-frame OIDN."),
+        "queried_tile_overlap_semantics": (
+            "OIDN documents tileOverlap as the overlap between adjacent manually denoised tiles. "
+            "For abutting output cores, symmetric halo h yields 2h pixels of input overlap; "
+            "tileOverlap=96 therefore corresponds to 48 px per side geometrically, but does not certify numerical equivalence to full-frame OIDN."
+        ),
         "manual_halo_sweep_each_side": halos, "core_rect": [core.x, core.y, core.width, core.height],
         "warmup_groups": int(job["warmup_groups"]), "measured_groups": len(timings),
         "timings_ms": timings,
@@ -210,10 +212,8 @@ def main() -> int:
         },
         "full_frame_quality_vs_independent_reference": reference_full_metrics,
         "halo_results": results,
-        "input_sha256": {name: sha256_file(input_dir / job["input_patterns"][name].format(frame=frame))
-                         for name in ("color", "albedo", "normal", "reference")},
-        "oidn_runtime_sha256": {name: sha256_file(Path(job["binary_dir"]) / name)
-                                for name in ("OpenImageDenoise.dll", "OpenImageDenoise_device_cuda.dll")},
+        "input_sha256": {name: sha256_file(input_dir / job["input_patterns"][name].format(frame=frame)) for name in ("color", "albedo", "normal", "reference")},
+        "oidn_runtime_sha256": {name: sha256_file(Path(job["binary_dir"]) / name) for name in ("OpenImageDenoise.dll", "OpenImageDenoise_device_cuda.dll")},
         "environment_before": before, "environment_after": after, "environment": environment,
         "elapsed_wall_ms": (time.perf_counter_ns() - start_ns) / 1e6,
         "diagnostic_arrays": str(maps_path.resolve()), "diagnostic_arrays_sha256": sha256_file(maps_path),
@@ -224,9 +224,7 @@ def main() -> int:
 
     atomic_write_json(summary_path, record)
 
-    print(
-        json.dumps({"record": str(summary_path.resolve()), "environment": environment["classification"]}),
-    )
+    print(json.dumps({"record": str(summary_path.resolve()), "environment": environment["classification"]}))
     return 0
 
 

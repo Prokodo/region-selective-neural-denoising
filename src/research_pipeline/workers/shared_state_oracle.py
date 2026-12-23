@@ -1,8 +1,6 @@
 import argparse
-import csv
 import hashlib
 import json
-import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -16,36 +14,18 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from ..analysis.metrics import image_metrics
-from ..core.io import atomic_write_json, sha256_file
+from ..core.io import (
+    atomic_write_json,
+    sha256_file,
+    write_csv_first_row_atomic as write_csv,
+)
 from ..data.geometry import Rect, Region
 from ..denoising.cache import RegionalCache
 from ..denoising.native_runtime import nvidia_snapshot, read_exr, read_pfm
 from ..denoising.oidn_capi import DefaultDeviceOIDN, validate_oidn_implementation
 from ..scheduling.oracle import fixed_cardinality_oracle
 from ..scheduling.region_selection import RegionObservation, RidgeFeaturePredictor, select_regions
-
-
-def write_csv(path: Path, rows: list[dict]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if not rows:
-        path.write_text("", encoding="utf-8")
-        return
-
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    with tmp.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(rows[0].keys()))
-        writer.writeheader()
-        writer.writerows(rows)
-        stream.flush()
-        os.fsync(stream.fileno())
-
-    os.replace(tmp, path)
-
-
-def output_core(output: np.ndarray, region: Region) -> np.ndarray:
-    core, inp = region.core_rect, region.input_rect
-    x, y = core.x - inp.x, core.y - inp.y
-    return output[y:y + core.height, x:x + core.width]
+from .region_arrays import crop_region_arrays as _crop_arrays, output_core
 
 
 def core_errors(
@@ -126,13 +106,6 @@ def change_phase(frame: int, transition_frame: int) -> str:
     return "after_change"
 
 
-def _crop_arrays(arrays: dict[str, np.ndarray], rect: Rect) -> dict[str, np.ndarray]:
-    return {
-        key: value[rect.y : rect.y + rect.height, rect.x : rect.x + rect.width]
-        for key, value in arrays.items()
-    }
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Evaluate one-step policies on common, deliberately aged cache states",
@@ -156,18 +129,16 @@ def main() -> int:
     candidate_pixels = sum(region.core_pixels for region in regions)
     frame_pixels = width * height
     candidate_fraction = candidate_pixels / frame_pixels
-    budgets = [int(value) for value in job["budgets"]]
 
+    budgets = [int(value) for value in job["budgets"]]
     if any(budget < 1 or budget > len(regions) for budget in budgets):
         raise ValueError("Every oracle budget must fit the candidate region set")
 
     schedules = job["state_schedules"]
-
     if not schedules or len({str(item["id"]) for item in schedules}) != len(schedules):
         raise ValueError("Common-state schedules must have unique IDs")
 
     input_dir = Path(job["input_dir"])
-
     def path_for(kind: str, frame: int) -> Path:
         return input_dir / str(job["input_patterns"][kind]).format(frame=frame)
 
@@ -177,11 +148,11 @@ def main() -> int:
     schedule_steps = {str(item["id"]): 0 for item in schedules}
     device = DefaultDeviceOIDN(Path(job["binary_dir"]))
     predictor = RidgeFeaturePredictor.from_dict(job["feature_predictor_model"]) if job.get("feature_predictor_model") else None
+
+    total_execute_sync_ms = 0.0
     policy_rows: list[dict] = []
     region_rows: list[dict] = []
     environment_before = nvidia_snapshot()
-    total_execute_sync_ms = 0.0
-
     try:
         first = frames[0]
         first_arrays = {name: read_pfm(path_for(name, first)) for name in ("color", "albedo", "normal")}
@@ -240,7 +211,6 @@ def main() -> int:
             execute_ms = float(device.execute_group(filters))
             total_execute_sync_ms += execute_ms
             crop_outputs: dict[int, np.ndarray] = {}
-
             for region, out_buffer in handles:
                 crop_outputs[region.region_id] = device.read_output(
                     out_buffer,
@@ -251,8 +221,8 @@ def main() -> int:
             for schedule in schedules:
                 schedule_id = str(schedule["id"])
                 cache = schedule_caches[schedule_id]
-                observations = []
 
+                observations = []
                 for region in regions:
                     core = region.core_rect
                     sl = np.s_[core.y:core.y + core.height, core.x:core.x + core.width]
@@ -423,7 +393,6 @@ def main() -> int:
     regions_path = out_dir / "oracle_state_regions.csv"
 
     write_csv(metrics_path, policy_rows)
-
     write_csv(regions_path, region_rows)
     env_after = nvidia_snapshot()
     summary = {
@@ -437,10 +406,7 @@ def main() -> int:
         "feature_predictor_model_sha256": job.get("feature_predictor_model_sha256"),
         "common_state_count": len(schedules) * (len(frames) - 1),
         "frame_phase_counts": {
-            phase: sum(
-                change_phase(frame, int(job["transition_frame"])) == phase
-                for frame in frames[1:]
-            )
+            phase: sum(change_phase(frame, int(job["transition_frame"])) == phase for frame in frames[1:])
             for phase in ("before_change", "during_change", "after_change")
         },
         "random_replicates": int(job.get("random_replicates", 5)),

@@ -13,6 +13,7 @@ import yaml
 from src.research_pipeline.publication import orchestration as publication_orchestration
 from src.research_pipeline import cli as repository_cli
 from src.research_pipeline.experiments.scene_expansion_12 import runner
+from src.research_pipeline.core.io import sha256_file
 from tests.support import parse_json, read_json, write_json
 
 
@@ -157,7 +158,7 @@ class ExternalInputCatalogTests(unittest.TestCase):
             "experiment_id": runner.EXISTING_VIEW_CATALOG_EXPERIMENT_ID,
             "dataset_count": 1,
             "view_manifest_sha256": {
-                catalog_dataset_id: pinned_hash or runner._sha(view_path),
+                catalog_dataset_id: pinned_hash or sha256_file(view_path),
             },
         }
         write_json(catalog_path, catalog)
@@ -209,7 +210,7 @@ class ExternalInputCatalogTests(unittest.TestCase):
 
             write_json(view_path, view)
             catalog = read_json(catalog_path)
-            catalog["view_manifest_sha256"]["demo"] = runner._sha(view_path)
+            catalog["view_manifest_sha256"]["demo"] = sha256_file(view_path)
             write_json(catalog_path, catalog)
             with (
                 patch.dict(os.environ, {runner.EXISTING_VIEW_CATALOG_ENV: str(catalog_path)}, clear = True),
@@ -242,7 +243,7 @@ class ExternalInputCatalogTests(unittest.TestCase):
             catalog = read_json(catalog_path)
             catalog["view_manifest_sha256"].update({item: "a" * 64 for item in expected_ids})
             catalog["dataset_count"] = len(catalog["view_manifest_sha256"])
-            catalog["view_manifest_sha256"]["demo"] = runner._sha(view_path)
+            catalog["view_manifest_sha256"]["demo"] = sha256_file(view_path)
 
             write_json(catalog_path, catalog)
             override_path = str(catalog_path.resolve())

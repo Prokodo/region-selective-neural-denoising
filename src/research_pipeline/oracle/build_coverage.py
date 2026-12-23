@@ -5,7 +5,7 @@ from collections import Counter
 from pathlib import Path
 
 from ..publication.paths import resolve_packet_path
-from ..core.io import read_csv_dicts as _shared_read_csv, sha256_file as _hash_file
+from ..core.io import read_csv_dicts as read_csv, sha256_file
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -13,12 +13,6 @@ EXPERIMENT = ROOT / "runs/reference_512spp/oracle_revalidation_512spp_20261114/c
 REFERENCE_EXPERIMENT = ROOT / "results/reference_512spp"
 
 
-def sha256(path: Path) -> str:
-    return _hash_file(Path(path))
-
-
-def read_csv(path: Path) -> list[dict[str, str]]:
-    return _shared_read_csv(path)
 
 
 def write_csv(path: Path, rows: list[dict]) -> None:
@@ -52,9 +46,9 @@ def build(reference_root: Path) -> dict:
 
     for cache in original_rows:
         ds = cache["dataset_id"]
-        frame = str(int(cache["frame"]))
         scene = cache["scene_id"]
         seq = cache["sequence_id"]
+        frame = str(int(cache["frame"]))
         frame_item = refmap.get("datasets", {}).get(ds, {}).get(frame)
 
         if not frame_item:
@@ -73,15 +67,15 @@ def build(reference_root: Path) -> dict:
             "b": state_dir / "reference_B_256spp.pfm",
         }
         expected_hash = str(frame_item["reference_sha256"])
+
         ok = True
         hashes = {}
-
         for role, path in entries.items():
             if not path.is_file():
                 ok = False
                 hashes[role] = "MISSING"
             else:
-                hashes[role] = sha256(path)
+                hashes[role] = sha256_file(path)
 
         if hashes.get("combined") != expected_hash:
             ok = False
@@ -131,14 +125,12 @@ def build(reference_root: Path) -> dict:
             raise RuntimeError(f"Unexpected original matched-grid dimensions: {dimensions}")
 
     expected_product = 270 * 3 * 3 * 3 * 8
-
     if expected_product != len(matched_rows):
         raise RuntimeError(
             f"Original factorial grid dimensions imply {expected_product}, not {len(matched_rows)}",
         )
 
     write_csv(EXPERIMENT / "original_cache_state_reference_coverage.csv", map_rows)
-
     write_csv(EXPERIMENT / "original_cache_state_reference_gaps.csv", missing)
     summary = {
         "schema": "original_oracle_reference_coverage_v1",
@@ -181,11 +173,8 @@ def build(reference_root: Path) -> dict:
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(
-        description="Map archived cache states to explicitly supplied reference images.",
-    )
-    parser.add_argument("--reference-root", type=Path, required=True,
-        help="Directory containing one subdirectory per reference state ID.")
+    parser = argparse.ArgumentParser(description="Map archived cache states to explicitly supplied reference images.",)
+    parser.add_argument("--reference-root", type=Path, required=True, help="Directory containing one subdirectory per reference state ID.")
     args = parser.parse_args(argv)
 
     print(json.dumps(build(args.reference_root), indent=2))

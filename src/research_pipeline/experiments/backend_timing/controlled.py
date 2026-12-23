@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from statistics import median
 
-from ...core.io import sha256_file as _shared_sha
+from ...core.io import read_json, sha256_file, write_json
 from ...workers.dispatch import worker_entrypoint
 
 
@@ -57,23 +57,6 @@ def _relative_to_root(path: Path) -> str:
     return Path(path).resolve().relative_to(ROOT).as_posix()
 
 
-def _sha(path: Path) -> str:
-    return _shared_sha(Path(path))
-
-
-def _json(path: Path | str) -> dict:
-    return json.loads(Path(path).read_text(encoding="utf-8"))
-
-
-def _write_json(path: Path, obj: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(
-        json.dumps(obj, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
-    os.replace(tmp, path)
-
 
 def _oidn_template(dataset_id: str, source_root: Path) -> dict:
     matches = list(
@@ -86,13 +69,13 @@ def _oidn_template(dataset_id: str, source_root: Path) -> dict:
     for path in matches:
         summary = path.parent / "summary.json"
 
-        if summary.is_file() and _json(summary).get("status") == "COMPLETE":
+        if summary.is_file() and read_json(summary).get("status") == "COMPLETE":
             valid.append(path)
 
     if not valid:
         raise FileNotFoundError(f"No completed OIDN source job for {dataset_id}; found {len(matches)} attempts")
 
-    return _json(sorted(valid, key=lambda p: p.parent.name)[-1])
+    return read_json(sorted(valid, key=lambda p: p.parent.name)[-1])
 
 
 def _optix_template(dataset_id: str, source_root: Path) -> dict:
@@ -102,13 +85,13 @@ def _optix_template(dataset_id: str, source_root: Path) -> dict:
     for path in matches:
         summary = path.parent / "summary.json"
 
-        if summary.is_file() and _json(summary).get("status") == "COMPLETE":
+        if summary.is_file() and read_json(summary).get("status") == "COMPLETE":
             valid.append(path)
 
     if not valid:
         raise FileNotFoundError(f"No completed OptiX source job for {dataset_id}; found {len(matches)} attempts")
 
-    return _json(sorted(valid, key=lambda p: p.parent.name)[-1])
+    return read_json(sorted(valid, key=lambda p: p.parent.name)[-1])
 
 
 def _build_job_specs(oidn_source_root: Path, optix_source_root: Path) -> tuple[list[dict], dict]:
@@ -133,10 +116,10 @@ def _build_job_specs(oidn_source_root: Path, optix_source_root: Path) -> tuple[l
             raise ValueError(f"OIDN source manifest fingerprints disagree for {dataset_id}")
 
         optix_manifest = Path(optix["input_manifest"])
-        if not optix_manifest.is_file() or _sha(optix_manifest) != optix["input_manifest_sha256"]:
+        if not optix_manifest.is_file() or sha256_file(optix_manifest) != optix["input_manifest_sha256"]:
             raise ValueError(f"OptiX manifest hash failed for {dataset_id}")
 
-        manifest = _json(optix_manifest)
+        manifest = read_json(optix_manifest)
         frames = list(map(int, optix["frames"]))
         if frames != list(range(24, 40)) or oidn["frames"] != frames:
             raise ValueError(f"Frame cohort differs from locked 24–39 sequence for {dataset_id}")
@@ -155,7 +138,7 @@ def _build_job_specs(oidn_source_root: Path, optix_source_root: Path) -> tuple[l
                     raise FileNotFoundError(path)
 
                 oidn_artifacts.append(
-                    {"frame": frame, "kind": channel, "path": str(path.resolve()), "sha256": _sha(path)},
+                    {"frame": frame, "kind": channel, "path": str(path.resolve()), "sha256": sha256_file(path)},
                 )
 
             motion_path = Path(oidn["motion_vector_pattern"].format(frame=frame))
@@ -165,7 +148,7 @@ def _build_job_specs(oidn_source_root: Path, optix_source_root: Path) -> tuple[l
                     raise FileNotFoundError(path)
 
                 oidn_artifacts.append(
-                    {"frame": frame, "kind": kind, "path": str(path.resolve()), "sha256": _sha(path)},
+                    {"frame": frame, "kind": kind, "path": str(path.resolve()), "sha256": sha256_file(path)},
                 )
 
         inventory.append({
@@ -173,10 +156,10 @@ def _build_job_specs(oidn_source_root: Path, optix_source_root: Path) -> tuple[l
             "sequence_id": optix["sequence_id"], "sequence_type": optix["sequence_type"],
             "resolution": optix["resolution"], "frames": frames,
             "input_manifest": str(optix_manifest.resolve()),
-            "input_manifest_sha256": _sha(optix_manifest),
+            "input_manifest_sha256": sha256_file(optix_manifest),
             "input_reference_spp": manifest.get("reference_spp", "source manifest metadata"),
             "oidn_job_source": str((Path(oidn["out_dir"]) / "job.json").resolve()),
-            "oidn_job_source_sha256": _sha(Path(oidn["out_dir"]) / "job.json"),
+            "oidn_job_source_sha256": sha256_file(Path(oidn["out_dir"]) / "job.json"),
             "oidn_source_inputs_sha256": oidn_artifacts,
             "oidn_source_manifest_sha256": oidn["input_source_manifest_sha256"]
         })
@@ -205,11 +188,11 @@ def _build_job_specs(oidn_source_root: Path, optix_source_root: Path) -> tuple[l
                     "configuration": policy if k is None else f"{policy}_K{k}",
                     "unit_key": job["unit_key"],
                     "worker_module": "src.research_pipeline.workers.streaming", "job": job,
-                    "worker_sha256": _sha(worker_files["oidn"]),
+                    "worker_sha256": sha256_file(worker_files["oidn"]),
                     "input_manifest_sha256": job["input_source_manifest_sha256"],
-                    "native_binary_sha256": _sha(Path(job["binary_dir"]) / "OpenImageDenoise.dll")
+                    "native_binary_sha256": sha256_file(Path(job["binary_dir"]) / "OpenImageDenoise.dll")
                     if (Path(job["binary_dir"]) / "OpenImageDenoise.dll").is_file() else None,
-                    "runtime_sha256": _sha(Path(job["cudart_path"])) if Path(job["cudart_path"]).is_file() else None
+                    "runtime_sha256": sha256_file(Path(job["cudart_path"])) if Path(job["cudart_path"]).is_file() else None
                 })
 
             # OptiX process replays all four policies with separately initialized caches.
@@ -226,16 +209,16 @@ def _build_job_specs(oidn_source_root: Path, optix_source_root: Path) -> tuple[l
                 "configuration": "FullRUN_and_AgeMotion_K1_K4_K8",
                 "unit_key": job["unit_key"],
                 "worker_module": "src.research_pipeline.workers.optix_cross", "job": job,
-                "worker_sha256": _sha(worker_files["optix"]),
+                "worker_sha256": sha256_file(worker_files["optix"]),
                 "input_manifest_sha256": job["input_manifest_sha256"],
-                "native_binary_sha256": _sha(OPTIX_DLL),
+                "native_binary_sha256": sha256_file(OPTIX_DLL),
                 "runtime_sha256": None
             })
 
     payload = {
         "schema": "controlled_backend_timing_protocol_v1", "experiment_id": EXP_ID,
         "created_utc": datetime.now(timezone.utc).isoformat(),
-        "controller_source_sha256": _sha(Path(__file__)),
+        "controller_source_sha256": sha256_file(Path(__file__)),
         "gpu": "NVIDIA GeForce RTX 5060 Ti", "timing_validity": "EXPLORATORY_WDDM",
         "scenes": sorted({row["scene_id"] for row in inventory}),
         "trajectory_count": len(inventory), "frames_per_trajectory": 16,
@@ -244,13 +227,13 @@ def _build_job_specs(oidn_source_root: Path, optix_source_root: Path) -> tuple[l
         "oidn": {
             "version": "2.5.1 CUDA", "quality": "HIGH", "halo_each_side_px": 48,
             "process_unit": "one process per trajectory, replicate and operating point",
-            "native_worker_sha256": _sha(worker_files["oidn"])
+            "native_worker_sha256": sha256_file(worker_files["oidn"])
         },
         "optix": {
             "model": "spatial AOV", "overlap_px": 128,
             "process_unit": "one process per trajectory and replicate; four policies replayed in randomized frame-wise order",
-            "shared_library": _relative_to_root(OPTIX_DLL), "shared_library_sha256": _sha(OPTIX_DLL),
-            "native_worker_sha256": _sha(worker_files["optix"])
+            "shared_library": _relative_to_root(OPTIX_DLL), "shared_library_sha256": sha256_file(OPTIX_DLL),
+            "native_worker_sha256": sha256_file(worker_files["optix"])
         },
         "process_order_seed": ORDER_SEED,
         "inventory": inventory
@@ -291,15 +274,15 @@ def prepare(oidn_source_root: Path, optix_source_root: Path) -> dict:
         if not lock_path.exists() or not order_path.exists():
             raise RuntimeError("Incomplete timing protocol lock exists; inspect it rather than replacing it")
 
-        locked = _json(lock_path)
-        order = _json(order_path)
+        locked = read_json(lock_path)
+        order = read_json(order_path)
         if locked.get("design_fingerprint") != order.get("design_fingerprint"):
             raise RuntimeError("Protocol and run order fingerprints disagree")
 
         if order.get("schema") != "controlled_backend_timing_order_v2":
             raise RuntimeError("Legacy timing order cannot be resumed; use a new run directory")
 
-        if locked.get("controller_source_sha256") != _sha(Path(__file__)):
+        if locked.get("controller_source_sha256") != sha256_file(Path(__file__)):
             state_path = OUT / "run_state.json"
             process_root = _recorded_process_root(order["process_root"])
             has_prepared_or_run_artifacts = process_root.exists() and any(process_root.rglob("*"))
@@ -310,13 +293,20 @@ def prepare(oidn_source_root: Path, optix_source_root: Path) -> dict:
                 )
 
             units, protocol = _build_job_specs(oidn_source_root, optix_source_root)
-            protocol["protocol_sha256_before_hash_field"] = hashlib.sha256(json.dumps(protocol, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+            canonical_protocol = json.dumps(
+                protocol,
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode()
+            protocol["protocol_sha256_before_hash_field"] = hashlib.sha256(
+                canonical_protocol,
+            ).hexdigest()
 
             for row in units:
                 job = row["job"]
                 job_path = OUT / "processes" / row["unit_key"] / "job.json"
-                _write_json(job_path, job)
-                row["job_sha256"] = _sha(job_path)
+                write_json(job_path, job)
+                row["job_sha256"] = sha256_file(job_path)
                 row.pop("job")
 
             order = {
@@ -324,8 +314,8 @@ def prepare(oidn_source_root: Path, optix_source_root: Path) -> dict:
                 "design_fingerprint": protocol["design_fingerprint"], "units": units,
                 "process_root": _relative_to_root(OUT / "processes")
             }
-            _write_json(lock_path, protocol)
-            _write_json(order_path, order)
+            write_json(lock_path, protocol)
+            write_json(order_path, order)
             return {
                 "status": "PREPARED", "design_fingerprint": protocol["design_fingerprint"],
                 "process_units": len(units), "oidn_process_units": sum(u["backend"] == "OIDN" for u in units),
@@ -340,13 +330,13 @@ def prepare(oidn_source_root: Path, optix_source_root: Path) -> dict:
 
     units, protocol = _build_job_specs(oidn_source_root, optix_source_root)
     protocol["protocol_sha256_before_hash_field"] = hashlib.sha256(json.dumps(protocol, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-    _write_json(lock_path, protocol)
+    write_json(lock_path, protocol)
 
     for row in units:
         job = row["job"]
         job_path = OUT / "processes" / row["unit_key"] / "job.json"
-        _write_json(job_path, job)
-        row["job_sha256"] = _sha(job_path)
+        write_json(job_path, job)
+        row["job_sha256"] = sha256_file(job_path)
         row.pop("job")
 
     order = {
@@ -354,7 +344,7 @@ def prepare(oidn_source_root: Path, optix_source_root: Path) -> dict:
         "design_fingerprint": protocol["design_fingerprint"], "units": units,
         "process_root": _relative_to_root(OUT / "processes")
     }
-    _write_json(order_path, order)
+    write_json(order_path, order)
     return {
         "status": "PREPARED", "design_fingerprint": protocol["design_fingerprint"],
         "process_units": len(units), "oidn_process_units": sum(u["backend"] == "OIDN" for u in units),
@@ -364,11 +354,11 @@ def prepare(oidn_source_root: Path, optix_source_root: Path) -> dict:
 
 
 def _unit_valid(row: dict, summary_path: Path) -> bool:
-    if not summary_path.is_file() or not row.get("summary_sha256") or _sha(summary_path) != row["summary_sha256"]:
+    if not summary_path.is_file() or not row.get("summary_sha256") or sha256_file(summary_path) != row["summary_sha256"]:
         return False
 
     try:
-        summary = _json(summary_path)
+        summary = read_json(summary_path)
     except (OSError, ValueError):
         return False
 
@@ -392,7 +382,7 @@ def _unit_valid(row: dict, summary_path: Path) -> bool:
 
         p = Path(path)
 
-        if not p.is_file() or _sha(p) != digest:
+        if not p.is_file() or sha256_file(p) != digest:
             return False
 
     return True
@@ -408,16 +398,16 @@ def run() -> dict:
     if not order_path.is_file():
         raise RuntimeError("Run `research.py controlled-backend-timing prepare` first")
 
-    order = _json(order_path)
+    order = read_json(order_path)
     if order.get("schema") != "controlled_backend_timing_order_v2":
         raise ValueError("Unsupported timing order schema; create a new run instead of resuming legacy state")
 
-    lock = _json(OUT / "protocol_lock.json")
+    lock = read_json(OUT / "protocol_lock.json")
     if order["design_fingerprint"] != lock["design_fingerprint"]:
         raise RuntimeError("Protocol lock changed after preparation")
 
     state_path = OUT / "run_state.json"
-    state = _json(state_path) if state_path.is_file() else {"schema": "controlled_timing_run_state_v2", "units": {}}
+    state = read_json(state_path) if state_path.is_file() else {"schema": "controlled_timing_run_state_v2", "units": {}}
     if state.get("schema") != "controlled_timing_run_state_v2":
         raise ValueError("Unsupported timing state schema; refusing to resume legacy state")
 
@@ -435,10 +425,10 @@ def run() -> dict:
         if existing.get("unit_fingerprint") == unit["unit_fingerprint"] and _unit_valid(existing, summary_path):
             continue
 
-        if not job_path.is_file() or _sha(job_path) != unit["job_sha256"]:
+        if not job_path.is_file() or sha256_file(job_path) != unit["job_sha256"]:
             raise RuntimeError(f"Prepared job hash mismatch: {job_path}")
 
-        out_value = Path(_json(job_path)["out_dir"])
+        out_value = Path(read_json(job_path)["out_dir"])
         out = out_value if out_value.is_absolute() else ROOT / out_value
         out.mkdir(parents=True, exist_ok=True)
         stdout_path, stderr_path = out / "worker.stdout.log", out / "worker.stderr.log"
@@ -465,11 +455,11 @@ def run() -> dict:
             code, failure = None, "worker timeout after 1800 seconds"
 
         summary_path = out / "summary.json"
-        summary = _json(summary_path) if summary_path.is_file() else None
+        summary = read_json(summary_path) if summary_path.is_file() else None
         record = {
-            "unit_key": _json(job_path).get("unit_key"), "backend": unit["backend"],
+            "unit_key": read_json(job_path).get("unit_key"), "backend": unit["backend"],
             "unit_fingerprint": unit["unit_fingerprint"], "job_sha256": unit["job_sha256"],
-            "summary_sha256": _sha(summary_path) if summary_path.is_file() else None,
+            "summary_sha256": sha256_file(summary_path) if summary_path.is_file() else None,
             "returncode": code, "failure": failure,
             "status": "COMPLETE" if code == 0 and summary and summary.get("status") == "COMPLETE" else "FAILED",
             "started_utc": start, "finished_utc": datetime.now(timezone.utc).isoformat()
@@ -480,7 +470,7 @@ def run() -> dict:
             "current": record["unit_key"], "successful": sum(x.get("status") == "COMPLETE" for x in state["units"].values()),
             "updated_utc": datetime.now(timezone.utc).isoformat()
         }
-        _write_json(state_path, state)
+        write_json(state_path, state)
 
         if record["status"] != "COMPLETE":
             failures.append(
@@ -491,7 +481,7 @@ def run() -> dict:
 
     complete = sum(x.get("status") == "COMPLETE" for x in state["units"].values())
     state["status"] = "COMPLETE" if complete == len(order["units"]) else ("FAILED" if failures else "IN_PROGRESS")
-    _write_json(state_path, state)
+    write_json(state_path, state)
     return {
         "status": state["status"], "completed_units": complete,
         "expected_units": len(order["units"]), "failures": failures,
@@ -500,15 +490,15 @@ def run() -> dict:
 
 
 def aggregate() -> dict:
-    order = _json(OUT / "run_order.json")
-    state = _json(OUT / "run_state.json")
+    order = read_json(OUT / "run_order.json")
+    state = read_json(OUT / "run_state.json")
     if order.get("schema") != "controlled_backend_timing_order_v2":
         raise ValueError("Unsupported timing order schema; refusing to aggregate legacy run records")
 
     if state.get("schema") != "controlled_timing_run_state_v2":
         raise ValueError("Unsupported timing state schema; refusing legacy state")
 
-    if order["design_fingerprint"] != _json(OUT / "protocol_lock.json")["design_fingerprint"]:
+    if order["design_fingerprint"] != read_json(OUT / "protocol_lock.json")["design_fingerprint"]:
         raise RuntimeError("Protocol fingerprint mismatch")
 
     rows = []
@@ -521,7 +511,7 @@ def aggregate() -> dict:
             continue
 
         job_path = _job_path(order, unit)
-        job = _json(job_path)
+        job = read_json(job_path)
         out_value = Path(job["out_dir"])
         out = out_value if out_value.is_absolute() else ROOT / out_value
         path = out / "streaming_timings.csv"
@@ -664,11 +654,11 @@ def aggregate() -> dict:
         "valid_units": sum(u.get("status") == "COMPLETE" for u in state["units"].values()),
         "expected_units": len(order["units"]), "timing_validity": "EXPLORATORY_WDDM",
         "tables": [_relative_to_root(detail_path), _relative_to_root(aggregate_path), _relative_to_root(speed_path)],
-        "process_level_csv_sha256": _sha(detail_path) if detail_path.exists() else None,
-        "trajectory_summary_sha256": _sha(aggregate_path) if aggregate_path.exists() else None,
-        "speedup_csv_sha256": _sha(speed_path)
+        "process_level_csv_sha256": sha256_file(detail_path) if detail_path.exists() else None,
+        "trajectory_summary_sha256": sha256_file(aggregate_path) if aggregate_path.exists() else None,
+        "speedup_csv_sha256": sha256_file(speed_path)
     }
-    _write_json(OUT / "aggregate_manifest.json", report)
+    write_json(OUT / "aggregate_manifest.json", report)
     return report
 
 
@@ -678,11 +668,11 @@ def status() -> dict:
     if not order_path.exists():
         return {"status": "NOT_PREPARED", "experiment_id": EXP_ID}
 
-    order = _json(order_path)
+    order = read_json(order_path)
     if order.get("schema") != "controlled_backend_timing_order_v2":
         raise ValueError("Unsupported timing order schema; refusing legacy state")
 
-    state = _json(state_path) if state_path.exists() else {"units": {}, "status": "PREPARED"}
+    state = read_json(state_path) if state_path.exists() else {"units": {}, "status": "PREPARED"}
     if state_path.exists() and state.get("schema") != "controlled_timing_run_state_v2":
         raise ValueError("Unsupported timing state schema; refusing legacy state")
 

@@ -52,12 +52,12 @@ class ReferenceRevalidationTests(unittest.TestCase):
                 patch.object(reference_revalidation, "PLAN_PATH", plan_path),
                 patch.object(reference_revalidation, "LOCK_PATH", lock_path),
             ):
-                reference_revalidation._write_json(plan_path, plan)
-                reference_revalidation._write_json(lock_path, {
+                write_json(plan_path, plan, trailing_newline = True)
+                write_json(lock_path, {
                     "status": "LOCKED_BEFORE_RENDER",
                     "design_fingerprint": "fixture",
                     "plan_sha256": sha256_file(plan_path),
-                })
+                }, trailing_newline = True)
                 reference_revalidation._load_locked_plan()
 
                 scene.write_text(scene.read_text(encoding = "utf-8") + "# harmless comment\n", encoding = "utf-8")

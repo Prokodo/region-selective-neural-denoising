@@ -1,4 +1,3 @@
-import hashlib
 import importlib.metadata
 import json
 import os
@@ -12,29 +11,20 @@ from typing import Any, Callable, cast
 
 import yaml
 
+from ..core.config import read_yaml_mapping as _load_yaml
 from ..denoising.oidn_capi import oidn_implementation_record, resolve_oidn_binary_dir
-from ..experiments.scene_expansion_12.runner import _all_manifest_rows, _rooted, load_configuration
-from ..core.io import sha256_file as _hash_file, utc_now as _shared_utc
+from ..experiments.scene_expansion_12.runner import (
+    all_manifest_rows as _all_manifest_rows,
+    load_configuration,
+    rooted as _rooted,
+)
+from ..core.io import canonical_digest, sha256_file, utc_now, write_json
 
 
 ROOT = Path(__file__).resolve().parents[3]
 RUNS_ROOT = ROOT / "runs" / "publication" / "campaigns"
 SCHEMA = "publication_reproduction_campaign_v1"
 REPORT_FRAMES = [33, 34, 37, 39]
-
-
-def sha256_file(path: Path) -> str:
-    return _hash_file(Path(path))
-
-
-def canonical_hash(value: Any) -> str:
-    return hashlib.sha256(
-        json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8"),
-    ).hexdigest()
-
-
-def _utc() -> str:
-    return _shared_utc()
 
 
 def _campaign_source_hashes(config_path: Path) -> dict[str, str]:
@@ -77,20 +67,6 @@ def _campaign_source_hashes(config_path: Path) -> dict[str, str]:
     }
 
 
-def _write_json(path: Path, value: dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-
-    with temporary.open("w", encoding="utf-8", newline="\n") as stream:
-        json.dump(value, stream, indent=2, sort_keys=True, ensure_ascii=False)
-
-        stream.write("\n")
-        stream.flush()
-        os.fsync(stream.fileno())
-
-    os.replace(temporary, path)
-
-
 def _safe_run_root(run_id: str) -> Path:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}", run_id):
         raise ValueError("run_id must contain only letters, digits, dot, underscore, or hyphen")
@@ -109,13 +85,8 @@ def _resolve_repo_path(raw: str | Path) -> Path:
     return path.resolve() if path.is_absolute() else (ROOT / path).resolve()
 
 
-def _load_yaml(path: Path) -> dict[str, Any]:
-    parsed = yaml.safe_load(path.read_text(encoding="utf-8"))
-
-    if not isinstance(parsed, dict):
-        raise ValueError(f"Expected a YAML mapping: {path}")
-
-    return parsed
+def _which_executable(command: str) -> str | None:
+    return shutil.which(command)
 
 
 def _relative_repo_path(path: Path) -> str:
@@ -325,6 +296,12 @@ def environment_fingerprint(
     *,
     include_gpu_probe: bool = False,
 ) -> dict[str, Any]:
+    """Fingerprint the code, protocol inputs, runtime, and configured external assets.
+
+    External manifests and binaries are pinned by content hash when present. The
+    optional GPU probe records inventory diagnostics only; it does not authorize or
+    start a workload. The fingerprint hashes the payload before its own field is added.
+    """
     env = env or os.environ
     hashes = _campaign_source_hashes(config_path)
     runner_source = _load_yaml(config_path)
@@ -469,16 +446,17 @@ def environment_fingerprint(
         "gpu_environment_probe": gpu_probe, "source": hashes, "roots": roots,
         "pinned_inputs": pinned_inputs, "external_manifests": external_manifests
     }
-    return {**payload, "fingerprint": canonical_hash(payload)}
+    return {**payload, "fingerprint": canonical_digest(payload)}
 
 
 def check_execution_dependencies(
     config_path: Path,
     env: dict[str, str] | None = None,
-    which: Callable[[str], str | None] = shutil.which,
+    which: Callable[[str], str | None] | None = None,
 ) -> list[dict[str, str]]:
     """Return fail-closed dependencies for a full execution."""
     env = env or os.environ
+    executable_lookup = _which_executable if which is None else which
     missing: list[dict[str, str]] = []
     runner_source = _load_yaml(config_path)
     data_root = env.get("RESEARCH_DATA_ROOT")
@@ -507,9 +485,9 @@ def check_execution_dependencies(
     else:
         try:
             from ..experiments.scene_expansion_12.runner import (
-                _all_manifest_rows,
-                _load_documents,
-                _load_existing_view_catalog,
+                all_manifest_rows as _all_manifest_rows,
+                load_documents as _load_documents,
+                load_existing_view_catalog as _load_existing_view_catalog,
             )
             catalog, _ = _load_existing_view_catalog(runner_source, path=catalog_path)
             documents = _load_documents(runner_source, include_external=False)
@@ -556,7 +534,7 @@ def check_execution_dependencies(
             "reason": "provide the pinned original six-scene 512-SPP quality CSV",
         })
 
-    if not which("nvidia-smi"):
+    if not executable_lookup("nvidia-smi"):
         missing.append(
             {"dependency": "NVIDIA driver", "reason": "nvidia-smi was not found; no GPU stage may start"},
         )
@@ -575,7 +553,7 @@ def check_execution_dependencies(
     except RuntimeError as exc:
         missing.append({"dependency": "OIDN CUDA runtime", "reason": str(exc)})
 
-    if not (env.get("RESEARCH_CUDART_DLL") and Path(env["RESEARCH_CUDART_DLL"]).is_file()) and not which("nvcc"):
+    if not (env.get("RESEARCH_CUDART_DLL") and Path(env["RESEARCH_CUDART_DLL"]).is_file()) and not executable_lookup("nvcc"):
         missing.append(
             {"dependency": "CUDA runtime", "reason": "set RESEARCH_CUDART_DLL or expose nvcc and its cudart DLL"},
         )
@@ -592,7 +570,7 @@ def check_execution_dependencies(
     scene_root = Path(env.get("RESEARCH_SCENE_ASSET_ROOT", ROOT)).expanduser()
 
     try:
-        from ..experiments.scene_expansion_12.runner import _load_documents, load_configuration
+        from ..experiments.scene_expansion_12.runner import load_documents as _load_documents, load_configuration
         config, _ = load_configuration(config_path)
         registry = _load_yaml(_resolve_repo_path(config["scene_registry"]))
 
@@ -791,8 +769,8 @@ def _invoke_step(
     if step.get("kind") == "timing-order":
         from ..experiments.scene_expansion_12.runner import (
             prepare_timing_order,
-            _all_manifest_rows,
-            _load_documents,
+            all_manifest_rows as _all_manifest_rows,
+            load_documents as _load_documents,
             load_configuration,
         )
         config, _ = load_configuration(Path(step["config"]))
@@ -838,10 +816,10 @@ def _invoke_step(
 
 def _save_step_log(run_root: Path, step_id: str, result: dict[str, Any]) -> Path:
     path = run_root / "logs" / f"{step_id}.json"
-    _write_json(path, {
+    write_json(path, {
         "step_id": step_id, "returncode": result.get("returncode"),
         "command": result.get("command"), "stdout": result.get("stdout", ""),
-        "stderr": result.get("stderr", ""), "finished_utc": _utc()
+        "stderr": result.get("stderr", ""), "finished_utc": utc_now()
     })
     return path
 
@@ -899,12 +877,12 @@ def execute_campaign(
         copied = make_run_configuration(config_path, run_root)
         state = {
             "schema": SCHEMA, "run_id": run_id, "run_root_resolved": str(run_root.resolve()),
-            "status": "RUNNING", "started_utc": _utc(), "fingerprint": fingerprint,
+            "status": "RUNNING", "started_utc": utc_now(), "fingerprint": fingerprint,
             "plan": plan, "run_config": str(copied["runner"]), "steps": [],
             "gpu_stages_authorized_by": "explicit reproduce --execute",
             "frozen_publication_outputs_modified": False
         }
-        _write_json(state_path, state)
+        write_json(state_path, state)
 
     state = cast(dict[str, Any], state)
     runner_config = Path(state["run_config"])
@@ -916,8 +894,8 @@ def execute_campaign(
     completed_ids = {row["id"] for row in state.get("steps", []) if row.get("status") in completed_statuses}
     results_by_id = {row["id"]: row.get("result", {}) for row in state.get("steps", [])}
     state["status"] = "RUNNING"
-    state["resumed_utc"] = _utc() if resume else None
-    _write_json(state_path, state)
+    state["resumed_utc"] = utc_now() if resume else None
+    write_json(state_path, state)
 
     for step in steps:
         step_id = step["id"]
@@ -955,8 +933,8 @@ def execute_campaign(
             step_for_execution["config"] = str(runner_config)
 
         step_record = {
-            "id": step_id, "status": "RUNNING", "started_utc": _utc(),
-            "fingerprint": canonical_hash({"campaign": fingerprint["fingerprint"], "step": step})
+            "id": step_id, "status": "RUNNING", "started_utc": utc_now(),
+            "fingerprint": canonical_digest({"campaign": fingerprint["fingerprint"], "step": step})
         }
         step_record["gpu_stage"] = bool(gpu_step)
 
@@ -965,7 +943,7 @@ def execute_campaign(
 
         existing = [row for row in state["steps"] if row["id"] != step_id]
         state["steps"] = existing + [step_record]
-        _write_json(state_path, state)
+        write_json(state_path, state)
 
         try:
             result = _invoke_step(step_for_execution, runtime_env, executor)
@@ -981,22 +959,22 @@ def execute_campaign(
             log_path = _save_step_log(run_root, step_id, result)
             simulation = executor is not None
             step_record.update({
-                "status": "SIMULATED_VALIDATED" if simulation else "VALIDATED", "finished_utc": _utc(),
+                "status": "SIMULATED_VALIDATED" if simulation else "VALIDATED", "finished_utc": utc_now(),
                 "log_path": str(log_path.resolve()), "log_sha256": sha256_file(log_path),
                 "result": result
             })
             state["steps"] = [row for row in state["steps"] if row["id"] != step_id] + [step_record]
             results_by_id[step_id] = result
             completed_ids.add(step_id)
-            _write_json(state_path, state)
+            write_json(state_path, state)
         except Exception as exc:
             step_record.update(
-                {"status": "FAILED", "finished_utc": _utc(), "error": f"{type(exc).__name__}: {exc}"},
+                {"status": "FAILED", "finished_utc": utc_now(), "error": f"{type(exc).__name__}: {exc}"},
             )
             state["steps"] = [row for row in state["steps"] if row["id"] != step_id] + [step_record]
             state["status"] = "FAILED"
             state["failed_step"] = step_id
-            _write_json(state_path, state)
+            write_json(state_path, state)
             return {
                 "status": "FAILED", "run_id": run_id, "failed_step": step_id,
                 "error": step_record["error"], "run_root": str(run_root),
@@ -1005,8 +983,8 @@ def execute_campaign(
 
     simulated = executor is not None
     state["status"] = "SIMULATION_COMPLETE" if simulated else "COMPLETE"
-    state["finished_utc"] = _utc()
-    _write_json(state_path, state)
+    state["finished_utc"] = utc_now()
+    write_json(state_path, state)
     return {
         "status": "SIMULATION_COMPLETE" if simulated else "COMPLETE", "run_id": run_id, "run_root": str(run_root),
         "steps_completed": len(steps), **_gpu_activity_summary(state["steps"], simulated=simulated),

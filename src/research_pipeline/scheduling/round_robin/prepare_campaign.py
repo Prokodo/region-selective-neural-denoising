@@ -5,7 +5,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ...core.io import sha256_file as _hash_file
+from ...core.io import read_json, sha256_file
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -27,13 +27,6 @@ CONFIGS = {"FeaturePredictor": "FeaturePredictor_K4_H48_HIGH", "AgeMotion": "Age
 FRAMES = list(range(24, 40))
 
 
-def sha(path: Path) -> str:
-    return _hash_file(Path(path))
-
-
-def read_json(path: Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8-sig"))
-
 
 def state_records(root: Path) -> list[tuple[Path, dict]]:
     result = []
@@ -42,7 +35,7 @@ def state_records(root: Path) -> list[tuple[Path, dict]]:
         if state_path.parent.name.endswith("__timing"):
             continue
 
-        state = read_json(state_path)
+        state = read_json(state_path, encoding="utf-8-sig")
         result.append((state_path.parent, state))
 
     return result
@@ -73,12 +66,14 @@ def find_unit(index: list[tuple[Path, dict]], trajectory: str, config: str) -> t
     if not all(p.is_file() for p in (job_path, summary, quality_csv)):
         raise FileNotFoundError(f"Incomplete validated source attempt: {attempt}")
 
-    if state.get("summary_sha256") and sha(summary) != state["summary_sha256"]:
+    if state.get("summary_sha256") and sha256_file(summary) != state["summary_sha256"]:
         raise ValueError(f"Source summary hash differs from validated checkpoint: {summary}")
 
     return path, {
         "state": state, "attempt": attempt, "job_path": job_path,
-        "job": read_json(job_path), "summary": read_json(summary), "quality_csv": quality_csv,
+        "job": read_json(job_path, encoding="utf-8-sig"),
+        "summary": read_json(summary, encoding="utf-8-sig"),
+        "quality_csv": quality_csv,
     }
 
 
@@ -292,7 +287,7 @@ def main() -> int:
         }
         unit_sha = hashlib.sha256(
             json.dumps(
-                {"source_job_sha256": sha(sources["AgeMotion"]["job_path"]), "protocol": protocol},
+                {"source_job_sha256": sha256_file(sources["AgeMotion"]["job_path"]), "protocol": protocol},
                 sort_keys=True,
             ).encode(),
         ).hexdigest()
@@ -322,14 +317,14 @@ def main() -> int:
                     "unit_key": source["state"]["unit_key"],
                     "unit_state": str((UNITS / (EXPERIMENT if name == "FeaturePredictor" else QUALITY) / "units" / source["state"]["unit_key"] / "unit_state.json").resolve()),
                     "unit_status": source["state"]["status"], "job_path": str(source["job_path"].resolve()),
-                    "job_sha256": sha(source["job_path"]), "quality_path": str(source["quality_csv"].resolve()),
-                    "quality_sha256": sha(source["quality_csv"]),
+                    "job_sha256": sha256_file(source["job_path"]), "quality_path": str(source["quality_csv"].resolve()),
+                    "quality_sha256": sha256_file(source["quality_csv"]),
                     "summary_path": str((source["attempt"] / "summary.json").resolve()),
-                    "summary_sha256": sha(source["attempt"] / "summary.json"),
+                    "summary_sha256": sha256_file(source["attempt"] / "summary.json"),
                 }
                 for name, source in sources.items()
             },
-            "job_path": str(path.resolve()), "job_sha256": sha(path),
+            "job_path": str(path.resolve()), "job_sha256": sha256_file(path),
             "output_dir": job["out_dir"], "input_manifest_sha256": job["input_source_manifest_sha256"],
             "reference_manifest_sha256": job["reference_source_manifest_sha256"],
             "model_sha256": sources["FeaturePredictor"]["state"].get("model_sha256"),
@@ -369,7 +364,7 @@ def main() -> int:
         "status": protocol["status"], "scenes": len(scenes),
         "trajectories": len(trajectories), "frames_per_trajectory": len(FRAMES),
         "source_input_files": len(input_records), "manifest": str(manifest_path),
-        "manifest_sha256": sha(manifest_path),
+        "manifest_sha256": sha256_file(manifest_path),
     }, indent=2))
     return 0
 

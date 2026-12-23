@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from ..core.io import atomic_write_json, sha256_file
-from .reporting_common import _quality_float, _quality_read_rows, _read_json, _write_csv
+from .reporting_common import _quality_float, _quality_read_rows, read_json, _write_csv
 
 
 def _quality_group_means(
@@ -206,7 +206,7 @@ def _quality_history_audit(
 
         for summary_path in sorted(unit_root.rglob("summary.json")) if unit_root.is_dir() else []:
             try:
-                summary = _read_json(summary_path)
+                summary = read_json(summary_path)
             except (OSError, json.JSONDecodeError):
                 continue
 
@@ -332,8 +332,12 @@ def _quality_history_audit(
 
     for label, _, _, _, _ in sources:
         hist = historical.get(label, {})
+        summaries = hist.get("summaries", {})
 
-        for key, summary in sorted(hist.get("summaries", {}).items()):
+        if not isinstance(summaries, dict):
+            continue
+
+        for key, summary in sorted(summaries.items(), key=lambda item: str(item[0])):
             dataset_id, sequence_id = key
             grid = summary.get("coverage_sets", {}).get("full_grid", {})
             geometry = hist.get("geometry", {}).get(key, {})
@@ -480,7 +484,7 @@ def _build_quality_limit_validation_report(exp_dir: Path, phase_status: dict) ->
         folder.mkdir(parents=True, exist_ok=True)
 
     design_path = exp_dir / "checkpoints" / "quality_limit_validation_design.json"
-    design = _read_json(design_path) if design_path.is_file() else None
+    design = read_json(design_path) if design_path.is_file() else None
     expected_design = design.get("design_fingerprint") if design else None
     frozen_grid = (design or {}).get("configuration", {}).get("grid", {})
     core_w = int(frozen_grid.get("nominal_core_width_pixels", 160))
@@ -489,7 +493,7 @@ def _build_quality_limit_validation_report(exp_dir: Path, phase_status: dict) ->
 
     for summary_path in (exp_dir / "measurements" / "quality_limit_validation").rglob("summary.json"):
         try:
-            summary = _read_json(summary_path)
+            summary = read_json(summary_path)
         except (OSError, json.JSONDecodeError):
             continue
 
@@ -734,19 +738,30 @@ def _build_quality_limit_validation_report(exp_dir: Path, phase_status: dict) ->
 
     for row in halo_trajectory_rows:
         halo = str(row.get("halo_each_side_pixels"))
-        per_sequence = halo_region_agg.get((row.get("scene_id"), row.get("sequence_id"), halo), {})
+        per_sequence = halo_region_agg.get((str(row.get("scene_id", "")), str(row.get("sequence_id", "")), halo), {})
         selection = selection_by_trajectory.get((row.get('scene_id'), row.get('sequence_id'), 'full_grid', '8'), {})
         policy_row = halo_age_motion.get((row.get("scene_id"), row.get("sequence_id"), halo), {})
         core_mse = per_sequence.get("regional_vs_fullrun_core_MSE")
         boundary_rmse = per_sequence.get("boundary_band_RMSE")
         interior_rmse = per_sequence.get("interior_RMSE")
+        oracle_mse = _quality_float(row, "mean_E_OIDN_ORACLE_K_MSE")
+
+        if not np.isfinite(oracle_mse):
+            continue
+
+        oracle_rmse = oracle_mse ** 0.5
+        core_rmse = (
+            float(core_mse) ** 0.5
+            if isinstance(core_mse, (float, int))
+            else None
+        )
         halo_source.append({
             "scene_id": row.get("scene_id"), "sequence_id": row.get("sequence_id"), "halo_each_side_pixels": halo,
-            "mean_E_OIDN_ORACLE_K_RMSE": float(row.get("mean_E_OIDN_ORACLE_K_MSE")) ** 0.5,
+            "mean_E_OIDN_ORACLE_K_RMSE": oracle_rmse,
             "mean_E_FULLRUN_RMSE": row.get("mean_E_FULLRUN_RMSE"),
-            "oracle_minus_fullrun_RMSE": float(row.get("mean_E_OIDN_ORACLE_K_MSE")) ** 0.5
-                                         - float(row.get("mean_E_FULLRUN_RMSE")),
-            "pixel_weighted_regional_vs_fullrun_core_RMSE": core_mse ** 0.5 if core_mse is not None else None,
+            "oracle_minus_fullrun_RMSE": oracle_rmse
+                                         - float(row["mean_E_FULLRUN_RMSE"]),
+            "pixel_weighted_regional_vs_fullrun_core_RMSE": core_rmse,
             "pixel_weighted_boundary_band_RMSE": boundary_rmse,
             "pixel_weighted_interior_RMSE": interior_rmse,
             "regions_compared": per_sequence.get("region_count", 0),

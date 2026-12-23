@@ -157,7 +157,10 @@ def candidate_coverage_regions(
 
     max_width_blocks = max(1, core_width // block)
     max_height_blocks = max(1, core_height // block)
+
     def largest_empty_rect(max_area_pixels: int | None = None) -> Rect | None:
+        # Search aligned free runs for the largest rectangle; the cap avoids
+        # overshooting a target, and coordinate tie-breaking keeps IDs reproducible.
         best = None
 
         for top in range(block_height):
@@ -438,6 +441,12 @@ def validate_regions(
     alignment: int,
     require_disjoint_cores: bool = True,
 ) -> None:
+    """Check frame bounds, crop alignment, core containment, and core overlap.
+
+    Input crops may overlap because only output cores are stitched into the frame.
+    ``require_disjoint_cores`` protects that composition invariant when callers
+    construct a candidate set for concurrent regional updates.
+    """
     if alignment <= 0:
         raise ValueError("alignment must be positive")
 

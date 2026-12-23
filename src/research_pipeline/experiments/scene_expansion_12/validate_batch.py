@@ -3,12 +3,9 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ...core.io import sha256_file as _shared_sha
+from ...core.io import sha256_file
 from .runner import load_configuration, validate_unit
 
-
-def _sha(path: Path) -> str:
-    return _shared_sha(Path(path))
 
 
 def validate_batch(config_path: Path, experiment_id: str, expected_units: int) -> dict:
@@ -95,14 +92,14 @@ def validate_batch(config_path: Path, experiment_id: str, expected_units: int) -
         if existing.get("status") == "VALIDATED" and existing.get("units") == final_states:
             return {
                 "status": "VALIDATED", "manifest": str(output.resolve()),
-                "manifest_sha256": _sha(output), "reused_manifest": True,
+                "manifest_sha256": sha256_file(output), "reused_manifest": True,
                 "validated_unit_count": len(final_states)
             }
 
     output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return {
         "status": manifest["status"], "manifest": str(output.resolve()),
-        "manifest_sha256": _sha(output), "reused_manifest": False,
+        "manifest_sha256": sha256_file(output), "reused_manifest": False,
         "validated_unit_count": manifest["validated_unit_count"],
         "newly_validated_unit_count": len(newly_validated)
     }

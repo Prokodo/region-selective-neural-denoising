@@ -24,7 +24,7 @@ from src.research_pipeline.data.scene_expansion_protocol import (
     callback_to_capture_file_frame,
     capture_file_to_callback_frame,
 )
-from ..core.io import sha256_file as _hash_file
+from ..core.io import sha256_file
 
 
 RUN_ID = str(CFG["run_id"])
@@ -32,9 +32,6 @@ OUT = Path(CFG["output_dir"]).resolve()
 RUN_DIR = Path(CFG["run_dir"]).resolve()
 SCENE = Path(CFG["scene_path"]).resolve(strict=True)
 
-
-def sha256(path: Path) -> str:
-    return _hash_file(Path(path))
 
 
 OUT.mkdir(parents=True, exist_ok=True)
@@ -57,7 +54,7 @@ if scene_animation_asset_value:
         scene_animation_asset = ROOT / scene_animation_asset
 
     scene_animation_asset = scene_animation_asset.resolve(strict=True)
-    scene_animation_asset_sha256 = sha256(scene_animation_asset)
+    scene_animation_asset_sha256 = sha256_file(scene_animation_asset)
 
 if scene_animation_enabled and scene_animation_asset is None:
     raise ValueError("Animated scene captures must identify the imported USD animation asset for provenance")
@@ -528,11 +525,11 @@ started = {
     "capture_role": capture_role,
     "run_id": RUN_ID,
     "scene_path": str(SCENE),
-    "scene_sha256": sha256(SCENE),
+    "scene_sha256": sha256_file(SCENE),
     "script_path": Path(__file__).resolve().relative_to(ROOT).as_posix(),
-    "script_sha256": sha256(Path(__file__).resolve()),
+    "script_sha256": sha256_file(Path(__file__).resolve()),
     "config_path": str(CFG_PATH),
-    "config_sha256": sha256(CFG_PATH),
+    "config_sha256": sha256_file(CFG_PATH),
     "capture_frames": frames,
     "allow_noncontiguous_frames": allow_noncontiguous_frames,
     "frame_spp_schedule": {str(frame): spp for frame, spp in frame_spp_schedule.items()},

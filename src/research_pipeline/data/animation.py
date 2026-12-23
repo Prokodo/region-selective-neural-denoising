@@ -3,7 +3,7 @@ import json
 import math
 import re
 from pathlib import Path
-from ..core.io import sha256_file as _hash_file
+from ..core.io import sha256_file
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -47,7 +47,7 @@ def prepare(
 
     metadata["source_path"] = str(source)
     metadata["output_path"] = str(output)
-    metadata["source_sha256"] = sha256(source)
+    metadata["source_sha256"] = sha256_file(source)
     output.parent.mkdir(parents=True, exist_ok=True)
     if output.exists():
         if output.read_text(encoding="utf-8") != retimed_text:
@@ -55,7 +55,7 @@ def prepare(
     else:
         output.write_text(retimed_text, encoding="utf-8", newline="\n")
 
-    metadata["output_sha256"] = sha256(output)
+    metadata["output_sha256"] = sha256_file(output)
     metadata_path = output.with_suffix(output.suffix + ".manifest.json")
     metadata_bytes = json.dumps(metadata, indent=2, sort_keys=True).encode("utf-8") + b"\n"
 
@@ -65,7 +65,7 @@ def prepare(
     if not metadata_path.exists():
         metadata_path.write_bytes(metadata_bytes)
 
-    return {**metadata, "manifest_path": str(metadata_path), "manifest_sha256": sha256(metadata_path)}
+    return {**metadata, "manifest_path": str(metadata_path), "manifest_sha256": sha256_file(metadata_path)}
 
 
 def retime_usd(
@@ -74,6 +74,12 @@ def retime_usd(
     warmup_frames: int = 2,
     spp_passes_per_batch: int = 16,
 ) -> tuple[str, dict]:
+    """Retiming animated prims so each captured pose stays fixed while accumulating.
+
+    Each logical frame receives identical endpoint samples spanning its warm-up
+    and 16-pass interval. The returned metadata records the source and rewritten
+    samples needed to audit the runtime-frame mapping.
+    """
     if not frame_ids or frame_ids != sorted(set(frame_ids)):
         raise ValueError("frame_ids must be nonempty, unique, and ordered")
 
@@ -200,9 +206,6 @@ def _evaluate(samples: list[tuple[float | int, tuple[float | int, float | int, f
 
     raise AssertionError("Interpolation interval was not found")
 
-
-def sha256(path: Path) -> str:
-    return _hash_file(Path(path))
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 from .paths import resolve_packet_path
-from ..core.io import sha256_file as _hash_file
+from ..core.io import sha256_file
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -53,9 +53,6 @@ OUTPUT_ROWS = {
 }
 
 
-def sha256(path: Path) -> str:
-    return _hash_file(Path(path))
-
 
 def _packet_records() -> dict[str, dict[str, Any]]:
     document = json.loads(PACKET_MANIFEST.read_text(encoding="utf-8"))
@@ -71,7 +68,7 @@ def _locked_csv(rel: str, expected: str | None = None) -> tuple[pd.DataFrame, st
         raise RuntimeError(f"Figure input is not recorded in the packet manifest: {rel}")
 
     locked_hash = str(record.get("sha256", ""))
-    actual = sha256(path)
+    actual = sha256_file(path)
 
     if not locked_hash or actual != locked_hash:
         raise RuntimeError(f"Packet SHA-256 mismatch for {rel}: expected {locked_hash}, got {actual}")
@@ -110,7 +107,7 @@ def _finish(fig: plt.Figure, out: Path, key: str, metadata: dict[str, Any]) -> d
     fig.savefig(path, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     return {
-        "label": label, "path": path.relative_to(ROOT).as_posix(), "sha256": sha256(path),
+        "label": label, "path": path.relative_to(ROOT).as_posix(), "sha256": sha256_file(path),
         "bytes": path.stat().st_size, **metadata
     }
 
@@ -181,10 +178,12 @@ def _process_medians(frame_rows: pd.DataFrame) -> pd.DataFrame:
     keys = ["scene_id", "trajectory_id", "configuration_id", "process_repetition"]
     counts = selected.groupby(keys).size()
 
-    if counts.empty or not (counts == 4).all():
+    if counts.empty or not bool(np.all(counts.to_numpy(dtype=int) == 4)):
         raise RuntimeError("Each process summary must contain exactly frames 33, 34, 37 and 39")
 
-    return selected.groupby(keys, as_index=False).pipeline_latency_ms.median()
+    return selected.groupby(keys, as_index=False).agg(
+        pipeline_latency_ms=("pipeline_latency_ms", "median"),
+    )
 
 
 def figure_3(out: Path) -> dict[str, Any]:
@@ -401,10 +400,10 @@ def figure_5(out: Path) -> dict[str, Any]:
 
         for y, row in enumerate(subset.itertuples()):
             color = "#277da1" if metric != "Pipeline latency (ms)" else "#c26b25"
-            center = float(row.fp_minus_age_mean)
+            center = float(str(row.fp_minus_age_mean))
             ax.errorbar(center, y, xerr=[
-                [center - float(row.cluster_bootstrap_95_low)],
-                [float(row.cluster_bootstrap_95_high) - center]
+                [center - float(str(row.cluster_bootstrap_95_low))],
+                [float(str(row.cluster_bootstrap_95_high)) - center]
             ],
                 fmt="o", color=color, capsize=3)
 
@@ -441,7 +440,10 @@ def _camera_cut_ratios(
 
     def frame_index(table: pd.DataFrame, configuration: str) -> dict[tuple[str, int], float]:
         rows = table[(table.sequence_type == "camera_cut") & table.configuration_id.eq(configuration) & table.frame.astype(int).isin(frames)]
-        result = {(str(row.scene_id), int(row.frame)): float(getattr(row, metric)) for row in rows.itertuples()}
+        result = {
+            (str(row.scene_id), int(str(row.frame))): float(str(getattr(row, metric)))
+            for row in rows.itertuples()
+        }
         expected_pairs = {(scene, frame) for scene in SCENES for frame in frames}
 
         if set(result) != expected_pairs:
@@ -539,9 +541,9 @@ def figure_s3(out: Path) -> dict[str, Any]:
             raise RuntimeError(f"Cross-backend source is incomplete for {metric}")
 
         for y, row in enumerate(subset.itertuples()):
-            center = float(row.OptiX_minus_OIDN_scene_macro_mean)
-            low = float(row.cluster_bootstrap_95_low)
-            high = float(row.cluster_bootstrap_95_high)
+            center = float(str(row.OptiX_minus_OIDN_scene_macro_mean))
+            low = float(str(row.cluster_bootstrap_95_low))
+            high = float(str(row.cluster_bootstrap_95_high))
             ax.errorbar(center, y, xerr=[[center - low], [high - center]], fmt="o", color="#286f83", capsize=3)
 
         ax.axvline(0, color="#8b3434", lw=1, ls="--")
@@ -584,12 +586,13 @@ def figure_s4(out: Path) -> dict[str, Any]:
 
     for ax, (field, ylabel, title) in zip(axes, metric_fields):
         for row in data.itertuples():
-            latency = float(row.scene_macro_host_wall_latency_ms)
-            quality = float(getattr(row, field))
-            ax.scatter(latency, quality, s=90, color=colors[row.method], zorder=3)
-            offset = (7, 7) if row.method != "Round-Robin" else (7, -13)
+            method = str(row.method)
+            latency = float(str(row.scene_macro_host_wall_latency_ms))
+            quality = float(str(getattr(row, field)))
+            ax.scatter(latency, quality, s=90, color=colors[method], zorder=3)
+            offset = (7, 7) if method != "Round-Robin" else (7, -13)
             ax.annotate(
-                method_labels[row.method],
+                method_labels[method],
                 (latency, quality),
                 xytext=offset,
                 textcoords="offset points",
@@ -636,7 +639,7 @@ def build(output_dir: Path | None = None) -> dict[str, Any]:
     record = {
         "schema": "publication_plot_build_v3",
         "included_figures": ["Figure 3", "Supplementary Figures S1-S7"],
-        "packet_manifest_sha256": sha256(PACKET_MANIFEST),
+        "packet_manifest_sha256": sha256_file(PACKET_MANIFEST),
         "outputs": outputs,
         "original_timing_campaigns_kept_separate": True,
     }

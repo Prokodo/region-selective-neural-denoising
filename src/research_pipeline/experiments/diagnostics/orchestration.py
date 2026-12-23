@@ -3,18 +3,18 @@ import json
 import shutil
 from pathlib import Path
 
-from ...core.checkpoints import _phase, _valid_attempt, _write_state
-from ...core.dataset_validation import _resolve_valid_dataset_attempt
+from ...core.checkpoints import phase as _phase, valid_attempt as _valid_attempt, write_state as _write_state
+from ...core.dataset_validation import resolve_valid_dataset_attempt as _resolve_valid_dataset_attempt
 from ...core.io import atomic_write_json, sha256_file
-from ...core.provenance import _fingerprint, utc_now
-from ...core.regions import _candidate_regions, _region_dict
+from ...core.provenance import fingerprint as _fingerprint, utc_now
+from ...core.regions import candidate_regions as _candidate_regions, region_dict as _region_dict
 from ...core.reporting import report_only
 from ...core.runtime import CONFIG_DIR, DATASET_MANIFEST_PATH, ROOT
-from ...core.worker_execution import _launch_unit
+from ...core.worker_execution import launch_unit as _launch_unit
 from ...data.catalog import dataset_frame_paths, load_yaml, resolve_path
 from ...data.geometry import Rect, Region, candidate_coverage_regions
 from ...denoising.oidn_capi import oidn_implementation_record, resolve_oidn_binary_dir
-from ...publication.reporting import _collect_units
+from ...publication.reporting_common import collect_units as _collect_units
 from .quality_limits import _run_candidate_coverage_sweep
 
 
@@ -116,7 +116,11 @@ def run_denoiser_error_decomposition(experiment_id: str, force: bool = False) ->
 
         if any(path is None or not path.is_file() for path in required_outputs.values()):
             failures.append(
-                {"dataset_id": dataset_id, "sequence_id": sequence_id, "detail": "A required hash-validated quality source CSV is missing"},
+                {
+                    "dataset_id": dataset_id,
+                    "sequence_id": sequence_id,
+                    "detail": "A required hash-validated quality source CSV is missing",
+                },
             )
             continue
 
@@ -131,24 +135,34 @@ def run_denoiser_error_decomposition(experiment_id: str, force: bool = False) ->
                 rows = list(csv.DictReader(stream))
 
             for frame in map(int, quality_job.get("visual_map_frames", [33, 34])):
-                matched = [row for row in rows
-                           if row.get("state_schedule") == "hold"
-                           and int(row.get("frame", -1)) == frame
-                           and row.get("reference_variant") == "mean_128spp"
-                           and row.get("halo_each_side_pixels") == "48"
-                           and row.get("coverage_set") == "full_grid"
-                           and row.get("budget_regions") == "8"
-                           and row.get("policy") == "ClairvoyantOracleAtMostK"]
+                matched = [
+                    row
+                    for row in rows
+                    if row.get("state_schedule") == "hold"
+                    and int(row.get("frame", -1)) == frame
+                    and row.get("reference_variant") == "mean_128spp"
+                    and row.get("halo_each_side_pixels") == "48"
+                    and row.get("coverage_set") == "full_grid"
+                    and row.get("budget_regions") == "8"
+                    and row.get("policy") == "ClairvoyantOracleAtMostK"
+                ]
 
                 if not matched:
-                    failures.append(
-                        {"dataset_id": dataset_id, "sequence_id": sequence_id, "detail": f"No valid matched-selection source for visual frame {frame}"},
-                    )
+                    failures.append({
+                        "dataset_id": dataset_id,
+                        "sequence_id": sequence_id,
+                        "detail": (
+                            "No valid matched-selection source for visual "
+                            f"frame {frame}"
+                        ),
+                    })
                     continue
 
                 row = matched[0]
                 visual_samples.append({
-                    "frame": frame, "state_schedule": "hold", "state_sha256": row["state_sha256"],
+                    "frame": frame,
+                    "state_schedule": "hold",
+                    "state_sha256": row["state_sha256"],
                     "expected_cache_sha256": row["state_sha256"],
                     "selected_region_ids": [int(value) for value in row["selected_region_ids"].split(";") if value],
                 })
@@ -157,7 +171,10 @@ def run_denoiser_error_decomposition(experiment_id: str, force: bool = False) ->
             summary_path,
             *(path for path in required_outputs.values() if path is not None),
         ]
-        source_hashes = {str(path.resolve()): sha256_file(path) for path in source_paths}
+        source_hashes = {
+            str(path.resolve()): sha256_file(path)
+            for path in source_paths
+        }
         q_summary_artifacts = quality_attempt.get("artifact_sha256", {})
 
         if any(
@@ -166,8 +183,9 @@ def run_denoiser_error_decomposition(experiment_id: str, force: bool = False) ->
             for path in required_outputs.values()
         ):
             failures.append({
-                "dataset_id": dataset_id, "sequence_id": sequence_id,
-                "detail": "A required quality source no longer matches its checkpoint hash"
+                "dataset_id": dataset_id,
+                "sequence_id": sequence_id,
+                "detail": "A required quality source no longer matches its checkpoint hash",
             })
             continue
 
@@ -369,7 +387,12 @@ def run_confirmatory_coverage(experiment_id: str, force: bool = False) -> tuple[
         "cost_levels": coverage_config["cost"]["levels"],
         "scene_trajectory_geometry": geometry_design,
     }
-    design_payload["design_fingerprint"] = _fingerprint({key: value for key, value in design_payload.items() if key != "frozen_utc"})
+    fingerprint_payload = {
+        key: value
+        for key, value in design_payload.items()
+        if key != "frozen_utc"
+    }
+    design_payload["design_fingerprint"] = _fingerprint(fingerprint_payload)
     design_path = exp_dir / "checkpoints" / "confirmatory_coverage_design.json"
 
     if design_path.is_file():
@@ -383,10 +406,16 @@ def run_confirmatory_coverage(experiment_id: str, force: bool = False) -> tuple[
         atomic_write_json(design_path, design_payload)
 
     nsys_path, ncu_path = shutil.which("nsys"), shutil.which("ncu")
-    _phase(state, "confirmatory_gpu_profiling", "BLOCKED", "",
-        nsys_path=nsys_path, ncu_path=ncu_path,
+    _phase(
+        state,
+        "confirmatory_gpu_profiling",
+        "BLOCKED",
+        "",
+        nsys_path=nsys_path,
+        ncu_path=ncu_path,
         prior_timing_status="EXPLORATORY_WDDM_AND_EXTERNAL_CONTEXTS",
-        candidate_gpu_cost="NOT_MEASURED")
+        candidate_gpu_cost="NOT_MEASURED",
+    )
     valid_scenes = sorted({str(entry.get("scene_id")) for _, entry in entries})
     incomplete_extensions = []
 
@@ -426,17 +455,28 @@ def run_confirmatory_coverage(experiment_id: str, force: bool = False) -> tuple[
             "scene_id": dataset_entry.get("scene_id"),
             "output_dir": str(output_dir.resolve()),
             "complete_reference_manifest": False,
-            "failure": failure, "failure_log": failure_log
+            "failure": failure,
+            "failure_log": failure_log,
         })
 
     extension_status = "VALIDATED_REFERENCE" if len(valid_scenes) >= 5 else "BLOCKED"
     extension_detail = (
-        f"Confirmatory target is at least five independent scenes; {len(valid_scenes)} scenes and "
-        f"{len(entries)} reference-backed trajectories are available. Incomplete generation attempts: "
-        f"{incomplete_extensions}. Partial input/AOV captures are excluded until both independent PathTracer batches validate.")
-    _phase(state, "confirmatory_dataset_extension", extension_status, extension_detail,
-        target_independent_scene_count=5, validated_scenes=valid_scenes,
-        valid_trajectory_count=len(entries), incomplete_attempts=incomplete_extensions)
+        "Confirmatory target is at least five independent scenes; "
+        f"{len(valid_scenes)} scenes and {len(entries)} reference-backed "
+        "trajectories are available. Incomplete generation attempts: "
+        f"{incomplete_extensions}. Partial input/AOV captures are excluded "
+        "until both independent PathTracer batches validate."
+    )
+    _phase(
+        state,
+        "confirmatory_dataset_extension",
+        extension_status,
+        extension_detail,
+        target_independent_scene_count=5,
+        validated_scenes=valid_scenes,
+        valid_trajectory_count=len(entries),
+        incomplete_attempts=incomplete_extensions,
+    )
 
     atomic_write_json(exp_dir / "checkpoints" / "confirmatory_dataset_extension.json", {
         "schema": "research_confirmatory_dataset_extension_v1", "status": extension_status,
@@ -527,35 +567,66 @@ def run_diagnostics(experiment_id: str, force: bool = False) -> tuple[int, dict]
             entry, validation = _resolve_valid_dataset_attempt(dataset_id, registered_entry, frames)
             resolved_dataset_entries[dataset_id] = (entry, validation)
         except (OSError, ValueError, TypeError, KeyError) as exc:
-            fullrun_failures.append(
-                {"dataset_id": dataset_id, "detail": f"independent dataset resolution/validation failed: {type(exc).__name__}: {exc}"},
-            )
+            fullrun_failures.append({
+                "dataset_id": dataset_id,
+                "detail": (
+                    "independent dataset resolution/validation failed: "
+                    f"{type(exc).__name__}: {exc}"
+                ),
+            })
             continue
 
         regions = _candidate_regions(config, entry)
-        frame_hashes = {f"{frame}:{role}": sha256_file(path)
-                        for frame in frames for role, path in dataset_frame_paths(ROOT, entry, frame).items()}
+        frame_hashes = {
+            f"{frame}:{role}": sha256_file(path)
+            for frame in frames
+            for role, path in dataset_frame_paths(ROOT, entry, frame).items()
+        }
         job = {
-            "schema": "research_sequence_job_v1", "oidn_implementation": implementation,
+            "schema": "research_sequence_job_v1",
+            "oidn_implementation": implementation,
             "binary_dir": str(binary_dir),
-            "dataset_id": dataset_id, "scene_id": entry["scene_id"], "sequence_id": entry["sequence_id"],
+            "dataset_id": dataset_id,
+            "scene_id": entry["scene_id"],
+            "sequence_id": entry["sequence_id"],
             "input_dir": str(resolve_path(ROOT, entry["input_dir"])),
-            "input_patterns": {**entry["inputs"], "reference": entry.get("reference_pattern", entry.get("proxy_reference"))},
-            "reference_kind": entry["reference_kind"], "independent_reference_available": True,
-            "motion_vector_pattern": str(resolve_path(ROOT, entry["motion_vector_pattern"].format(frame="{frame}"))),
+            "input_patterns": {
+                **entry["inputs"],
+                "reference": entry.get(
+                    "reference_pattern", entry.get("proxy_reference")
+                ),
+            },
+            "reference_kind": entry["reference_kind"],
+            "independent_reference_available": True,
+            "motion_vector_pattern": str(resolve_path(
+                ROOT,
+                entry["motion_vector_pattern"].format(frame="{frame}"),
+            )),
             "motion_vector_channels": entry.get("motion_vector_channels", [0, 1]),
-            "resolution": entry["resolution"], "frames": frames,
-            "regions": [_region_dict(region) for region in regions], "tile_alignment": alignment,
-            "policy": "FullRUN", "budget_regions": 1, "replicate": 1,
-            "seed": int(config["seed"]), "save_samples": False,
+            "resolution": entry["resolution"],
+            "frames": frames,
+            "regions": [_region_dict(region) for region in regions],
+            "tile_alignment": alignment,
+            "policy": "FullRUN",
+            "budget_regions": 1,
+            "replicate": 1,
+            "seed": int(config["seed"]),
+            "save_samples": False,
         }
         payload = {
-            "job": job, "diagnostics_config_sha256": diagnostic_hash,
+            "job": job,
+            "diagnostics_config_sha256": diagnostic_hash,
             "input_manifest_sha256": validation.get("input_manifest_sha256"),
-            "frame_input_hashes": frame_hashes, "worker_sha256": sha256_file(worker),
+            "frame_input_hashes": frame_hashes,
+            "worker_sha256": sha256_file(worker),
             "oidn_implementation_sha256": implementation["sha256"],
-            "oidn_binary_hashes": {name: sha256_file(binary_dir / name) for name in
-                                   ("OpenImageDenoise.dll", "OpenImageDenoise_device_cuda.dll")}
+            "oidn_binary_hashes": {
+                name: sha256_file(binary_dir / name)
+                for name in (
+                    "OpenImageDenoise.dll",
+                    "OpenImageDenoise_device_cuda.dll",
+                )
+            },
         }
         record, info = _launch_unit(
             exp_dir,
@@ -569,20 +640,36 @@ def run_diagnostics(experiment_id: str, force: bool = False) -> tuple[int, dict]
         )
 
         if record is None:
-            fullrun_failures.append({"dataset_id": dataset_id, "detail": info.get("attempt")})
+            fullrun_failures.append({
+                "dataset_id": dataset_id,
+                "detail": info.get("attempt"),
+            })
         else:
             fullrun_count += 1
 
-    _phase(state, "diagnostic_fullrun",
-        "VALIDATED_REFERENCE" if fullrun_count == len(entries) else "INCOMPLETE",
-        f"Framewise FullRUN quality references completed for {fullrun_count}/{len(entries)} independent sequences; this is quality evaluation, not GPU profiling.",
-        datasets=[dataset_id for dataset_id, _ in entries], failures=fullrun_failures,
-        diagnostics_config_sha256=diagnostic_hash)
+    fullrun_status = (
+        "VALIDATED_REFERENCE" if fullrun_count == len(entries) else "INCOMPLETE"
+    )
+    _phase(
+        state,
+        "diagnostic_fullrun",
+        fullrun_status,
+        "Framewise FullRUN quality references completed for "
+        f"{fullrun_count}/{len(entries)} independent sequences; this is "
+        "quality evaluation, not GPU profiling.",
+        datasets=[dataset_id for dataset_id, _ in entries],
+        failures=fullrun_failures,
+        diagnostics_config_sha256=diagnostic_hash,
+    )
 
     cut_config = diagnostic_config["camera_cut_invalidation"]
     test_dataset_ids = predictor_phase.get("test_dataset_ids", [])
-    test_entries = [(dsid, manifest[dsid]) for dsid in test_dataset_ids if dsid in manifest
-                    and manifest[dsid].get("independent_reference_available")]
+    test_entries = [
+        (dataset_id, manifest[dataset_id])
+        for dataset_id in test_dataset_ids
+        if dataset_id in manifest
+        and manifest[dataset_id].get("independent_reference_available")
+    ]
     cut_failures = []
     cut_count = 0
 
@@ -596,9 +683,13 @@ def run_diagnostics(experiment_id: str, force: bool = False) -> tuple[int, dict]
             try:
                 entry, validation = _resolve_valid_dataset_attempt(dataset_id, registered_entry, frames)
             except (OSError, ValueError, TypeError, KeyError) as exc:
-                cut_failures.append(
-                    {"dataset_id": dataset_id, "detail": f"independent dataset resolution/validation failed: {type(exc).__name__}: {exc}"},
-                )
+                cut_failures.append({
+                    "dataset_id": dataset_id,
+                    "detail": (
+                        "independent dataset resolution/validation failed: "
+                        f"{type(exc).__name__}: {exc}"
+                    ),
+                })
                 continue
 
             regions = _candidate_regions(config, entry)
@@ -607,11 +698,18 @@ def run_diagnostics(experiment_id: str, force: bool = False) -> tuple[int, dict]
                 "threshold_multiplier": float(cut_config["threshold_multiplier"]),
                 "threshold_floor": float(cut_config["threshold_floor"])
             }
-            frame_hashes = {f"{frame}:{role}": sha256_file(path)
-                            for frame in frames for role, path in dataset_frame_paths(ROOT, entry, frame).items()}
+            frame_hashes = {
+                f"{frame}:{role}": sha256_file(path)
+                for frame in frames
+                for role, path in dataset_frame_paths(ROOT, entry, frame).items()
+            }
 
             for policy in map(str, cut_config["policies"]):
-                budgets = [int(config["sequence"]["budget_regions"][0])] if policy == "AlwaysReuse" else list(map(int, config["sequence"]["budget_regions"]))
+                budgets = (
+                    [int(config["sequence"]["budget_regions"][0])]
+                    if policy == "AlwaysReuse"
+                    else list(map(int, config["sequence"]["budget_regions"]))
+                )
 
                 if policy == "FeaturePredictor" and predictor_model is None:
                     continue
@@ -619,25 +717,48 @@ def run_diagnostics(experiment_id: str, force: bool = False) -> tuple[int, dict]
                 for budget in budgets:
                     if budget > len(regions):
                         cut_failures.append({
-                            "dataset_id": dataset_id, "policy": policy, "budget": budget,
-                            "detail": f"budget exceeds available candidate regions ({len(regions)})"
+                            "dataset_id": dataset_id,
+                            "policy": policy,
+                            "budget": budget,
+                            "detail": (
+                                "budget exceeds available candidate regions "
+                                f"({len(regions)})"
+                            ),
                         })
                         continue
 
                     job = {
-                        "schema": "research_sequence_job_v1", "oidn_implementation": implementation,
+                        "schema": "research_sequence_job_v1",
+                        "oidn_implementation": implementation,
                         "binary_dir": str(binary_dir),
-                        "dataset_id": dataset_id, "scene_id": entry["scene_id"], "sequence_id": entry["sequence_id"],
+                        "dataset_id": dataset_id,
+                        "scene_id": entry["scene_id"],
+                        "sequence_id": entry["sequence_id"],
                         "input_dir": str(resolve_path(ROOT, entry["input_dir"])),
-                        "input_patterns": {**entry["inputs"], "reference": entry.get("reference_pattern", entry.get("proxy_reference"))},
-                        "reference_kind": entry["reference_kind"], "independent_reference_available": True,
-                        "motion_vector_pattern": str(resolve_path(ROOT, entry["motion_vector_pattern"].format(frame="{frame}"))),
+                        "input_patterns": {
+                            **entry["inputs"],
+                            "reference": entry.get(
+                                "reference_pattern", entry.get("proxy_reference")
+                            ),
+                        },
+                        "reference_kind": entry["reference_kind"],
+                        "independent_reference_available": True,
+                        "motion_vector_pattern": str(resolve_path(
+                            ROOT,
+                            entry["motion_vector_pattern"].format(frame="{frame}"),
+                        )),
                         "motion_vector_channels": entry.get("motion_vector_channels", [0, 1]),
-                        "resolution": entry["resolution"], "frames": frames,
-                        "regions": [_region_dict(region) for region in regions], "tile_alignment": alignment,
-                        "policy": policy, "budget_regions": budget, "replicate": 1,
-                        "seed": int(config["seed"]), "save_samples": False,
-                        "camera_cut_invalidation": True, "camera_cut_detector": detector,
+                        "resolution": entry["resolution"],
+                        "frames": frames,
+                        "regions": [_region_dict(region) for region in regions],
+                        "tile_alignment": alignment,
+                        "policy": policy,
+                        "budget_regions": budget,
+                        "replicate": 1,
+                        "seed": int(config["seed"]),
+                        "save_samples": False,
+                        "camera_cut_invalidation": True,
+                        "camera_cut_detector": detector,
                     }
 
                     if policy == "FeaturePredictor":
@@ -645,21 +766,42 @@ def run_diagnostics(experiment_id: str, force: bool = False) -> tuple[int, dict]
                         job["feature_predictor_model_sha256"] = sha256_file(predictor_path)
 
                     payload = {
-                        "job": job, "diagnostics_config_sha256": diagnostic_hash,
-                        "predictor_model_sha256": sha256_file(predictor_path) if predictor_model else None,
+                        "job": job,
+                        "diagnostics_config_sha256": diagnostic_hash,
+                        "predictor_model_sha256": (
+                            sha256_file(predictor_path) if predictor_model else None
+                        ),
                         "input_manifest_sha256": validation.get("input_manifest_sha256"),
-                        "frame_input_hashes": frame_hashes, "worker_sha256": sha256_file(worker),
+                        "frame_input_hashes": frame_hashes,
+                        "worker_sha256": sha256_file(worker),
                         "oidn_implementation_sha256": implementation["sha256"],
-                        "oidn_binary_hashes": {name: sha256_file(binary_dir / name) for name in
-                                               ("OpenImageDenoise.dll", "OpenImageDenoise_device_cuda.dll")}
+                        "oidn_binary_hashes": {
+                            name: sha256_file(binary_dir / name)
+                            for name in (
+                                "OpenImageDenoise.dll",
+                                "OpenImageDenoise_device_cuda.dll",
+                            )
+                        },
                     }
                     unit_key = f"{dataset_id}_{policy}_k{budget}_rep1_input_cut_invalidation"
-                    record, info = _launch_unit(exp_dir, state, "camera_cut_invalidation", unit_key, worker, job, payload, force)
+                    record, info = _launch_unit(
+                        exp_dir,
+                        state,
+                        "camera_cut_invalidation",
+                        unit_key,
+                        worker,
+                        job,
+                        payload,
+                        force,
+                    )
 
                     if record is None:
-                        cut_failures.append(
-                            {"dataset_id": dataset_id, "policy": policy, "budget": budget, "detail": info.get("attempt")},
-                        )
+                        cut_failures.append({
+                            "dataset_id": dataset_id,
+                            "policy": policy,
+                            "budget": budget,
+                            "detail": info.get("attempt"),
+                        })
                     else:
                         cut_count += 1
 

@@ -4,18 +4,19 @@ from pathlib import Path
 
 import numpy as np
 
-from ...core.checkpoints import _phase, _write_state
-from ...core.dataset_validation import _resolve_valid_dataset_attempt
-from ...core.io import atomic_write_json, sha256_file
-from ...core.provenance import _fingerprint, utc_now
-from ...core.regions import _region_dict
+from ...core.checkpoints import phase as _phase, write_state as _write_state
+from ...core.dataset_validation import resolve_valid_dataset_attempt as _resolve_valid_dataset_attempt
+from ...core.config import read_yaml_mapping as load_yaml
+from ...core.io import atomic_write_json, sha256_file, utc_now
+from ...core.provenance import fingerprint as _fingerprint
+from ...core.regions import region_dict as _region_dict
 from ...core.reporting import report_only
 from ...core.runtime import CONFIG_DIR, DATASET_MANIFEST_PATH, ROOT
-from ...core.worker_execution import _launch_unit
-from ...data.catalog import load_yaml, resolve_path
+from ...core.worker_execution import launch_unit as _launch_unit
+from ...data.catalog import resolve_path
 from ...data.geometry import Rect, Region, candidate_coverage_regions, fixed_core_grid_coverage_regions
 from ...denoising.oidn_capi import oidn_implementation_record, resolve_oidn_binary_dir
-from ...publication.reporting import _collect_units
+from ...publication.reporting_common import collect_units as _collect_units
 
 
 def _run_candidate_coverage_sweep(exp_dir: Path, state: dict, config: dict,
@@ -119,9 +120,17 @@ def _run_candidate_coverage_sweep(exp_dir: Path, state: dict, config: dict,
                 or str(entry["scene_id"]) in set(map(str, predictor_payload.get("training_scenes", [])))):
                 raise ValueError(f"LOSO predictor checkpoint is not scene-disjoint for {entry['scene_id']}")
 
-            reference_disagreement = (validation.get("reference_provenance") or {}).get("reference_batch_disagreement_rmse_mean")
+            reference_provenance = validation.get("reference_provenance") or {}
+            reference_disagreement = reference_provenance.get(
+                "reference_batch_disagreement_rmse_mean"
+            )
 
-            if reference_disagreement is None or not np.isfinite(float(reference_disagreement)):
+            if not isinstance(reference_disagreement, (int, float, str)):
+                raise ValueError("Reference batch disagreement is not recorded for the validated independent reference")
+
+            reference_disagreement_rmse = float(reference_disagreement)
+
+            if not np.isfinite(reference_disagreement_rmse):
                 raise ValueError("Reference batch disagreement is not recorded for the validated independent reference")
 
             width, height = map(int, entry["resolution"])
@@ -154,8 +163,16 @@ def _run_candidate_coverage_sweep(exp_dir: Path, state: dict, config: dict,
                 "schema": "research_candidate_coverage_sweep_job_v1",
                 "oidn_implementation": implementation, "binary_dir": str(binary_dir),
                 "input_dir": str(resolve_path(ROOT, entry["input_dir"])),
-                "input_patterns": {**entry["inputs"], "reference": entry.get("reference_pattern", entry.get("proxy_reference"))},
-                "motion_vector_pattern": str(resolve_path(ROOT, entry["motion_vector_pattern"].format(frame="{frame}"))),
+                "input_patterns": {
+                    **entry["inputs"],
+                    "reference": entry.get(
+                        "reference_pattern", entry.get("proxy_reference")
+                    ),
+                },
+                "motion_vector_pattern": str(resolve_path(
+                    ROOT,
+                    entry["motion_vector_pattern"].format(frame="{frame}"),
+                )),
                 "motion_vector_channels": entry.get("motion_vector_channels", [0, 1]),
                 "dataset_id": dataset_id, "scene_id": entry["scene_id"],
                 "sequence_id": entry["sequence_id"], "independent_reference_available": True,
@@ -170,7 +187,7 @@ def _run_candidate_coverage_sweep(exp_dir: Path, state: dict, config: dict,
                 "random_replicates": int(coverage_config["random_replicates"]),
                 "random_seed": int(coverage_config["random_seed"]),
                 "delta_scales": list(map(float, coverage_config["delta_reference_disagreement_scales"])),
-                "reference_disagreement_rmse": float(reference_disagreement),
+                "reference_disagreement_rmse": reference_disagreement_rmse,
                 "candidate_batch_size": int(coverage_config["candidate_batch_size"]),
                 "heatmap_frame": int(coverage_config["heatmap_frame"]),
                 "visual_sample": coverage_config.get("visual_sample"),
@@ -221,9 +238,11 @@ def _run_candidate_coverage_sweep(exp_dir: Path, state: dict, config: dict,
             else:
                 completed.append(record)
         except (OSError, ValueError, TypeError, KeyError, IndexError, json.JSONDecodeError) as exc:
-            failures.append(
-                {"dataset_id": dataset_id, "sequence_id": registered_entry.get("sequence_id"), "detail": f"{type(exc).__name__}: {exc}"},
-            )
+            failures.append({
+                "dataset_id": dataset_id,
+                "sequence_id": registered_entry.get("sequence_id"),
+                "detail": f"{type(exc).__name__}: {exc}",
+            })
 
     _phase(state, phase_name,
         "VALIDATED_REFERENCE" if len(completed) == len(entries) and not failures else
@@ -459,7 +478,11 @@ def run_quality_limit_validation(experiment_id: str, force: bool = False) -> tup
                 for frame in baseline_job["frames"]:
                     item = raw_by_frame.get(int(frame))
 
-                    if not item or not Path(item["path"]).is_file() or sha256_file(Path(item["path"])) != item["sha256"]:
+                    if (
+                        not item
+                        or not Path(item["path"]).is_file()
+                        or sha256_file(Path(item["path"])) != item["sha256"]
+                    ):
                         raise ValueError(f"Raw reference is missing or hash-invalid at frame {frame}: {capture_path}")
 
                     variant = "seed_a_64spp" if index == 0 else "seed_b_64spp"
@@ -483,7 +506,13 @@ def run_quality_limit_validation(experiment_id: str, force: bool = False) -> tup
                 "candidate_sets_by_halo": {
                     halo: {name: {
                         "region_count": len(regions),
-                        "unique_core_pixel_fraction": sum(region.core_pixels for region in region_sets_by_halo[halo][name]) / (width * height)
+                        "unique_core_pixel_fraction": (
+                            sum(
+                                region.core_pixels
+                                for region in region_sets_by_halo[halo][name]
+                            )
+                            / (width * height)
+                        ),
                     }
                         for name, regions in region_sets_by_halo[halo].items()}
                     for halo in region_sets_by_halo},
@@ -495,7 +524,10 @@ def run_quality_limit_validation(experiment_id: str, force: bool = False) -> tup
                 "binary_dir": str(binary_dir),
                 "input_dir": str(resolve_path(ROOT, entry["input_dir"])),
                 "input_patterns": entry["inputs"],
-                "motion_vector_pattern": str(resolve_path(ROOT, entry["motion_vector_pattern"].format(frame="{frame}"))),
+                "motion_vector_pattern": str(resolve_path(
+                    ROOT,
+                    entry["motion_vector_pattern"].format(frame="{frame}"),
+                )),
                 "motion_vector_channels": entry.get("motion_vector_channels", [0, 1]),
                 "dataset_id": dataset_id, "scene_id": entry["scene_id"],
                 "sequence_id": entry["sequence_id"], "independent_reference_available": True,
@@ -606,9 +638,11 @@ def run_quality_limit_validation(experiment_id: str, force: bool = False) -> tup
 
         if job is None:
             exc = item[6]
-            failures.append(
-                {"dataset_id": dataset_id, "sequence_id": entry.get("sequence_id"), "detail": f"{type(exc).__name__}: {exc}"},
-            )
+            failures.append({
+                "dataset_id": dataset_id,
+                "sequence_id": entry.get("sequence_id"),
+                "detail": f"{type(exc).__name__}: {exc}",
+            })
             continue
 
         job["design_fingerprint"] = design_payload["design_fingerprint"]

@@ -3,6 +3,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from ...core.io import canonical_digest, sha256_file, utc_now
 from ...core.hardware import gpu_execution_fingerprint, probe_nvidia_devices, validate_gpu_policy
 from .runner import (
     ROOT,
@@ -12,7 +13,6 @@ from .runner import (
     _atomic_json,
     _configuration_index,
     _corrected_original_capture_ids,
-    _digest,
     _experiment_root,
     _load_documents,
     _model_payload,
@@ -20,10 +20,8 @@ from .runner import (
     _rooted,
     _runtime,
     _scene_and_job_indexes,
-    _sha,
     _unit_key,
     _unit_paths,
-    _utc,
     _validate_entry_files,
     _validate_worker_summary,
     _worker_job,
@@ -33,14 +31,27 @@ from .runner import (
 )
 
 
-def run_worker_unit(config_path: Path, trajectory_id: str, configuration_id: str,
-                    experiment_kind: str, repetition: int = 1,
-                    model_mode: str | None = None, heldout_scene: str | None = None,
-                    retry_failed: bool = False, report_frames: list[int] | None = None,
-                    include_optional_backfill: bool = False) -> dict:
+def run_worker_unit(
+    config_path: Path,
+    trajectory_id: str,
+    configuration_id: str,
+    experiment_kind: str,
+    repetition: int = 1,
+    model_mode: str | None = None,
+    heldout_scene: str | None = None,
+    retry_failed: bool = False,
+    report_frames: list[int] | None = None,
+    include_optional_backfill: bool = False,
+) -> dict:
     config, _ = load_configuration(config_path)
     docs = _load_documents(config)
-    rows = {str(row["dataset_id"]): row for row in _all_manifest_rows(docs["combined_trajectory_manifest"], include_optional=include_optional_backfill)}
+    rows = {
+        str(row["dataset_id"]): row
+        for row in _all_manifest_rows(
+            docs["combined_trajectory_manifest"],
+            include_optional=include_optional_backfill,
+        )
+    }
 
     if trajectory_id not in rows:
         raise KeyError(f"Trajectory is not in the primary cohort: {trajectory_id}")
@@ -134,7 +145,7 @@ def run_worker_unit(config_path: Path, trajectory_id: str, configuration_id: str
 
             summary_path = Path(state.get("summary_path", ""))
 
-            if not summary_path.is_file() or _sha(summary_path) != state.get("summary_sha256"):
+            if not summary_path.is_file() or sha256_file(summary_path) != state.get("summary_sha256"):
                 raise ValueError("Previously validated unit summary is missing or changed")
 
             summary = _validate_worker_summary(summary_path, state["unit_fingerprint"], experiment_kind == "timing")
@@ -166,10 +177,10 @@ def run_worker_unit(config_path: Path, trajectory_id: str, configuration_id: str
         }, "runtime_hashes": runtime["runtime_hashes"],
         "hardware_fingerprint": hardware_fingerprint,
         "source_data_audit_sha256": data_audit["sha256"],
-        "runner_config_sha256": _sha(_rooted(config_path)),
-        "worker_sha256": _sha(ROOT / str(config["runtime"]["worker"]))
+        "runner_config_sha256": sha256_file(_rooted(config_path)),
+        "worker_sha256": sha256_file(ROOT / str(config["runtime"]["worker"]))
     }
-    unit_fingerprint = _digest(runtime_fingerprint_inputs)
+    unit_fingerprint = canonical_digest(runtime_fingerprint_inputs)
     job = _worker_job(
         config,
         entry,
@@ -196,9 +207,9 @@ def run_worker_unit(config_path: Path, trajectory_id: str, configuration_id: str
     _atomic_json(job_path, job)
     attempts = list(state.get("attempts", [])) if state else []
     attempt_record = {
-        "attempt": attempt_number, "status": "RUNNING", "started_utc": _utc(),
+        "attempt": attempt_number, "status": "RUNNING", "started_utc": utc_now(),
         "directory": str(attempt_dir.resolve()), "unit_fingerprint": unit_fingerprint,
-        "job_sha256": _sha(job_path)
+        "job_sha256": sha256_file(job_path)
     }
     attempts.append(attempt_record)
     _write_unit_state(state_path, {
@@ -217,9 +228,9 @@ def run_worker_unit(config_path: Path, trajectory_id: str, configuration_id: str
         "--job", str(job_path.resolve())
     ]
     environment = os.environ.copy()
-    environment["PYTHONPATH"] = os.pathsep.join([str((ROOT / "src").resolve()), environment.get("PYTHONPATH", "")]).rstrip(
-        os.pathsep,
-    )
+    environment["PYTHONPATH"] = os.pathsep.join(
+        [str((ROOT / "src").resolve()), environment.get("PYTHONPATH", "")]
+    ).rstrip(os.pathsep)
     log_path = attempt_dir / "worker.log"
 
     try:
@@ -244,10 +255,10 @@ def run_worker_unit(config_path: Path, trajectory_id: str, configuration_id: str
             raise ValueError("Worker ran with a different GPU inventory than the unit preflight")
 
         attempt_record.update({
-            "status": "COMPLETED", "finished_utc": _utc(),
+            "status": "COMPLETED", "finished_utc": utc_now(),
             "returncode": completed.returncode,
-            "summary_path": str(summary_path.resolve()), "summary_sha256": _sha(summary_path),
-            "worker_log": str(log_path.resolve()), "worker_log_sha256": _sha(log_path)
+            "summary_path": str(summary_path.resolve()), "summary_sha256": sha256_file(summary_path),
+            "worker_log": str(log_path.resolve()), "worker_log_sha256": sha256_file(log_path)
         })
         _write_unit_state(state_path, {
             "schema": UNIT_SCHEMA, "status": "COMPLETED", "unit_key": unit_key,
@@ -258,7 +269,7 @@ def run_worker_unit(config_path: Path, trajectory_id: str, configuration_id: str
             "hardware_fingerprint": hardware_fingerprint, "hardware_identity": hardware_identity,
             "input_manifest_sha256": entry["input_manifest_sha256"],
             "source_data_audit_sha256": data_audit["sha256"], "model_sha256": model_hash,
-            "summary_path": str(summary_path.resolve()), "summary_sha256": _sha(summary_path),
+            "summary_path": str(summary_path.resolve()), "summary_sha256": sha256_file(summary_path),
             "worker_log": str(log_path.resolve()), "attempts": attempts
         })
         return {
@@ -267,7 +278,7 @@ def run_worker_unit(config_path: Path, trajectory_id: str, configuration_id: str
         }
     except Exception as exc:
         attempt_record.update({
-            "status": "FAILED", "finished_utc": _utc(),
+            "status": "FAILED", "finished_utc": utc_now(),
             "error_type": type(exc).__name__, "error": str(exc),
             "worker_log": str(log_path.resolve())
         })
@@ -306,7 +317,8 @@ def run_capture_unit(
 
     if trajectory_id not in allowed_ids:
         raise ValueError(
-            "Capture is restricted to the twelve declared new-scene trajectories; enable the explicit backfill flag for DynamicOcclusion lateral-pan",
+            "Capture is restricted to the twelve declared new-scene trajectories; "
+            "enable the explicit backfill flag for DynamicOcclusion lateral-pan",
         )
 
     experiment_id = str(config["experiments"]["input_and_reference"])
@@ -319,8 +331,8 @@ def run_capture_unit(
         complete_path = Path(state.get("generation_complete", ""))
 
         if (not manifest_path.is_file() or not complete_path.is_file()
-            or _sha(manifest_path) != state.get("input_manifest_sha256")
-            or _sha(complete_path) != state.get("generation_complete_sha256")):
+            or sha256_file(manifest_path) != state.get("input_manifest_sha256")
+            or sha256_file(complete_path) != state.get("generation_complete_sha256")):
             raise ValueError("Previously validated capture package is missing or changed")
 
         return {"status": "REUSED_VALIDATED", "unit_key": key}
@@ -336,7 +348,12 @@ def run_capture_unit(
 
     attempt_dir = unit_root / "attempts" / "capture"
     attempt_dir.mkdir(parents=True, exist_ok=False)
-    attempt_record = {"attempt": int(attempt_number), "status": "RUNNING", "started_utc": _utc(), "directory": str(attempt_dir.resolve())}
+    attempt_record = {
+        "attempt": int(attempt_number),
+        "status": "RUNNING",
+        "started_utc": utc_now(),
+        "directory": str(attempt_dir.resolve()),
+    }
     attempts = list(state.get("attempts", [])) if state else []
     attempts.append(attempt_record)
     _write_unit_state(state_path, {
@@ -357,31 +374,31 @@ def run_capture_unit(
 
         complete = json.loads(complete_path.read_text(encoding="utf-8"))
 
-        if complete.get("status") != "COMPLETE" or complete.get("input_manifest_sha256") != _sha(manifest_path):
+        if complete.get("status") != "COMPLETE" or complete.get("input_manifest_sha256") != sha256_file(manifest_path):
             raise ValueError("Capture generation manifest failed completion/hash validation")
 
         for path_text, digest in complete.get("artifact_sha256", {}).items():
             path = Path(path_text)
 
-            if not path.is_file() or _sha(path) != digest:
+            if not path.is_file() or sha256_file(path) != digest:
                 raise ValueError(f"Captured artifact is missing or hash-invalid: {path}")
 
         attempt_record.update({
-            "status": "VALIDATED", "finished_utc": _utc(),
-            "input_manifest": str(manifest_path.resolve()), "input_manifest_sha256": _sha(manifest_path),
-            "generation_complete": str(complete_path.resolve()), "generation_complete_sha256": _sha(complete_path)
+            "status": "VALIDATED", "finished_utc": utc_now(),
+            "input_manifest": str(manifest_path.resolve()), "input_manifest_sha256": sha256_file(manifest_path),
+            "generation_complete": str(complete_path.resolve()), "generation_complete_sha256": sha256_file(complete_path)
         })
         _write_unit_state(state_path, {
             "schema": UNIT_SCHEMA, "status": "VALIDATED", "unit_key": key,
             "experiment_id": experiment_id, "experiment_kind": "capture", "trajectory_id": trajectory_id,
             "attempts": attempts, "input_manifest": str(manifest_path.resolve()),
-            "input_manifest_sha256": _sha(manifest_path), "generation_complete": str(complete_path.resolve()),
-            "generation_complete_sha256": _sha(complete_path), "validated_utc": _utc()
+            "input_manifest_sha256": sha256_file(manifest_path), "generation_complete": str(complete_path.resolve()),
+            "generation_complete_sha256": sha256_file(complete_path), "validated_utc": utc_now()
         })
         return {**result, "checkpoint_status": "VALIDATED", "unit_key": key}
     except Exception as exc:
         attempt_record.update(
-            {"status": "FAILED", "finished_utc": _utc(), "error_type": type(exc).__name__, "error": str(exc)},
+            {"status": "FAILED", "finished_utc": utc_now(), "error_type": type(exc).__name__, "error": str(exc)},
         )
         _write_unit_state(state_path, {
             "schema": UNIT_SCHEMA, "status": "FAILED", "unit_key": key,
@@ -417,7 +434,7 @@ def validate_unit(config_path: Path, unit_key: str, experiment_id: str | None = 
 
     summary_path = Path(state["summary_path"])
 
-    if _sha(summary_path) != state["summary_sha256"]:
+    if sha256_file(summary_path) != state["summary_sha256"]:
         raise ValueError("Worker summary hash mismatch")
 
     _validate_worker_summary(
@@ -426,7 +443,7 @@ def validate_unit(config_path: Path, unit_key: str, experiment_id: str | None = 
         state.get("experiment_kind") == "timing",
     )
     state["status"] = "VALIDATED"
-    state["validated_utc"] = _utc()
+    state["validated_utc"] = utc_now()
     _write_unit_state(state_path, state)
     return {"status": "VALIDATED", "unit_key": unit_key, "summary": str(summary_path)}
 
@@ -459,12 +476,12 @@ def resolve_stale_unit(
         raise ValueError(f"Only RUNNING checkpoints can be explicitly resolved: {unit_key}")
 
     state["status"] = "FAILED"
-    state["stale_resolution"] = {"reason": reason, "process_confirmed_exited": True, "resolved_utc": _utc()}
+    state["stale_resolution"] = {"reason": reason, "process_confirmed_exited": True, "resolved_utc": utc_now()}
     attempts = state.get("attempts", [])
 
     if attempts and attempts[-1].get("status") == "RUNNING":
         attempts[-1].update(
-            {"status": "FAILED", "finished_utc": _utc()},
+            {"status": "FAILED", "finished_utc": utc_now()},
         )
 
     state["attempts"] = attempts

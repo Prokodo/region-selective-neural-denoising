@@ -15,26 +15,24 @@ import cv2
 import numpy as np
 import yaml
 
-from ...core.hardware import probe_nvidia_devices, validate_gpu_policy
-from ...denoising.oidn_capi import oidn_implementation_record, resolve_oidn_binary_dir
-from ...data.catalog import resolve_path
-from ...data.generation import generation_implementation, validate_reference_spp
-from ..diagnostics.gpu_cost_study import _cuda_runtime_path
-from ...denoising.native_runtime import nvidia_snapshot
-from ...denoising.native_runtime import read_pfm
-from ...denoising.hdr_flip import evaluate_hdr_flip
+from ..diagnostics.gpu_cost_study import cuda_runtime_path
 from ...analysis.metrics import image_metrics
-from ...data.generation import generate
-from ...data.catalog import validate_dataset
-from ...core.dataset_validation import _resolve_valid_dataset_attempt
-from ...data.geometry import spatial_candidate_regions
-from ...scheduling.region_selection import RidgeFeaturePredictor, assert_scene_disjoint
-from ...publication.reporting import _collect_units
+from ...core.dataset_validation import resolve_valid_dataset_attempt
+from ...core.hardware import probe_nvidia_devices, validate_gpu_policy
 from ...core.io import (
-    sha256_file as _hash_file,
-    utc_now as _shared_utc,
-    write_csv_dicts_atomic as _shared_write_csv,
+    atomic_write_json_sorted_newline as _atomic_json,
+    sha256_file,
+    utc_now,
+    write_csv_dicts_atomic as _write_csv,
 )
+from ...data.catalog import resolve_path, validate_dataset
+from ...data.generation import generate, generation_implementation, validate_reference_spp
+from ...data.geometry import spatial_candidate_regions
+from ...denoising.hdr_flip import evaluate_hdr_flip
+from ...denoising.native_runtime import nvidia_snapshot, read_pfm
+from ...denoising.oidn_capi import oidn_implementation_record, resolve_oidn_binary_dir
+from ...publication.reporting_common import collect_units
+from ...scheduling.region_selection import RidgeFeaturePredictor, assert_scene_disjoint
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -43,26 +41,6 @@ SCENE_ASSET_PATH = ROOT / "datasets" / "scenes" / "assets" / "procedural_environ
 STATE_SCHEMA = "final_extension_state_v1"
 
 
-def _utc() -> str:
-    return _shared_utc()
-
-
-def _sha256(path: Path) -> str:
-    return _hash_file(Path(path))
-
-
-def _atomic_json(path: Path, value: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-
-    with tmp.open("w", encoding="utf-8", newline="\n") as stream:
-        json.dump(value, stream, indent=2, ensure_ascii=False, sort_keys=True)
-
-        stream.write("\n")
-        stream.flush()
-        os.fsync(stream.fileno())
-
-    os.replace(tmp, path)
 
 
 def _load_config() -> dict:
@@ -134,8 +112,11 @@ def _read_state(config: dict) -> dict:
         return value
 
     return {
-        "schema": STATE_SCHEMA, "experiment_id": config["experiment"]["id"],
-        "design_fingerprint": _design_fingerprint(config), "stages": {}, "units": {}
+        "schema": STATE_SCHEMA,
+        "experiment_id": config["experiment"]["id"],
+        "design_fingerprint": _design_fingerprint(config),
+        "stages": {},
+        "units": {},
     }
 
 
@@ -166,6 +147,7 @@ def _generated_environment_bytes() -> bytes:
         scale_v: float,
         intensity: tuple[float, float, float],
     ) -> np.ndarray:
+        # Longitude wraps at the image seam, so use the shorter horizontal distance.
         du = np.minimum(np.abs(uu - center_u), 1.0 - np.abs(uu - center_u))
         lobe = np.exp(-0.5 * ((du / scale_u) ** 2 + ((vv - center_v) / scale_v) ** 2))
         return lobe[..., None] * np.asarray(intensity, dtype=np.float32)
@@ -214,23 +196,31 @@ def prepare_assets() -> dict:
             raise FileNotFoundError(f"Predeclared procedural scene is missing: {path}")
 
         asset_rows.append({
-            "scene_id": scene["scene_id"], "category": scene["design_category"],
-            "source_path": str(path), "source_sha256": _sha256(path),
-            "asset_origin": scene["license"], "resolution": scene["resolution"]
+            "scene_id": scene["scene_id"],
+            "category": scene["design_category"],
+            "source_path": str(path),
+            "source_sha256": sha256_file(path),
+            "asset_origin": scene["license"],
+            "resolution": scene["resolution"],
         })
 
     environment = {
-        "path": str(environment_path), "sha256": _sha256(environment_path),
+        "path": str(environment_path),
+        "sha256": sha256_file(environment_path),
         "format": "Radiance HDR, deterministic project-authored lat-long RGB environment",
-        "resolution": [128, 64]
+        "resolution": [128, 64],
     }
     asset_manifest = {
         "schema": "final_extension_procedural_assets_v1",
         "experiment_id": config["experiment"]["id"],
         "design_fingerprint": design_fingerprint,
-        "created_utc": _utc(), "scenes": asset_rows,
+        "created_utc": utc_now(),
+        "scenes": asset_rows,
         "environment_map": environment,
-        "redistribution": "No third-party scene assets included; project has no root license declaration, so public redistribution license is unresolved."
+        "redistribution": (
+            "No third-party scene assets included; project has no root license declaration, "
+            "so public redistribution license is unresolved."
+        ),
     }
     manifest_path = _output_root(config) / "assets" / "asset_manifest.json"
 
@@ -250,9 +240,10 @@ def prepare_assets() -> dict:
 
     state = _read_state(config)
     state["stages"]["prepare_assets"] = {
-        "status": "COMPLETE", "finished_utc": _utc(),
+        "status": "COMPLETE",
+        "finished_utc": utc_now(),
         "asset_manifest": str(manifest_path),
-        "asset_manifest_sha256": _sha256(manifest_path)
+        "asset_manifest_sha256": sha256_file(manifest_path),
     }
     _write_state(config, state)
     return asset_manifest
@@ -367,7 +358,7 @@ def _dataset_job(config: dict, spec: dict) -> dict:
         "generation_implementation": implementation,
         "dataset_catalog": {
             "path": "datasets/manifest.yaml",
-            "sha256": _sha256(ROOT / "datasets" / "manifest.yaml"),
+            "sha256": sha256_file(ROOT / "datasets" / "manifest.yaml"),
         },
         "mogwai_executable": str(mogwai),
         "native_timeout_seconds": 14400,
@@ -409,8 +400,8 @@ def _registry_entry(spec: dict, output_dir: Path, generation_result: dict) -> di
         "independent_reference_available": True,
         "color_space": "linear_rgb_hdr",
         "generation_implementation": generation_result.get("generation_implementation"),
-        "generation_complete_sha256": _sha256(generation_complete_path),
-        "input_manifest_sha256": _sha256(manifest_path),
+        "generation_complete_sha256": sha256_file(generation_complete_path),
+        "input_manifest_sha256": sha256_file(manifest_path),
         "generation_fingerprint": generation_complete["generation_fingerprint"],
     }
 
@@ -444,7 +435,11 @@ def _regions_payload(width: int, height: int, halo: int, core: int = 160) -> lis
             ix, iy = max(0, x - halo), max(0, y - halo)
             ir, ib = min(width, x + cw + halo), min(height, y + ch + halo)
             rows.append(
-                {"region_id": region_id, "input_rect": [ix, iy, ir - ix, ib - iy], "core_rect": [x, y, cw, ch]},
+                {
+                    "region_id": region_id,
+                    "input_rect": [ix, iy, ir - ix, ib - iy],
+                    "core_rect": [x, y, cw, ch],
+                },
             )
             region_id += 1
 
@@ -464,7 +459,7 @@ def _base_runtime() -> dict:
     base = yaml.safe_load((ROOT / "configs" / "base_runtime.yaml").read_text(encoding="utf-8"))
     binary_dir = resolve_oidn_binary_dir(base["oidn"].get("binary_dir"), ROOT)
     implementation = oidn_implementation_record()
-    cuda_runtime = _cuda_runtime_path()
+    cuda_runtime = cuda_runtime_path()
 
     for path in (
         binary_dir / "OpenImageDenoise.dll",
@@ -480,7 +475,7 @@ def _base_runtime() -> dict:
         "cudart_path": str(cuda_runtime),
         "input_scale": 1.0,
         "runtime_hashes": {
-            str(path): _sha256(path)
+            str(path): sha256_file(path)
             for path in (
                 binary_dir / "OpenImageDenoise.dll",
                 binary_dir / "OpenImageDenoise_device_cuda.dll",
@@ -555,7 +550,8 @@ def _worker_job(
         "cuda_device_id": 0,
         "cuda_stream_flags": 1,
         "warmup_groups": int(config["oidn"]["warmup_groups"]),
-        "budgets_regions": [1, 4, 8], "replicate": int(replicate),
+        "budgets_regions": [1, 4, 8],
+        "replicate": int(replicate),
         "seed": int(config["oidn"]["random_seed"]) + int(replicate) - 1,
         "measurement_order_seed": int(config["oidn"]["random_seed"]) + 971 * int(replicate),
         "sample_frames": sample_frames,
@@ -579,8 +575,11 @@ def _unit_fingerprint(job: dict, config: dict, runtime: dict) -> str:
     stable_job = {key: value for key, value in job.items() if key not in {"out_dir", "design_fingerprint"}}
     payload = {
         "extension_design_fingerprint": _design_fingerprint(config),
-        "job": stable_job, "runtime_hashes": runtime["runtime_hashes"],
-        "worker_sha256": _sha256(ROOT / "src" / "research_pipeline" / "workers/streaming.py")
+        "job": stable_job,
+        "runtime_hashes": runtime["runtime_hashes"],
+        "worker_sha256": sha256_file(
+            ROOT / "src" / "research_pipeline" / "workers/streaming.py",
+        ),
     }
     raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()
@@ -612,7 +611,7 @@ def _valid_unit_record(record_path: Path, fingerprint: str) -> bool:
         for artifact, digest in record.get("artifact_sha256", {}).items():
             path = Path(artifact)
 
-            if not path.is_file() or _sha256(path) != digest:
+            if not path.is_file() or sha256_file(path) != digest:
                 return False
 
         return True
@@ -736,7 +735,7 @@ def _run_worker_unit(
         "unit_fingerprint": fingerprint,
         "summary_path": str((attempt_dir / "summary.json").resolve()),
         "attempt_dir": str(attempt_dir.resolve()),
-        "started_utc": _utc(),
+        "started_utc": utc_now(),
         "command": command,
         "quality_mode": quality_name,
         "gpu_before": nvidia_snapshot(),
@@ -756,7 +755,7 @@ def _run_worker_unit(
             attempt["returncode"] = None
             attempt["failure"] = f"{type(exc).__name__}: {exc}"
 
-    attempt["finished_utc"] = _utc()
+    attempt["finished_utc"] = utc_now()
     attempt["gpu_after"] = nvidia_snapshot()
     attempt["stdout_path"] = str(stdout_path.resolve())
     attempt["stderr_path"] = str(stderr_path.resolve())
@@ -773,13 +772,13 @@ def _run_worker_unit(
         # The worker’s artifact map intentionally covers its three raw tables;
         # record metadata is independently hashed in the extension manifest.
         attempt.update({
-            "status": "COMPLETE", "record_sha256": _sha256(summary_path),
+            "status": "COMPLETE", "record_sha256": sha256_file(summary_path),
             "timing_samples": record.get("timing_samples"),
             "quality_samples": record.get("quality_samples"),
             "parity_status": record.get("parity_validation", {}).get("status")
         })
         unit_rows[unit_key] = {"status": "COMPLETE", "attempts": [*attempts, attempt]}
-        state["stages"]["streaming"] = {"status": "RUNNING", "updated_utc": _utc()}
+        state["stages"]["streaming"] = {"status": "RUNNING", "updated_utc": utc_now()}
         _write_state(config, state)
         return record, {"reused": False, "attempt": attempt}
 
@@ -816,15 +815,11 @@ def _valid_unit_record_without_fingerprint(record_path: Path) -> bool:
             return False
 
         return all(
-            Path(path).is_file() and _sha256(Path(path)) == digest
+            Path(path).is_file() and sha256_file(Path(path)) == digest
             for path, digest in record.get("artifact_sha256", {}).items()
         )
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
         return False
-
-
-def _write_csv(path: Path, rows: list[dict]) -> None:
-    _shared_write_csv(path, rows)
 
 
 def _read_pfm(path: Path) -> np.ndarray:
@@ -866,17 +861,21 @@ def run_pilot() -> tuple[int, dict]:
                 raise RuntimeError(f"Streaming pilot failed for {quality}/{policy}: {info['attempt'].get('failure')}")
 
             job_summaries.append({
-                "quality_mode": quality, "policy": policy,
-                "budget_regions": budget, "summary_path": record["stage_log"].replace("streaming_timings.csv", "summary.json"),
+                "quality_mode": quality,
+                "policy": policy,
+                "budget_regions": budget,
+                "summary_path": record["stage_log"].replace(
+                    "streaming_timings.csv", "summary.json"
+                ),
                 "timing_samples": record.get("timing_samples"),
-                "parity_status": record.get("parity_validation", {}).get("status")
+                "parity_status": record.get("parity_validation", {}).get("status"),
             })
             attempt_root = Path(record["stage_log"]).parent
             # Pair the tested policy and FullRUN on a frame after the prescribed cut.
             frame = 33
             ref_path = Path(entry["input_dir"]) / entry["reference_pattern"].format(frame=frame)
             reference = _read_pfm(ref_path)
-            name = f"{policy}_h96_frame{frame:04d}.pfm" if policy != "FullRUN" else f"{policy}_h96_frame{frame:04d}.pfm"
+            name = f"{policy}_h96_frame{frame:04d}.pfm"
             image_path = attempt_root / "samples" / name
 
             if not image_path.is_file():
@@ -924,22 +923,22 @@ def run_pilot() -> tuple[int, dict]:
         "process_units": job_summaries, "quality_rows": metrics_rows,
         "hdr_flip": {
             "implementation": "NVlabs/flip v1.7 / flip-evaluator==1.7",
-            "wheel_sha256": _sha256(flip_record) if flip_record.is_file() else None,
+            "wheel_sha256": sha256_file(flip_record) if flip_record.is_file() else None,
             "ppd": config["quality"]["hdr_flip"]["ppd"],
             "tone_mapper": "ACES", "exposure_policy": "reference_automatic_reused_per_comparison"
         },
         "gpu_snapshots": {"status": "WDDM_INTERFERENCE_OBSERVED_OR_NOT_EXCLUDED"},
-        "finished_utc": _utc()
+        "finished_utc": utc_now()
     })
     state["stages"]["technical_pilot"] = {
         "status": "COMPLETE_EXCLUDED_FROM_CONFIRMATORY",
-        "finished_utc": _utc(),
+        "finished_utc": utc_now(),
         "quality_rows": len(metrics_rows),
         "timing_validity": "EXPLORATORY_WDDM"
     }
     state["stages"]["streaming"] = {
         "status": "PILOT_ONLY_EXCLUDED_FROM_CONFIRMATORY",
-        "updated_utc": _utc(), "pilot_process_units": len(job_summaries),
+        "updated_utc": utc_now(), "pilot_process_units": len(job_summaries),
         "confirmatory_process_units": 0
     }
     _write_state(config, state)
@@ -962,7 +961,7 @@ def _find_valid_partial_input_capture(config: dict, spec: dict) -> tuple[Path, s
     expected_res = list(map(int, spec["resolution"]))
     expected_seed = int(spec["input_capture"]["fixed_seed"])
     expected_scene = Path(spec["scene_path"]).resolve(strict=True)
-    expected_scene_hash = _sha256(expected_scene)
+    expected_scene_hash = sha256_file(expected_scene)
     expected_motion = spec["input_capture"].get("camera_motion", {"sequence": "static"})
     expected_lighting = spec["input_capture"].get("lighting_change", {"sequence": "static"})
     expected_files = {(frame, node, output) for frame in expected_frames
@@ -998,7 +997,7 @@ def _find_valid_partial_input_capture(config: dict, spec: dict) -> tuple[Path, s
                     validation.get("returncode") != 0 or
                     validation.get("camera_motion") != expected_motion or
                     validation.get("lighting_change") != expected_lighting or
-                    validation.get("config_sha256") != _sha256(config_path)):
+                    validation.get("config_sha256") != sha256_file(config_path)):
                     continue
 
                 file_rows = validation.get("files", [])
@@ -1013,14 +1012,14 @@ def _find_valid_partial_input_capture(config: dict, spec: dict) -> tuple[Path, s
                 for row in file_rows:
                     path = Path(row["path"]).resolve(strict=True)
 
-                    if path.parent != images_dir or _sha256(path) != row.get("sha256"):
+                    if path.parent != images_dir or sha256_file(path) != row.get("sha256"):
                         integrity_ok = False
                         break
 
                 if not integrity_ok:
                     continue
 
-                candidates.append((validation_path.stat().st_mtime_ns, run_dir, _sha256(validation_path)))
+                candidates.append((validation_path.stat().st_mtime_ns, run_dir, sha256_file(validation_path)))
             except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError):
                 continue
 
@@ -1065,7 +1064,10 @@ def generate_data(
             continue
 
         attempts = list(state["units"].setdefault("dataset_generation", {}).get(dataset_id, {}).get("attempts", []))
-        attempt = {"started_utc": _utc(), "output_dir": str(_output_root(config) / "datasets" / dataset_id)}
+        attempt: dict[str, Any] = {
+            "started_utc": utc_now(),
+            "output_dir": str(_output_root(config) / "datasets" / dataset_id),
+        }
 
         try:
             if dataset_id in registry.get("datasets", {}):
@@ -1078,35 +1080,50 @@ def generate_data(
 
                     if registered.get("generation_fingerprint") != complete.get("generation_fingerprint"):
                         registered["generation_fingerprint"] = complete.get("generation_fingerprint")
-                        registered["generation_complete_sha256"] = _sha256(complete_path)
+                        registered["generation_complete_sha256"] = sha256_file(complete_path)
                         _atomic_json(registry_path, registry)
 
-                existing_validation = validate_dataset(ROOT, registry["datasets"][dataset_id], list(map(int, spec["frames"])))
+            existing_validation = validate_dataset(
+                ROOT,
+                registry["datasets"][dataset_id],
+                list(map(int, spec["frames"])),
+            )
 
-                if existing_validation.get("independent_reference_available") is True:
-                    completed += 1
-                    attempts.append({
-                        "status": "REUSED_HASH_VALID_DATASET", "finished_utc": _utc(),
+            independent_reference_available = existing_validation.get("independent_reference_available") is True
+            if independent_reference_available:
+                completed += 1
+                attempts.append(
+                    {
+                        "status": "REUSED_HASH_VALID_DATASET",
+                        "finished_utc": utc_now(),
                         "output_dir": registry["datasets"][dataset_id]["input_dir"],
-                        "input_manifest_sha256": registry["datasets"][dataset_id]["input_manifest_sha256"]
-                    })
-                    state["units"].setdefault("dataset_generation", {})[dataset_id] = {
-                        "status": "VALIDATED_REFERENCE", "reused": True,
                         "input_manifest_sha256": registry["datasets"][dataset_id]["input_manifest_sha256"],
-                        "generation_complete_sha256": registry["datasets"][dataset_id]["generation_complete_sha256"],
-                        "validated_frames": len(spec["frames"]),
-                        "reference_spp": int(config["generation"]["independent_reference_spp_per_seed"]) * 2,
-                        "attempts": attempts
-                    }
-                    _write_state(config, state)
-                    continue
+                    },
+                )
+                state["units"].setdefault("dataset_generation", {})[dataset_id] = {
+                    "status": "VALIDATED_REFERENCE",
+                    "reused": True,
+                    "input_manifest_sha256": registry["datasets"][dataset_id]["input_manifest_sha256"],
+                    "generation_complete_sha256": registry["datasets"][dataset_id]["generation_complete_sha256"],
+                    "validated_frames": len(spec["frames"]),
+                    "reference_spp": (
+                        int(config["generation"]["independent_reference_spp_per_seed"])
+                        * 2
+                    ),
+                    "attempts": attempts,
+                }
+                _write_state(config, state)
+                continue
 
             failed_capture_attempts = sum(1 for row in attempts if row.get("status") == "FAILED")
 
             if failed_capture_attempts >= 3 and not retry_failed:
-                message = "Stopped after three failed renderer attempts; failures are preserved and no retry is scheduled automatically."
+                message = (
+                    "Stopped after three failed renderer attempts; failures are "
+                    "preserved and no retry is scheduled automatically."
+                )
                 failures.append({"dataset_id": dataset_id, "error_type": "RetryLimitReached", "error": message})
-                attempt.update({"status": "BLOCKED_RETRY_LIMIT", "finished_utc": _utc(), "error": message})
+                attempt.update({"status": "BLOCKED_RETRY_LIMIT", "finished_utc": utc_now(), "error": message})
                 attempts.append(attempt)
                 state["units"].setdefault("dataset_generation", {})[dataset_id] = {
                     "status": "BLOCKED",
@@ -1123,7 +1140,7 @@ def generate_data(
             if partial_source is not None:
                 partial_dir, partial_validation_sha256 = partial_source
                 job["source_capture_dir"] = str(partial_dir.resolve())
-                job["source_capture_config_sha256"] = _sha256(partial_dir / "capture_config.json")
+                job["source_capture_config_sha256"] = sha256_file(partial_dir / "capture_config.json")
                 attempt.update({
                     "retry_authorized": True,
                     "failed_attempt_count_before_retry": failed_capture_attempts,
@@ -1157,13 +1174,14 @@ def generate_data(
             entry = _registry_entry(spec, output_dir, generation_result)
             validation = validate_dataset(ROOT, entry, list(map(int, spec["frames"])))
 
-            if validation.get("independent_reference_available") is not True:
+            independent_reference_available = validation.get("independent_reference_available") is True
+            if not independent_reference_available:
                 raise ValueError("Independent PathTracer reference did not pass dataset validation")
 
             registry["datasets"][dataset_id] = entry
             _atomic_json(registry_path, registry)
             attempt.update({
-                "status": "VALIDATED_REFERENCE", "finished_utc": _utc(),
+                "status": "VALIDATED_REFERENCE", "finished_utc": utc_now(),
                 "input_manifest_sha256": entry["input_manifest_sha256"],
                 "generation_complete_sha256": entry["generation_complete_sha256"],
                 "generation_fingerprint": entry["generation_fingerprint"],
@@ -1173,7 +1191,7 @@ def generate_data(
             })
             attempts.append(attempt)
             state["units"].setdefault("dataset_generation", {})[dataset_id] = {
-                "status": "VALIDATED_REFERENCE", "finished_utc": _utc(),
+                "status": "VALIDATED_REFERENCE", "finished_utc": utc_now(),
                 "input_manifest_sha256": entry["input_manifest_sha256"],
                 "generation_complete_sha256": entry["generation_complete_sha256"],
                 "generation_fingerprint": entry["generation_fingerprint"],
@@ -1187,12 +1205,12 @@ def generate_data(
         except Exception as exc:
             failures.append({"dataset_id": dataset_id, "error_type": type(exc).__name__, "error": str(exc)})
             attempt.update(
-                {"status": "FAILED", "finished_utc": _utc(), "error_type": type(exc).__name__, "error": str(exc)},
+                {"status": "FAILED", "finished_utc": utc_now(), "error_type": type(exc).__name__, "error": str(exc)},
             )
             attempts.append(attempt)
             state["units"].setdefault("dataset_generation", {})[dataset_id] = {
                 "status": "BLOCKED",
-                "finished_utc": _utc(),
+                "finished_utc": utc_now(),
                 "error_type": type(exc).__name__,
                 "error": str(exc),
                 "attempts": attempts,
@@ -1202,10 +1220,10 @@ def generate_data(
     expected = len(requested)
     state["stages"]["dataset_generation"] = {
         "status": "VALIDATED_REFERENCE" if not failures and completed == expected else "INCOMPLETE",
-        "finished_utc": _utc(), "completed_datasets": completed,
+        "finished_utc": utc_now(), "completed_datasets": completed,
         "requested_datasets": sorted(requested), "failures": failures,
         "dataset_registry": str(registry_path),
-        "dataset_registry_sha256": _sha256(registry_path) if registry_path.is_file() else None,
+        "dataset_registry_sha256": sha256_file(registry_path) if registry_path.is_file() else None,
         "original_global_dataset_manifest_modified": False
     }
     _write_state(config, state)
@@ -1221,7 +1239,7 @@ def generate_data(
 
 def _entry_for_existing(dataset_id: str, raw: dict) -> dict:
     parent_split = raw.get("split")
-    entry, _validation = _resolve_valid_dataset_attempt(dataset_id, raw, list(map(int, raw["frames"])))
+    entry, _validation = resolve_valid_dataset_attempt(dataset_id, raw, list(map(int, raw["frames"])))
     entry["parent_manifest_split"] = parent_split
     entry["split"] = "test"
 
@@ -1230,7 +1248,7 @@ def _entry_for_existing(dataset_id: str, raw: dict) -> dict:
 
     entry["frames"] = list(map(int, entry["frames"]))
     entry["resolution"] = list(map(int, entry["resolution"]))
-    entry["input_manifest_sha256"] = _sha256(Path(entry["input_manifest"]))
+    entry["input_manifest_sha256"] = sha256_file(Path(entry["input_manifest"]))
     entry["dataset_id"] = dataset_id
     return entry
 
@@ -1279,7 +1297,6 @@ def _run_predictor_oracle_labels(
     oracle_config = yaml.safe_load(oracle_config_path.read_text(encoding="utf-8"))
     width, height = map(int, entry["resolution"])
     crop = 256
-    core = 160
     halo = 48
     columns = min(4, max(1, (width - crop) // 16 + 1))
     rows = min(4, max(1, (height - crop) // 16 + 1))
@@ -1299,15 +1316,22 @@ def _run_predictor_oracle_labels(
     frame_ids = list(map(int, entry["frames"]))
     job = {
         "schema": "research_shared_state_oracle_job_v1",
-        "oidn_implementation": runtime["oidn_implementation"], "binary_dir": runtime["binary_dir"],
-        "input_dir": entry["input_dir"], "input_patterns": {**entry["inputs"], "reference": entry["reference_pattern"]},
+        "oidn_implementation": runtime["oidn_implementation"],
+        "binary_dir": runtime["binary_dir"],
+        "input_dir": entry["input_dir"],
+        "input_patterns": {
+            **entry["inputs"],
+            "reference": entry["reference_pattern"],
+        },
         "motion_vector_pattern": entry["motion_vector_pattern"],
         "motion_vector_channels": entry.get("motion_vector_channels", [0, 1]),
-        "dataset_id": dataset_id, "scene_id": entry["scene_id"],
+        "dataset_id": dataset_id,
+        "scene_id": entry["scene_id"],
         "sequence_id": entry["sequence_id"],
         "reference_kind": "independent_pathtracer_monte_carlo_mean",
         "independent_reference_available": True,
-        "resolution": [width, height], "frames": frame_ids,
+        "resolution": [width, height],
+        "frames": frame_ids,
         "regions": [{
             "region_id": r.region_id,
             "input_rect": [
@@ -1325,15 +1349,21 @@ def _run_predictor_oracle_labels(
         "random_seed": int(config["oidn"]["random_seed"]),
         "state_schedules": oracle_config["state_schedules"],
         "oracle_config_path": str(oracle_config_path.resolve()),
-        "oracle_config_sha256": _sha256(oracle_config_path),
+        "oracle_config_sha256": sha256_file(oracle_config_path),
         "out_dir": str((_output_root(config) / "measurements" / "predictor_oracle_labels" / dataset_id).resolve()),
     }
-    worker_fingerprint = hashlib.sha256(json.dumps({
+    fingerprint_payload = {
         "job": job,
         "input_manifest_sha256": entry["input_manifest_sha256"],
         "oidn_implementation_sha256": runtime["oidn_implementation"]["sha256"],
-        "worker_sha256": _sha256(worker)
-    }, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        "worker_sha256": sha256_file(worker),
+    }
+    fingerprint_json = json.dumps(
+        fingerprint_payload,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    worker_fingerprint = hashlib.sha256(fingerprint_json.encode()).hexdigest()
 
     for previous_attempt in reversed(attempts):
         if previous_attempt.get("fingerprint") != worker_fingerprint:
@@ -1341,7 +1371,7 @@ def _run_predictor_oracle_labels(
 
         summary_path = Path(previous_attempt.get("summary_path", ""))
 
-        if not summary_path.is_file() or _sha256(summary_path) != previous_attempt.get("summary_sha256"):
+        if not summary_path.is_file() or sha256_file(summary_path) != previous_attempt.get("summary_sha256"):
             continue
 
         try:
@@ -1350,9 +1380,9 @@ def _run_predictor_oracle_labels(
             if (
                 summary.get("status") == "COMPLETE"
                 and all(
-                Path(path).is_file() and _sha256(Path(path)) == digest
-                for path, digest in summary.get("artifact_sha256", {}).items()
-            )
+                    Path(path).is_file() and sha256_file(Path(path)) == digest
+                    for path, digest in summary.get("artifact_sha256", {}).items()
+                )
             ):
                 return summary, {"reused": True, "status": "COMPLETE"}
         except (OSError, json.JSONDecodeError):
@@ -1369,7 +1399,8 @@ def _run_predictor_oracle_labels(
     job["input_source_manifest_sha256"] = entry["input_manifest_sha256"]
     job_path = attempt_dir / "job.json"
     _atomic_json(job_path, job)
-    stdout_path, stderr_path = attempt_dir / "worker.stdout.log", attempt_dir / "worker.stderr.log"
+    stdout_path = attempt_dir / "worker.stdout.log"
+    stderr_path = attempt_dir / "worker.stderr.log"
     env = os.environ.copy()
     env["OPENCV_IO_ENABLE_OPENEXR"] = "1"
     env["REGION_RESEARCH_PROJECT_ROOT"] = str(ROOT)
@@ -1378,15 +1409,27 @@ def _run_predictor_oracle_labels(
     command = _streaming_worker_invocation(job_path, env)
 
     with stdout_path.open("wb") as stdout, stderr_path.open("wb") as stderr:
-        completed = subprocess.run(command, cwd=ROOT, env=env, stdout=stdout, stderr=stderr,
-            timeout=7200, check=False,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0)
+        completed = subprocess.run(
+            command,
+            cwd=ROOT,
+            env=env,
+            stdout=stdout,
+            stderr=stderr,
+            timeout=7200,
+            check=False,
+            creationflags=(
+                getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+            ),
+        )
 
     summary_path = attempt_dir / "summary.json"
     attempt = {
-        "fingerprint": worker_fingerprint, "summary_path": str(summary_path.resolve()),
-        "stdout_path": str(stdout_path.resolve()), "stderr_path": str(stderr_path.resolve()),
-        "returncode": completed.returncode, "finished_utc": _utc()
+        "fingerprint": worker_fingerprint,
+        "summary_path": str(summary_path.resolve()),
+        "stdout_path": str(stdout_path.resolve()),
+        "stderr_path": str(stderr_path.resolve()),
+        "returncode": completed.returncode,
+        "finished_utc": utc_now(),
     }
 
     if completed.returncode != 0 or not summary_path.is_file():
@@ -1403,9 +1446,9 @@ def _run_predictor_oracle_labels(
     if (
         summary.get("status") != "COMPLETE"
         or not all(
-        Path(path).is_file() and _sha256(Path(path)) == digest
-        for path, digest in summary.get("artifact_sha256", {}).items()
-    )
+            Path(path).is_file() and sha256_file(Path(path)) == digest
+            for path, digest in summary.get("artifact_sha256", {}).items()
+        )
     ):
         attempt.update({"status": "INVALID", "error": "Oracle outputs failed hash/status validation."})
         attempts.append(attempt)
@@ -1414,7 +1457,7 @@ def _run_predictor_oracle_labels(
         return None, attempt
 
     attempt.update(
-        {"status": "COMPLETE", "summary_sha256": _sha256(summary_path), "artifact_sha256": summary.get("artifact_sha256")},
+        {"status": "COMPLETE", "summary_sha256": sha256_file(summary_path), "artifact_sha256": summary.get("artifact_sha256")},
     )
     attempts.append(attempt)
     state["units"][key] = {"status": "COMPLETE", "attempts": attempts}
@@ -1428,7 +1471,7 @@ def _fit_extension_loso_models(
     oracle_summaries: list[dict],
 ) -> dict[str, dict]:
     parent_root = ROOT / "results" / config["experiment"]["parent_experiment_id"]
-    _, _, parent_oracles, _, invalid = _collect_units(parent_root)
+    _, _, parent_oracles, _, invalid = collect_units(parent_root)
     record_paths = []
 
     for record in parent_oracles:
@@ -1464,7 +1507,7 @@ def _fit_extension_loso_models(
                     "motion": float(row["motion_magnitude_mean"]),
                     "input_change": float(row["input_change_mean"]),
                     "gain_mse": float(row["gain_mse"]), "source_csv": str(path.resolve()),
-                    "source_csv_sha256": _sha256(path)
+                    "source_csv_sha256": sha256_file(path)
                 })
 
     scenes = sorted({str(row["scene_id"]) for row in label_rows})
@@ -1487,9 +1530,9 @@ def _fit_extension_loso_models(
         if not fold_rows or {row["scene_id"] for row in fold_rows} != set(train_scenes):
             raise RuntimeError(f"LOSO fold {test_scene} lacks labels from one or more training scenes")
 
-        X = np.asarray([[r["age"], r["motion"], r["input_change"]] for r in fold_rows], dtype=float)
+        design_matrix = np.asarray([[r["age"], r["motion"], r["input_change"]] for r in fold_rows], dtype=float)
         y = np.asarray([r["gain_mse"] for r in fold_rows], dtype=float)
-        predictor = RidgeFeaturePredictor.fit(X, y, alpha=1.0, feature_names=("age", "motion", "input_change"))
+        predictor = RidgeFeaturePredictor.fit(design_matrix, y, alpha=1.0, feature_names=("age", "motion", "input_change"))
         label_hashes = sorted({row["source_csv_sha256"] for row in fold_rows})
         fold_fp = hashlib.sha256(json.dumps({
             "design": _design_fingerprint(config),
@@ -1509,12 +1552,12 @@ def _fit_extension_loso_models(
         model_path = model_dir / f"test_{test_scene}.json"
         _atomic_json(model_path, payload)
         payload["path"] = str(model_path.resolve())
-        payload["sha256"] = _sha256(model_path)
+        payload["sha256"] = sha256_file(model_path)
         models[test_scene] = predictor.to_dict()
         fold_summary.append({
             "test_scene": test_scene, "training_scenes": train_scenes,
             "training_rows": len(fold_rows), "fingerprint": fold_fp,
-            "model_path": str(model_path.resolve()), "model_sha256": _sha256(model_path)
+            "model_path": str(model_path.resolve()), "model_sha256": sha256_file(model_path)
         })
 
     labels_path = model_dir / "training_labels_all_scenes.csv"
@@ -1522,12 +1565,12 @@ def _fit_extension_loso_models(
     manifest = {
         "schema": "final_extension_feature_predictor_loso_manifest_v1",
         "design_fingerprint": _design_fingerprint(config), "folds": fold_summary,
-        "labels_csv": str(labels_path.resolve()), "labels_csv_sha256": _sha256(labels_path),
+        "labels_csv": str(labels_path.resolve()), "labels_csv_sha256": sha256_file(labels_path),
         "scene_count": len(required)
     }
     _atomic_json(model_dir / "manifest.json", manifest)
     state["stages"]["feature_predictor_loso"] = {
-        "status": "COMPLETE", "finished_utc": _utc(),
+        "status": "COMPLETE", "finished_utc": utc_now(),
         "fold_count": len(fold_summary), "training_scenes_per_fold": len(required) - 1,
         "labels_csv": str(labels_path.resolve()), "manifest": str((model_dir / "manifest.json").resolve())
     }
@@ -1575,7 +1618,7 @@ def _verified_parent_high_units(
 
                 summary_path = Path(record_path)
 
-                if not summary_path.is_file() or _sha256(summary_path) != attempt.get("record_sha256"):
+                if not summary_path.is_file() or sha256_file(summary_path) != attempt.get("record_sha256"):
                     continue
 
                 artifact_hashes = attempt.get("artifact_sha256", {})
@@ -1584,7 +1627,7 @@ def _verified_parent_high_units(
                     continue
 
                 if any(
-                    not Path(path).is_file() or _sha256(Path(path)) != digest
+                    not Path(path).is_file() or sha256_file(Path(path)) != digest
                     for path, digest in artifact_hashes.items()
                 ):
                     continue
@@ -1606,9 +1649,9 @@ def _verified_parent_high_units(
                 key = (dataset_id, "HIGH", policy, budget, replicate)
                 reused[key] = {
                     "summary_path": str(summary_path.resolve()),
-                    "summary_sha256": _sha256(summary_path),
+                    "summary_sha256": sha256_file(summary_path),
                     "artifact_sha256": artifact_hashes,
-                    "job_sha256": _sha256(summary_path.parent / "job.json"),
+                    "job_sha256": sha256_file(summary_path.parent / "job.json"),
                     "status": "REUSED_VALID_PARENT_PROCESS_UNIT",
                     "timing_validity": "EXPLORATORY_WDDM",
                     "record": record
@@ -1646,12 +1689,12 @@ def _extension_oracle_label_summaries(
         state["progress"] = {
             "phase": "predictor_oracle_labels", "completed": len(summaries),
             "total": len(selected), "dataset_id": entry["dataset_id"],
-            "updated_utc": _utc()
+            "updated_utc": utc_now()
         }
         _write_state(config, state)
 
     state["stages"]["predictor_oracle_labels"] = {
-        "status": "COMPLETE", "finished_utc": _utc(),
+        "status": "COMPLETE", "finished_utc": utc_now(),
         "new_trajectory_count": len(summaries),
         "label_records": [x.get("regions_csv") for x in summaries]
     }
@@ -1663,9 +1706,9 @@ def _frame_sample_set(entry: dict) -> list[int]:
     frames = list(map(int, entry["frames"]))
 
     if len(frames) > 20:
-        return sorted(set([frames[0], 31, 32, 33, frames[-1]]) & set(frames))
+        return sorted({frames[0], 31, 32, 33, frames[-1]} & set(frames))
 
-    return sorted(set([frames[0], 31, 32, 33, frames[-1]]) & set(frames))
+    return sorted({frames[0], 31, 32, 33, frames[-1]} & set(frames))
 
 
 def repair_missing_hdr_flip(dataset_id: str | None = None) -> tuple[int, dict]:
@@ -1702,8 +1745,6 @@ def repair_missing_hdr_flip(dataset_id: str | None = None) -> tuple[int, dict]:
     runtime = _base_runtime()
     repaired, already_complete, failures = [], [], []
     policies = [("FullRUN", 1), ("AgeMotion", 1)]
-    frames = None
-
     for dsid in target_ids:
         entry = available[dsid]
         frames = list(map(int, entry["frames"]))
@@ -1783,7 +1824,7 @@ def repair_missing_hdr_flip(dataset_id: str | None = None) -> tuple[int, dict]:
 
     state["stages"]["hdr_flip_repair"] = {
         "status": "COMPLETE" if not failures else "INCOMPLETE",
-        "finished_utc": _utc(), "target_dataset_ids": target_ids,
+        "finished_utc": utc_now(), "target_dataset_ids": target_ids,
         "quality_only_process_replays": len(repaired),
         "already_complete_units": already_complete,
         "repaired_units": repaired, "failures": failures,
@@ -1826,7 +1867,7 @@ def run_confirmatory_extension() -> tuple[int, dict]:
     state["stages"]["dataset_coverage"] = {
         "status": "COMPLETE" if not missing_dataset_ids else "INCOMPLETE",
         "expected_dataset_ids": sorted(required_ids), "validated_dataset_ids": sorted(registry.get("datasets", {})),
-        "missing_dataset_ids": missing_dataset_ids, "updated_utc": _utc()
+        "missing_dataset_ids": missing_dataset_ids, "updated_utc": utc_now()
     }
     _write_state(config, state)
     runtime = _base_runtime()
@@ -1913,7 +1954,7 @@ def run_confirmatory_extension() -> tuple[int, dict]:
                 "phase": "streaming", "completed_units": index,
                 "total_units": len(work), "successful_units": complete,
                 "failed_units": len(failures), "last_unit": f"{entry['dataset_id']}:{quality_name}:{policy}:k{budget}:rep{replicate}",
-                "updated_utc": _utc()
+                "updated_utc": utc_now()
             }
             _write_state(config, state)
 
@@ -1921,7 +1962,7 @@ def run_confirmatory_extension() -> tuple[int, dict]:
 
     state["stages"]["streaming"] = {
         "status": "COMPLETE" if not failures else "INCOMPLETE",
-        "finished_utc": _utc(), "scheduled_process_units": len(work),
+        "finished_utc": utc_now(), "scheduled_process_units": len(work),
         "successful_process_units": complete, "failed_process_units": failures,
         "parent_high_units_reused": len(parent_reused),
         "timing_validity": "EXPLORATORY_WDDM_OTHER_GPU_CONTEXTS_OBSERVED"
@@ -2146,3 +2187,24 @@ def main(argv: list[str] | None = None) -> int:
         return run_confirmatory_extension()[0]
 
     return 2
+
+
+# Public names are used by companion workflows that assemble these jobs.
+all_experiment_entries = _all_experiment_entries
+atomic_json = _atomic_json
+base_runtime = _base_runtime
+compute_design_fingerprint = _design_fingerprint
+latest_valid_streaming_records = _latest_valid_streaming_records
+load_config = _load_config
+output_root = _output_root
+read_state = _read_state
+regions_payload = _regions_payload
+load_registry = _registry
+registry_entry = _registry_entry
+run_worker_unit = _run_worker_unit
+runtime_paths = _runtime_paths
+sequence_specs = _sequence_specs
+validate_replay_hardware = _validate_replay_hardware
+build_worker_job = _worker_job
+write_csv = _write_csv
+write_state = _write_state

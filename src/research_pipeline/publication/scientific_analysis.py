@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 ROOT = Path(__file__).resolve().parents[3]
 PACKET = ROOT / "results"
 from .paths import resolve_packet_path
-from ..core.io import sha256_file as _hash_file
+from ..core.io import sha256_file
 
 
 OUT = ROOT / "runs/benchmark/analysis/final_scientific_analysis"
@@ -36,9 +36,6 @@ SNAPSHOTS = {
 }
 ANALYSIS_MANIFEST = resolve_packet_path("streaming/manifests/analysis_manifest.json", packet_root=PACKET)
 
-
-def sha256(path: Path) -> str:
-    return _hash_file(Path(path))
 
 
 def read_rows(path: Path) -> list[dict[str, str]]:
@@ -83,7 +80,7 @@ def load_inputs() -> tuple[dict[str, list[dict[str, str]]], dict[str, str]]:
     }
 
     for key, path in SNAPSHOTS.items():
-        actual = sha256(path)
+        actual = sha256_file(path)
 
         if actual != input_hashes.get(key):
             raise RuntimeError(f"Published aggregate hash differs from analysis manifest: {key}")
@@ -364,7 +361,7 @@ def action_logs(cfg: str, rows: list[dict[str, str]], grid_size: dict[str, int])
             "full_sequence_cache_coverage_fraction": len(set(all_events)) / ncore,
             "post_cut_decision_frames": len(post_actions), "post_cut_update_events": len(post_events),
             "unique_regions_frames33_39": len(set(post_events)), "post_cut_cache_coverage_fraction": len(set(post_events)) / ncore,
-            "action_log_sha256": sha256(p), "_path": p
+            "action_log_sha256": sha256_file(p), "_path": p
         })
 
     return out
@@ -388,13 +385,9 @@ def recovery_coverage(qrows, action_rows, source_label):
         rs.sort(key=lambda x: int(x["frame"]))
         act = action_lookup.get((scene, traj, cfg))
 
-        if not act:
+        if act is None:
             continue
 
-        log_cfg = act["configuration_id"]
-        # Re-read the same validated action CSV to obtain the exact cumulative IDs at confirmation.
-        action_path = OUT / "_action_paths.json"
-        # Path index is added to the action row at construction, then removed from public CSV only if absent.
         logs = act.get("_rows", [])
 
         for metric, col in (("RMSE", "rmse"), ("HDR-FLIP", "hdr_flip_mean")):
@@ -405,7 +398,7 @@ def recovery_coverage(qrows, action_rows, source_label):
                 ratios.append((int(r["frame"]), float(r[col]) / float(f[col])))
 
             for threshold in (1.10, 1.25):
-                confirm = None
+                confirm_frame: int | None = None
 
                 for i in range(1, len(ratios)):
                     if (
@@ -413,24 +406,24 @@ def recovery_coverage(qrows, action_rows, source_label):
                         and ratios[i][1] <= threshold
                         and ratios[i][0] == ratios[i - 1][0] + 1
                     ):
-                        confirm = ratios[i][0]
+                        confirm_frame = ratios[i][0]
                         break
 
                 ids = set()
 
-                if confirm is not None:
+                if confirm_frame is not None:
                     for a in logs:
                         frame = int(a["frame"])
 
-                        if 33 <= frame <= confirm:
+                        if 33 <= frame <= confirm_frame:
                             ids.update(int(v) for v in a["selected_region_ids"].split(";") if v)
 
                 out.append({
                     "source": source_label, "scene_id": scene, "trajectory_id": traj, "policy": cfg, "metric": metric,
-                    "threshold_ratio": threshold, "recovered_within_observed_window": confirm is not None,
-                    "second_confirming_frame": confirm if confirm is not None else "RIGHT_CENSORED_AT_FRAME39",
-                    "distinct_updated_cores_through_confirmation": len(ids) if confirm is not None else "",
-                    "core_count": act["core_count"], "actual_coverage_fraction_through_confirmation": len(ids) / act["core_count"] if confirm is not None else ""
+                    "threshold_ratio": threshold, "recovered_within_observed_window": confirm_frame is not None,
+                    "second_confirming_frame": confirm_frame if confirm_frame is not None else "RIGHT_CENSORED_AT_FRAME39",
+                    "distinct_updated_cores_through_confirmation": len(ids) if confirm_frame is not None else "",
+                    "core_count": act["core_count"], "actual_coverage_fraction_through_confirmation": len(ids) / act["core_count"] if confirm_frame is not None else ""
                 })
 
     return out
@@ -616,13 +609,13 @@ def main():
         "schema": "final_scientific_analysis_v1", "status": "COMPLETE", "scene_count": 12, "trajectory_count": 24,
         "trajectory_frame_states": 384, "separate_static_control_frames": 64, "bootstrap_scenes_as_cluster": True,
         "bootstrap_replicates": BOOTSTRAPS, "bootstrap_seed": SEED,
-        "source_analysis_manifest_sha256": sha256(ANALYSIS_MANIFEST),
+        "source_analysis_manifest_sha256": sha256_file(ANALYSIS_MANIFEST),
         "input_aggregate_sha256": hashes,
         "outputs": {}
     }
 
     for p in sorted(OUT.glob("*.csv")):
-        manifest["outputs"][str(p.relative_to(ROOT))] = sha256(p)
+        manifest["outputs"][str(p.relative_to(ROOT))] = sha256_file(p)
 
     (OUT / "analysis_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
@@ -743,7 +736,7 @@ def main():
     manifest = json.loads((OUT / "analysis_manifest.json").read_text(encoding="utf-8"))
 
     for p in sorted(OUT.glob("*.png")):
-        manifest["outputs"][str(p.relative_to(ROOT))] = sha256(p)
+        manifest["outputs"][str(p.relative_to(ROOT))] = sha256_file(p)
 
     (OUT / "analysis_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
@@ -766,7 +759,7 @@ def main():
         "quality_latency_operating_points": points, "matched_input_cross_backend_descriptive": cross,
         "provenance": {
             "aggregate_sources_sha256": hashes,
-            "analysis_script": "src/research_pipeline/publication/scientific_analysis.py", "analysis_script_sha256": sha256(Path(__file__)),
+            "analysis_script": "src/research_pipeline/publication/scientific_analysis.py", "analysis_script_sha256": sha256_file(Path(__file__)),
             "analysis_manifest": "runs/benchmark/analysis/final_scientific_analysis/analysis_manifest.json"
         },
     }
@@ -775,14 +768,14 @@ def main():
     outjson.write_text(json.dumps(finalj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     (REPORT / "publication_numbers_final_scientific_20261118.json.sha256").write_text(
-        f"{sha256(outjson)}  {outjson.name}\n",
+        f"{sha256_file(outjson)}  {outjson.name}\n",
         encoding="utf-8",
     )
 
     print(json.dumps({
         "status": "COMPLETE", "out": str(OUT.relative_to(ROOT)), "effect_rows": len(effects), "temporal_rows": len(trows),
         "action_coverage_rows": len(age_actions) + len(fp_actions), "recovery_rows": len(rec), "pareto_points": len(points),
-        "cross_backend_rows": len(cross), "publication_json_sha256": sha256(outjson)
+        "cross_backend_rows": len(cross), "publication_json_sha256": sha256_file(outjson)
     }, indent=2))
 
 

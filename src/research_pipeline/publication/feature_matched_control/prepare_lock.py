@@ -20,8 +20,8 @@ from src.research_pipeline.scheduling.region_selection import (
     RidgeFeaturePredictor,
     select_regions,
 )
-from src.research_pipeline.experiments.scene_expansion_12.runner import _runtime, load_configuration
-from ...core.io import sha256_file as _hash_file
+from src.research_pipeline.experiments.scene_expansion_12.runner import load_configuration, runtime as _runtime
+from ...core.io import read_json, sha256_file
 
 
 RESULTS = ROOT / "results"
@@ -34,13 +34,6 @@ COHORT_PATH = ROOT / "datasets/protocols/streaming_cohort.yaml"
 ANALYSIS_MANIFEST = RESULTS / "streaming/manifests/analysis_manifest.json"
 ROUND_ROBIN_MANIFEST = RESULTS / "round_robin/manifests/independent_session/experiment_manifest.json"
 
-
-def sha256(path: Path) -> str:
-    return _hash_file(Path(path))
-
-
-def read_json(path: Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
 def sha256_text(value: str) -> str:
@@ -68,26 +61,26 @@ def archived_unit(
     unit_key = f"{trajectory_id}__{configuration_id}__rep001"
     unit_dir = root / "runner/checkpoints" / experiment_id / "units" / unit_key
 
-    state = read_json(unit_dir / "unit_state.json")
+    state = read_json(unit_dir / "unit_state.json", encoding="utf-8-sig")
     if state.get("status") != "VALIDATED" or state.get("unit_key") != unit_key:
         raise ValueError(f"Archived control unit is not validated: {unit_key}")
 
     summary_path = Path(state["summary_path"])
-    if not summary_path.is_file() or sha256(summary_path) != state.get("summary_sha256"):
+    if not summary_path.is_file() or sha256_file(summary_path) != state.get("summary_sha256"):
         raise ValueError(f"Archived control summary failed its hash check: {unit_key}")
 
-    summary = read_json(summary_path)
+    summary = read_json(summary_path, encoding="utf-8-sig")
     attempt_dir = summary_path.parent
     job_path = attempt_dir / "worker_job.json"
     if not job_path.is_file():
         job_path = attempt_dir / ".." / "worker_job.json"
 
-    job = read_json(job_path.resolve())
+    job = read_json(job_path.resolve(), encoding="utf-8-sig")
     quality_matches = [(Path(path), digest) for path, digest in summary.get("artifact_sha256", {}).items()
                        if str(path).lower().endswith("streaming_quality.csv")]
 
     if len(quality_matches) != 1 or not quality_matches[0][0].is_file() \
-        or sha256(quality_matches[0][0]) != quality_matches[0][1]:
+        or sha256_file(quality_matches[0][0]) != quality_matches[0][1]:
         raise ValueError(f"Archived quality output failed its hash check: {unit_key}")
 
     return state, summary, job, quality_matches[0][0]
@@ -155,13 +148,16 @@ def verify_controls(reference_root: Path, trajectory_rows: dict[str, dict], audi
                     raise ValueError(f"Archived Age/Motion control is not K=4: {trajectory_id}")
             elif method == "FeaturePredictor":
                 model_path = archive_model_root / f"test_{trajectory['scene_id']}.json"
-                model = read_json(model_path)
-                public_model = read_json(public_model_root / f"model_heldout_{trajectory['scene_id']}.json")
+                model = read_json(model_path, encoding="utf-8-sig")
+                public_model = read_json(
+                    public_model_root / f"model_heldout_{trajectory['scene_id']}.json",
+                    encoding="utf-8-sig",
+                )
                 predictor_hash = sha256_text(json.dumps(job.get("predictor_model"), sort_keys=True, separators=(",", ":"), ensure_ascii=False))
 
                 if (
                     job.get("budget_regions") != 4 or job.get("policy") != "FeaturePredictor"
-                    or state.get("model_sha256") != sha256(model_path)
+                    or state.get("model_sha256") != sha256_file(model_path)
                     or job.get("predictor_model_sha256") != predictor_hash
                     or job.get("predictor_model") != model.get("model")
                     or model.get("test_scene") != trajectory["scene_id"]
@@ -178,8 +174,8 @@ def verify_controls(reference_root: Path, trajectory_rows: dict[str, dict], audi
 
                 model_record = {
                     "scene_id": trajectory["scene_id"], "fold_fingerprint": model["fold_fingerprint"],
-                    "checkpoint_sha256": sha256(model_path),
-                    "packaged_checkpoint_sha256": sha256(public_model_root / f"model_heldout_{trajectory['scene_id']}.json"),
+                    "checkpoint_sha256": sha256_file(model_path),
+                    "packaged_checkpoint_sha256": sha256_file(public_model_root / f"model_heldout_{trajectory['scene_id']}.json"),
                     "training_rows": int(model["training_rows"])
                 }
 
@@ -231,7 +227,10 @@ def verify_controls(reference_root: Path, trajectory_rows: dict[str, dict], audi
 
             predictor = None
             if policy == "FeaturePredictor":
-                payload = read_json(public_model_root / f"model_heldout_{trajectory['scene_id']}.json")
+                payload = read_json(
+                    public_model_root / f"model_heldout_{trajectory['scene_id']}.json",
+                    encoding="utf-8-sig",
+                )
                 predictor = RidgeFeaturePredictor.from_dict(payload["model"])
 
             for action in action_rows:
@@ -263,7 +262,7 @@ def verify_controls(reference_root: Path, trajectory_rows: dict[str, dict], audi
 
                 replayed_selections += 1
 
-    rr = read_json(ROUND_ROBIN_MANIFEST)
+    rr = read_json(ROUND_ROBIN_MANIFEST, encoding="utf-8-sig")
     rr_jobs = {str(item["trajectory_id"]): item for item in rr.get("jobs", [])}
 
     if set(rr_jobs) != set(trajectory_rows):
@@ -309,7 +308,7 @@ def main() -> int:
 
     for trajectory_id in expected_ids:
         audit_path = AUDIT_ROOT / f"{trajectory_id}.json"
-        audit = read_json(audit_path)
+        audit = read_json(audit_path, encoding="utf-8-sig")
         audit_records[trajectory_id] = audit
         if audit.get("status") != "VALIDATED" or audit.get("trajectory_id") != trajectory_id:
             raise ValueError(f"Input audit is not validated for {trajectory_id}")
@@ -359,13 +358,13 @@ def main() -> int:
             "input_manifest_sha256": audit["input_manifest_sha256"],
             "generation_complete_sha256": audit.get("generation_complete_sha256"),
             "input_view_catalog_sha256": audit.get("input_view_catalog_sha256"),
-            "dataset_audit_sha256": sha256(audit_path),
+            "dataset_audit_sha256": sha256_file(audit_path),
             "audit_fingerprint": audit["audit_fingerprint"],
             "reference_spp_by_frame": audit["reference_spp_by_frame"],
             "files": file_rows,
         })
 
-    analysis = read_json(ANALYSIS_MANIFEST)
+    analysis = read_json(ANALYSIS_MANIFEST, encoding="utf-8-sig")
     analysis_sources = {
         "quality_high": RESULTS / "streaming/tables/high_quality_frame_rows.csv",
         "quality_loso": RESULTS / "streaming/tables/loso_quality_frame_rows.csv",
@@ -373,14 +372,14 @@ def main() -> int:
     control_sources = {}
 
     for key, path in analysis_sources.items():
-        digest = sha256(path)
+        digest = sha256_file(path)
 
         if digest != analysis.get("input_aggregate_sha256", {}).get(key):
             raise ValueError(f"Published control source is not hash-locked: {key}")
 
         control_sources[key] = {"path": path.relative_to(ROOT).as_posix(), "sha256": digest, "row_count": len(rows(path))}
 
-    rr_manifest = read_json(ROUND_ROBIN_MANIFEST)
+    rr_manifest = read_json(ROUND_ROBIN_MANIFEST, encoding="utf-8-sig")
 
     if (rr_manifest.get("status") not in {"COMPLETE", "QUALITY_COMPLETE_LATENCY_NOT_RUN"}
         or rr_manifest.get("final_validation", {}).get("status") != "PASS"):
@@ -400,7 +399,7 @@ def main() -> int:
 
     for key, path in rr_source_rows.items():
         expected = next((value for name, value in rr_outputs.items() if name.endswith(rr_suffixes[key])), None)
-        digest = sha256(path)
+        digest = sha256_file(path)
 
         if expected != digest:
             raise ValueError(f"Published Round-Robin source is not hash-locked: {key}")
@@ -428,7 +427,7 @@ def main() -> int:
 
     for candidate in sorted(PLAN_DIR.glob("execution_plan_with_optional_backfill_*.json"),
         key=lambda path: path.stat().st_mtime_ns, reverse=True):
-        candidate_plan = read_json(candidate)
+        candidate_plan = read_json(candidate, encoding="utf-8-sig")
 
         if candidate_plan.get("design", {}).get("runner_config") == config:
             plan_path, plan = candidate, candidate_plan
@@ -443,7 +442,7 @@ def main() -> int:
         "cuda_runtime": Path(os.environ["RESEARCH_CUDART_DLL"]),
     }
 
-    runtime_hashes = {key: sha256(path.resolve()) for key, path in runtime_paths.items() if path.is_file()}
+    runtime_hashes = {key: sha256_file(path.resolve()) for key, path in runtime_paths.items() if path.is_file()}
     if set(runtime_hashes) != set(runtime_paths):
         raise FileNotFoundError("An OIDN/CUDA runtime file is missing from the configured environment")
 
@@ -472,10 +471,10 @@ def main() -> int:
         "design": config["run_definition"],
         "configuration": {
             "path": RUNNER_CONFIG.relative_to(ROOT).as_posix(),
-            "sha256": sha256(RUNNER_CONFIG),
+            "sha256": sha256_file(RUNNER_CONFIG),
             "design_fingerprint": plan["design_fingerprint"],
             "plan_path": plan_path.relative_to(ROOT).as_posix(),
-            "plan_sha256": sha256(plan_path),
+            "plan_sha256": sha256_file(plan_path),
         },
         "software": {
             "python": sys.version.split()[0],
@@ -485,20 +484,20 @@ def main() -> int:
             "git_head": git_value("rev-parse", "HEAD"),
             "worktree_status_sha256": sha256_text(git_value("status", "--porcelain") or ""),
             "source_sha256": {
-                "scheduler": sha256(ROOT / "src/research_pipeline/scheduling/region_selection.py"),
-                "worker": sha256(ROOT / "src/research_pipeline/workers/streaming.py"),
-                "oidn_adapter": sha256(ROOT / "src/research_pipeline/denoising/oidn_capi.py"),
-                "runner": sha256(ROOT / "src/research_pipeline/experiments/scene_expansion_12/runner.py"),
-                "runtime_config": sha256(ROOT / str(config["existing_runtime_config"])),
+                "scheduler": sha256_file(ROOT / "src/research_pipeline/scheduling/region_selection.py"),
+                "worker": sha256_file(ROOT / "src/research_pipeline/workers/streaming.py"),
+                "oidn_adapter": sha256_file(ROOT / "src/research_pipeline/denoising/oidn_capi.py"),
+                "runner": sha256_file(ROOT / "src/research_pipeline/experiments/scene_expansion_12/runner.py"),
+                "runtime_config": sha256_file(ROOT / str(config["existing_runtime_config"])),
             },
             "native_runtime_sha256": runtime_hashes,
             "runner_runtime_preflight": "PASS",
             "environment_variables_required": runtime_variables,
         },
         "manifests": {
-            "streaming_cohort": {"path": COHORT_PATH.relative_to(ROOT).as_posix(), "sha256": sha256(COHORT_PATH)},
-            "analysis": {"path": ANALYSIS_MANIFEST.relative_to(ROOT).as_posix(), "sha256": sha256(ANALYSIS_MANIFEST)},
-            "external_existing_view_catalog_sha256": sha256(view_manifest),
+            "streaming_cohort": {"path": COHORT_PATH.relative_to(ROOT).as_posix(), "sha256": sha256_file(COHORT_PATH)},
+            "analysis": {"path": ANALYSIS_MANIFEST.relative_to(ROOT).as_posix(), "sha256": sha256_file(ANALYSIS_MANIFEST)},
+            "external_existing_view_catalog_sha256": sha256_file(view_manifest),
         },
         "control_sources": control_sources,
         "control_verification": control_verification,

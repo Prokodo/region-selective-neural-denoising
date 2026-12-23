@@ -58,17 +58,19 @@ def _run(job: dict) -> dict:
     validate_oidn_implementation(job["oidn_implementation"])
     device = DefaultDeviceOIDN(Path(job["binary_dir"]))
     env_before = nvidia_snapshot()
+
+    visual_sample = None
     execute_sync_total_ms = 0.0
     source_hashes: dict[str, str] = {}
-    state_rows: list[dict] = []
-    region_rows: list[dict] = []
-    candidate_state_rows: list[dict] = []
-    cache_state_rows: list[dict] = []
-    break_even_rows: list[dict] = []
-    heatmap_rows: list[dict] = []
-    visual_sample = None
     cache_images: dict[str, np.ndarray] = {}
     last_refresh_maps: dict[str, np.ndarray] = {}
+
+    state_rows: list[dict] = []
+    region_rows: list[dict] = []
+    heatmap_rows: list[dict] = []
+    break_even_rows: list[dict] = []
+    cache_state_rows: list[dict] = []
+    candidate_state_rows: list[dict] = []
     schedule_steps = {str(row["id"]): 0 for row in schedules}
 
     def paths_for(frame: int) -> dict[str, Path]:
@@ -77,6 +79,7 @@ def _run(job: dict) -> dict:
             name: source / str(pattern).format(frame=frame)
             for name, pattern in job["input_patterns"].items()
         }
+
         result["motion"] = Path(str(job["motion_vector_pattern"]).format(frame=frame))
         return result
 
@@ -215,7 +218,6 @@ def _run(job: dict) -> dict:
                 cache_image = cache_images[schedule_id]
                 state_hash = cache_digest(cache_image)
                 expected = expected_hashes.get(schedule_id, {}).get(str(frame))
-
                 if not expected:
                     raise ValueError(f"Missing baseline cache hash for {schedule_id}, frame {frame}")
 
@@ -244,8 +246,8 @@ def _run(job: dict) -> dict:
                 reuse_mse = float(np.mean(reuse_error_map, dtype=np.float64))
                 reuse_rmse = float(np.sqrt(reuse_mse))
                 age_map = frame - last_refresh_maps[schedule_id]
-                coverage_data = {}
 
+                coverage_data = {}
                 for coverage_name, regions in candidate_sets.items():
                     mask = np.zeros((height, width), dtype=bool)
                     area_by_id: dict[int, int] = {}
@@ -873,6 +875,7 @@ def _run(job: dict) -> dict:
                 schedule_steps[schedule_id] += 1
 
             previous_color = arrays["color"]
+
     finally:
         device.close()
     return _write_outputs(

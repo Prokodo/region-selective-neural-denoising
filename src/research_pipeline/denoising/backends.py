@@ -243,11 +243,15 @@ class OptixStandaloneBackend:
             encoding="utf-8",
             bufsize=1,
         )
-        assert self.process.stdout is not None
-        ready = self.process.stdout.readline().rstrip("\r\n")
+        process = self.process
+        if process is None or process.stdout is None:
+            self.close()
+            raise RuntimeError("OptiX backend process did not expose a readiness stream")
+
+        ready = process.stdout.readline().rstrip("\r\n")
 
         if not ready.startswith("READY\t"):
-            code = self.process.poll()
+            code = process.poll()
             self.close()
             raise RuntimeError(
                 f"OptiX backend failed to initialize (exit={code}, response={ready!r})"
@@ -450,10 +454,7 @@ class _OptixRegionC(ctypes.Structure):
     ]
 
 
-class _OptixTimingBreakdownC(ctypes.Structure):
-    _fields_ = [
-        (name, ctypes.c_double)
-        for name in (
+_OPTIX_TIMING_FIELD_NAMES = (
             "worker_initialization_wall_ms",
             "cuda_context_initialization_wall_ms",
             "optix_context_stream_setup_wall_ms",
@@ -483,8 +484,11 @@ class _OptixTimingBreakdownC(ctypes.Structure):
             "region_validation_host_ms",
             "native_call_wall_ms",
             "native_other_host_wall_ms",
-        )
-    ]
+)
+
+
+class _OptixTimingBreakdownC(ctypes.Structure):
+    _fields_ = [(name, ctypes.c_double) for name in _OPTIX_TIMING_FIELD_NAMES]
 
 
 class OptixDirectBackend:
@@ -612,7 +616,7 @@ class OptixDirectBackend:
         if code:
             raise RuntimeError("OptiX native timing snapshot could not be read")
 
-        return {name: float(getattr(payload, name)) for name, _ctype in payload._fields_}
+        return {name: float(getattr(payload, name)) for name in _OPTIX_TIMING_FIELD_NAMES}
 
     def _array(self, value: np.ndarray, name: str) -> np.ndarray:
         if self.config is None:
@@ -756,6 +760,7 @@ class OptixDirectBackend:
 
         if self.validate_cache_preservation:
             stage_start = time.perf_counter_ns()
+            assert mask is not None
 
             if not _cache_preserved_outside_mask(output, initial, mask):
                 raise RuntimeError(
@@ -863,12 +868,10 @@ class OidnBackendAdapter:
         if self.config is None:
             raise RuntimeError("OIDN backend is not initialized")
 
-        arrays = tuple(
-            _validate_rgb(array, self.config.width, self.config.height, name)
-            for array, name in zip(
-                (color, albedo, normal),
-                ("color", "albedo", "normal"),
-            )
+        arrays = (
+            _validate_rgb(color, self.config.width, self.config.height, "color"),
+            _validate_rgb(albedo, self.config.width, self.config.height, "albedo"),
+            _validate_rgb(normal, self.config.width, self.config.height, "normal"),
         )
 
         return self._execute(arrays)
@@ -884,12 +887,10 @@ class OidnBackendAdapter:
         if self.config is None:
             raise RuntimeError("OIDN backend is not initialized")
 
-        arrays = tuple(
-            _validate_rgb(array, self.config.width, self.config.height, name)
-            for array, name in zip(
-                (color, albedo, normal),
-                ("color", "albedo", "normal"),
-            )
+        arrays = (
+            _validate_rgb(color, self.config.width, self.config.height, "color"),
+            _validate_rgb(albedo, self.config.width, self.config.height, "albedo"),
+            _validate_rgb(normal, self.config.width, self.config.height, "normal"),
         )
 
         result = _validate_rgb(cache, self.config.width, self.config.height, "cache").copy()
@@ -898,12 +899,19 @@ class OidnBackendAdapter:
             core = _core_rect(item)
             input_rect = item.input_rect if isinstance(item, Region) else core
 
-            crop = tuple(
-                array[
+            crop = (
+                arrays[0][
                     input_rect.y:input_rect.y + input_rect.height,
                     input_rect.x:input_rect.x + input_rect.width,
-                ]
-                for array in arrays
+                ],
+                arrays[1][
+                    input_rect.y:input_rect.y + input_rect.height,
+                    input_rect.x:input_rect.x + input_rect.width,
+                ],
+                arrays[2][
+                    input_rect.y:input_rect.y + input_rect.height,
+                    input_rect.x:input_rect.x + input_rect.width,
+                ],
             )
             filtered = self._execute(crop)
 

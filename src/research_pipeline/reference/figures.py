@@ -9,7 +9,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from ..core.io import read_csv_dicts as _shared_read_csv, sha256_file as _hash_file
+from ..core.io import read_csv_dicts as read_csv, sha256_file
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -17,6 +17,7 @@ EXP = ROOT / "results/reference_512spp"
 OUT = ROOT / "runs/reference_512spp/figures_revalidated_512spp"
 REPORT = ROOT / "runs/reference_512spp/reports/publication_numbers_revalidated_512spp_final.json"
 OLD = resolve_packet_path("reference_512spp/tables/publication_numbers_final.json")
+
 Q = EXP / "tables/quality_frames_512spp.csv"
 QSUM = EXP / "tables/quality_trajectory_summary_512spp.csv"
 OPT = EXP / "tables/optix_quality_revalidation/optix_quality_512spp.csv"
@@ -29,12 +30,6 @@ COLORS = {
 MARKERS = {"FullRUN": "o", "Age/Motion K=1": "s", "Age/Motion K=4": "^", "Age/Motion K=8": "D", "FeaturePredictor K=4": "P"}
 
 
-def sha(path: Path) -> str:
-    return _hash_file(Path(path))
-
-
-def read_csv(path: Path):
-    return _shared_read_csv(path)
 
 
 def write_csv(path: Path, rows, fields):
@@ -65,7 +60,7 @@ def main():
         rel = p.relative_to(ROOT).as_posix()
         expected = source_hashes.get(rel)
 
-        if expected and sha(p) != expected:
+        if expected and sha256_file(p) != expected:
             raise RuntimeError(f"Source hash mismatch: {rel}")
 
     q, qsum, opt = read_csv(Q), read_csv(QSUM), read_csv(OPT)
@@ -91,7 +86,6 @@ def main():
 
     # Figure 2: FP minus Age/Motion at matched K=4, normalized by same-frame FullRUN.
     diffs = []
-
     for dataset, scene in dataset_scene.items():
         if scene not in SCENES:
             continue
@@ -115,7 +109,7 @@ def main():
                 "scene": scene, "dataset_id": dataset, "metric": metric,
                 "AM_mean": am_mean, "FP_mean": fp_mean, "FullRUN_mean": full_mean,
                 "FP_minus_AM_relative_to_FullRUN_percent": 100.0 * (fp_mean - am_mean) / full_mean,
-                "matched_frames": ";".join(shared), "reference_spp": 512
+                "matched_frames": ";".join(str(frame) for frame in shared), "reference_spp": 512
             })
 
     write_csv(OUT / "figure2_fp_am_quality_delta_source.csv", diffs,
@@ -130,7 +124,6 @@ def main():
 
         for i, scene in enumerate(SCENES):
             vals = [r["FP_minus_AM_relative_to_FullRUN_percent"] for r in sub if r["scene"] == scene]
-
             if not vals:
                 continue
 
@@ -149,9 +142,7 @@ def main():
 
         ax.grid(axis="y", alpha=.22)
 
-    fig.suptitle(
-        "Quality change at equal K=4 against the 512-SPP reference\nNegative values favor FeaturePredictor",
-    )
+    fig.suptitle("Quality change at equal K=4 against the 512-SPP reference\nNegative values favor FeaturePredictor",)
     fig.tight_layout()
 
     savefig(fig, "figure2_fp_am_quality_delta_512spp")
@@ -165,30 +156,25 @@ def main():
         ("Age/Motion K=8", "AgeMotion", "8", "48", 8, "AgeMotion_K8"),
         ("FeaturePredictor K=4", "FeaturePredictor", "4", "48", 4, "FeaturePredictor_K4")
     ]
-    datasets = sorted(dataset_scene)
 
+    datasets = sorted(dataset_scene)
     for dataset in datasets:
         scene = dataset_scene[dataset]
-
         if scene not in SCENES:
             continue
 
         full_rows = [r for r in q_index.get((dataset, "FullRUN", "1", "all"), []) if 25 <= int(r["frame"]) <= 39]
-
         if not full_rows:
             continue
 
         full_rmse = np.mean([float(r["rmse"]) for r in full_rows])
-
         for name, policy, kval, halo, tk, tmethod in configs:
             rows = [r for r in q_index.get((dataset, policy, kval, halo), []) if 25 <= int(r["frame"]) <= 39]
-
             if not rows:
                 continue
 
             key_halo = halo
             timing_row = time_index.get((dataset, "HIGH", key_halo, tk, tmethod))
-
             if not timing_row:
                 continue
 
@@ -198,7 +184,13 @@ def main():
                 "rmse_normalized_to_fullrun": float(np.mean([float(r["rmse"]) for r in rows]) / full_rmse),
                 "hdr_rmse_mean": float(np.mean([float(r["rmse"]) for r in rows])),
                 "hdr_flip_mean": float(np.mean([float(r["hdr_flip_mean"]) for r in rows])),
-                "matched_frames": ";".join(sorted({r["frame"] for r in rows}, key=int)),
+                "matched_frames": ";".join(
+                    str(frame)
+                    for frame in sorted(
+                        {row["frame"] for row in rows},
+                        key=int,
+                    )
+                ),
                 "reference_spp": 512, "timing_status": timing_row["timing_validity"]
             })
 
@@ -225,8 +217,7 @@ def main():
 
         if scene == "HFGeometry" and not any(r["scene"] == scene and r["dataset_id"].endswith("camera_cut") and r["method"] == "FullRUN" for r in points):
             ax.text(
-                .02,
-                .03,
+                .02, .03,
                 "FullRUN timing missing for cut sequence",
                 transform=ax.transAxes,
                 fontsize=8,
@@ -237,37 +228,30 @@ def main():
     axs[1, 0].set_ylabel("HDR RMSE / FullRUN HDR RMSE")
     handles, labels = axs[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", ncol=5, bbox_to_anchor=(.5, 1.015), frameon=False)
-    fig.suptitle(
-        "Discrete OIDN HIGH / halo 48 operating points\nQuality rescored at 512 nominal SPP; timing reused from validated process runs",
-        y=1.08,
-    )
+    fig.suptitle("Discrete OIDN HIGH / halo 48 operating points\nQuality rescored at 512 nominal SPP; timing reused from validated process runs", y=1.08)
     fig.tight_layout()
 
     savefig(fig, "figure3_quality_latency_512spp")
 
     # Figure 4/5: per-frame cut recovery ratios on the new reference.
     for metric, col, stem, ylabel in (
-            ("RMSE", "rmse", "figure4_camera_cut_rmse_ratio_512spp", "HDR RMSE / same-frame FullRUN"),
-            ("HDR-FLIP", "hdr_flip_mean", "figure5_camera_cut_hdr_flip_ratio_512spp", "HDR-FLIP / same-frame FullRUN")
+        ("RMSE", "rmse", "figure4_camera_cut_rmse_ratio_512spp", "HDR RMSE / same-frame FullRUN"),
+        ("HDR-FLIP", "hdr_flip_mean", "figure5_camera_cut_hdr_flip_ratio_512spp", "HDR-FLIP / same-frame FullRUN")
     ):
         cut_datasets = {}
-
         for r in q:
             if r["sequence_type"] == "camera_cut" and r["quality_mode"] == "HIGH" and r["frame"] in {str(i) for i in range(33, 40)}:
                 cut_datasets.setdefault(r["dataset_id"], r["scene_id"])
 
         source = []
         fig, axs = plt.subplots(2, 3, figsize=(12.7, 7.4), sharey=True)
-
         for ax, scene in zip(axs.flat, SCENES):
             dataset = next((ds for ds, sc in cut_datasets.items() if sc == scene), None)
-
             if dataset is None:
                 ax.set_visible(False)
                 continue
 
             baseline = {}
-
             for r in q:
                 if (
                     r["dataset_id"] == dataset
@@ -279,8 +263,8 @@ def main():
                     baseline[int(r["frame"])] = float(r[col])
 
             for method, policy, budget, halo in (
-                    ("Age/Motion K=4", "AgeMotion", "4", "48"),
-                    ("FeaturePredictor K=4", "FeaturePredictor", "4", "48")
+                ("Age/Motion K=4", "AgeMotion", "4", "48"),
+                ("FeaturePredictor K=4", "FeaturePredictor", "4", "48")
             ):
                 vals = [
                     r
@@ -342,8 +326,8 @@ def main():
             "figure2_fp_am_quality_delta_512spp", "figure3_quality_latency_512spp",
             "figure4_camera_cut_rmse_ratio_512spp", "figure5_camera_cut_hdr_flip_ratio_512spp"
         ],
-        "source_sha256": {p.relative_to(ROOT).as_posix(): sha(p) for p in source_files},
-        "generation_script_sha256": sha(Path(__file__)),
+        "source_sha256": {p.relative_to(ROOT).as_posix(): sha256_file(p) for p in source_files},
+        "generation_script_sha256": sha256_file(Path(__file__)),
     }
 
     (OUT / "metadata.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
@@ -351,7 +335,7 @@ def main():
 
     for p in sorted(OUT.iterdir()):
         if p.is_file() and p.name != "SHA256SUMS.txt":
-            manifest.append(f"{sha(p)}  {p.name}")
+            manifest.append(f"{sha256_file(p)}  {p.name}")
 
     (OUT / "SHA256SUMS.txt").write_text("\n".join(manifest) + "\n", encoding="ascii")
 

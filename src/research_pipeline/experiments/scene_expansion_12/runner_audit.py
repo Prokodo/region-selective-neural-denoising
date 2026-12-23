@@ -2,6 +2,7 @@ import csv
 import os
 from pathlib import Path
 from typing import Any
+from ...core.io import sha256_file
 from .runner import (
     EXPECTED_FRAMES,
     NEW_SCENE_IDS,
@@ -18,7 +19,6 @@ from .runner import (
     _load_documents,
     _rooted,
     _scene_and_job_indexes,
-    _sha,
     _source_experiment_root,
     load_configuration,
     resolve_trajectory,
@@ -114,11 +114,19 @@ def static_audit(config_path: Path, *, load_documents=None) -> dict:
         resolved = path.resolve() if path is not None else None
         available = bool(resolved and (resolved.is_dir() if directory else resolved.is_file()))
         status = "PRESENT_NOT_VALIDATED" if available else ("MISSING_UNVERIFIED" if resolved else "NOT_CONFIGURED")
-        record = {"dependency": dependency, "path": str(resolved) if resolved else None, "status": status, "required_for": purpose}
+        record = {
+            "dependency": dependency,
+            "path": str(resolved) if resolved else None,
+            "status": status,
+            "required_for": purpose,
+        }
         external_dependencies[(dependency, record["path"])] = record
 
     published_evidence = combined.get("published_result_evidence", {})
-    published_counts: dict[str, Any] = {"status": "NOT_VALIDATED", "raw_inputs_distributed": published_evidence.get("raw_inputs_distributed")}
+    published_counts: dict[str, Any] = {
+        "status": "NOT_VALIDATED",
+        "raw_inputs_distributed": published_evidence.get("raw_inputs_distributed"),
+    }
     expected_backfill_id = "dynamic_occlusion_lateral_pan_prepared_only"
 
     if (published_evidence.get("backfill_trajectory_id") != expected_backfill_id
@@ -199,7 +207,10 @@ def static_audit(config_path: Path, *, load_documents=None) -> dict:
             "published geometry-v2 quality results cover 24 trajectories and 384 frame states, including the later DynamicOcclusion backfill",
         )
         checks.append(
-            "published timing results cover 24 trajectories and 96 reporting states at frames 33, 34, 37, and 39; raw backfill inputs are not distributed",
+            (
+                "published timing results cover 24 trajectories and 96 reporting "
+                "states at frames 33, 34, 37, and 39; raw backfill inputs are not distributed"
+            ),
         )
     except (OSError, ValueError, KeyError, csv.Error) as exc:
         errors.append(f"Published trajectory-result evidence is invalid: {exc}")
@@ -232,7 +243,7 @@ def static_audit(config_path: Path, *, load_documents=None) -> dict:
     if not transfer_model or not transfer_model.is_file() or not transfer_model_sha256:
         mark_unverified_external("feature_predictor.transfer_model", transfer_model,
             "FeaturePredictor inference and full reproduction")
-    elif _sha(transfer_model) != str(transfer_model_sha256).lower():
+    elif sha256_file(transfer_model) != str(transfer_model_sha256).lower():
         errors.append("Distributed six-to-six FeaturePredictor model SHA-256 differs")
     else:
         checks.append("distributed six-to-six FeaturePredictor model SHA-256 verified")
@@ -309,25 +320,39 @@ def static_audit(config_path: Path, *, load_documents=None) -> dict:
                 errors.append(f"trajectory kind is unsupported: {row['dataset_id']}")
 
             if declared:
-                if (declared.get("scene_id") != job.get("scene_id") or declared.get("kind") != job.get("kind")
+                if (
+                    declared.get("scene_id") != job.get("scene_id")
+                    or declared.get("kind") != job.get("kind")
                     or int(declared.get("input_seed", -1)) != int(job.get("input_seed", -2))
-                    or declared.get("lighting_change") != job.get("lighting")):
+                    or declared.get("lighting_change") != job.get("lighting")
+                ):
                     errors.append(f"trajectory registry disagrees with capture job: {row['dataset_id']}")
 
                 camera = job.get("input_motion", {})
 
                 if job.get("kind") == "camera_cut":
-                    if (camera.get("sequence") != "camera_cut"
-                        or int(camera.get("cut_frame", -1)) != int(documents["trajectory_manifest"].get("camera_cut", {}).get("callback_threshold_frame", -2))
-                        or float(camera.get("amplitude_m", -1)) != float(declared.get("cut_amplitude_m", -2))):
+                    if (
+                        camera.get("sequence") != "camera_cut"
+                        or int(camera.get("cut_frame", -1))
+                        != int(documents["trajectory_manifest"].get(
+                            "camera_cut", {}
+                        ).get("callback_threshold_frame", -2))
+                        or float(camera.get("amplitude_m", -1))
+                        != float(declared.get("cut_amplitude_m", -2))
+                    ):
                         errors.append(
                             f"camera-cut schedule disagrees across trajectory/capture registries: {row['dataset_id']}",
                         )
                 elif job.get("kind") == "lateral_pan":
-                    if (camera.get("sequence") != "lateral_pan"
-                        or int(camera.get("start_frame", -1)) != int(declared.get("pan_start_frame", -2))
-                        or int(camera.get("period_frames", -1)) != int(declared.get("period_frames", -2))
-                        or float(camera.get("amplitude_m", -1)) != float(declared.get("pan_amplitude_m", -2))):
+                    if (
+                        camera.get("sequence") != "lateral_pan"
+                        or int(camera.get("start_frame", -1))
+                        != int(declared.get("pan_start_frame", -2))
+                        or int(camera.get("period_frames", -1))
+                        != int(declared.get("period_frames", -2))
+                        or float(camera.get("amplitude_m", -1))
+                        != float(declared.get("pan_amplitude_m", -2))
+                    ):
                         errors.append(
                             f"lateral-pan schedule disagrees across trajectory/capture registries: {row['dataset_id']}",
                         )
@@ -352,7 +377,10 @@ def static_audit(config_path: Path, *, load_documents=None) -> dict:
 
                 if not animation.get("reference_hold_animation_usda"):
                     errors.append(f"animated reference-pose asset is not declared: {row['dataset_id']}")
-                elif str(animation.get("reference_hold_animation_usda")) != str(declared_animation.get("reference_hold_animation_usda")):
+                elif (
+                    str(animation.get("reference_hold_animation_usda"))
+                    != str(declared_animation.get("reference_hold_animation_usda"))
+                ):
                     errors.append(f"animated reference pose differs across registries: {row['dataset_id']}")
                 else:
                     hold_path = _rooted(animation["reference_hold_animation_usda"])
@@ -455,7 +483,7 @@ def static_audit(config_path: Path, *, load_documents=None) -> dict:
 
             if not source.is_file():
                 mark_unverified_external(env_key, source, "pinned FeaturePredictor training provenance")
-            elif _sha(source) != str(expected_hash).lower():
+            elif sha256_file(source) != str(expected_hash).lower():
                 errors.append(f"Pinned original six-scene predictor label hash differs: {path_key}")
 
     analysis = documents["analysis_manifest"]
@@ -485,13 +513,22 @@ def static_audit(config_path: Path, *, load_documents=None) -> dict:
     if list(map(int, defaults.get("frames", []))) != list(EXPECTED_FRAMES):
         errors.append("reference/input generation frames do not match the shared frame window")
 
-    if defaults.get("input", {}).get("spp") != 1 or set(defaults.get("input", {}).get("aovs", [])) != {"albedo", "normal", "motion_vector"}:
+    input_defaults = defaults.get("input", {})
+    required_aovs = {"albedo", "normal", "motion_vector"}
+    if (
+        input_defaults.get("spp") != 1
+        or set(input_defaults.get("aovs", [])) != required_aovs
+    ):
         errors.append("input capture does not declare 1-SPP color with the required guide/motion AOVs")
 
     reference = defaults.get("reference", {})
 
-    if (reference.get("realization_a_spp") != 256 or reference.get("realization_b_spp") != 256
-        or reference.get("combined_nominal_spp") != 512 or reference.get("combine") != "arithmetic_mean_linear_hdr_rgb"):
+    if (
+        reference.get("realization_a_spp") != 256
+        or reference.get("realization_b_spp") != 256
+        or reference.get("combined_nominal_spp") != 512
+        or reference.get("combine") != "arithmetic_mean_linear_hdr_rgb"
+    ):
         errors.append(
             "reference capture matrix does not declare two 256-SPP realizations and a linear-HDR mean",
         )
@@ -561,7 +598,10 @@ def static_audit(config_path: Path, *, load_documents=None) -> dict:
         "status": "STATIC_CONFIG_READY_UNTESTED" if not errors else "STATIC_CONFIG_INCOMPLETE",
         "configuration_path": str(_rooted(config_path)),
         "checks": checks, "errors": errors,
-        "unverified_external_dependencies": sorted(external_dependencies.values(), key=lambda item: (item["dependency"], item["path"] or "")),
+        "unverified_external_dependencies": sorted(
+            external_dependencies.values(),
+            key=lambda item: (item["dependency"], item["path"] or ""),
+        ),
         "counts": {
             "new_scenes": len(scene_rows), "primary_trajectories": len(trajectories),
             "new_scene_trajectories": len(new_rows),

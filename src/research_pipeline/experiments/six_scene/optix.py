@@ -6,24 +6,23 @@ import shutil
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
+from ...core.io import sha256_file, utc_now
 
 import cv2
 import numpy as np
 
 from .confirmatory import (
     ROOT,
-    _atomic_json,
-    _design_fingerprint,
-    _load_config,
-    _output_root,
-    _read_state,
-    _registry,
-    _runtime_paths,
-    _sha256,
-    _utc,
-    _validate_replay_hardware,
-    _write_csv,
-    _write_state,
+    atomic_json as _atomic_json,
+    compute_design_fingerprint as _design_fingerprint,
+    load_config as _load_config,
+    output_root as _output_root,
+    read_state as _read_state,
+    load_registry as _registry,
+    runtime_paths as _runtime_paths,
+    validate_replay_hardware as _validate_replay_hardware,
+    write_csv as _write_csv,
+    write_state as _write_state,
 )
 from ...denoising.native_runtime import nvidia_snapshot
 from ...data.generation import capture_one_seed, read_exr_rgb
@@ -39,7 +38,17 @@ def optix_doctor() -> dict:
     out = _output_root(config)
     sdk_root = ROOT / "vendor" / "Falcor" / "external" / "packman" / "optix"
     header = sdk_root / "include" / "optix.h"
-    plugin = ROOT / "vendor" / "Falcor" / "build" / "windows-vs2022" / "bin" / "Release" / "plugins" / "OptixDenoiser.dll"
+    plugin = (
+        ROOT
+        / "vendor"
+        / "Falcor"
+        / "build"
+        / "windows-vs2022"
+        / "bin"
+        / "Release"
+        / "plugins"
+        / "OptixDenoiser.dll"
+    )
     runtime_bin, mogwai, native_script = _runtime_paths()
     header_text = header.read_text(encoding="utf-8", errors="replace") if header.is_file() else ""
     version_match = re.search(r"#define\s+OPTIX_VERSION\s+(\d+)", header_text)
@@ -48,7 +57,13 @@ def optix_doctor() -> dict:
     nvcc_output = None
 
     if nvcc:
-        result = subprocess.run([nvcc, "--version"], capture_output=True, text=True, timeout=30, check=False)
+        result = subprocess.run(
+            [nvcc, "--version"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
         nvcc_output = (result.stdout + result.stderr).strip()
 
     windows_root = Path(os.environ.get("SystemRoot", r"C:\Windows"))
@@ -85,22 +100,29 @@ def optix_doctor() -> dict:
         "status": "READY_FOR_FULLFRAME_TECHNICAL_PILOT" if required_present else "BLOCKED",
         "optix_sdk": {
             "root": str(sdk_root.resolve()), "header": str(header.resolve()) if header.exists() else None,
-            "header_version_integer": optix_version, "version": ".".join(map(str, sdk_major_minor)) if sdk_major_minor else None,
-            "preferred_version": "9.1", "preferred_version_available": bool(sdk_major_minor == (9, 1)),
+            "header_version_integer": optix_version,
+            "version": (
+                ".".join(map(str, sdk_major_minor))
+                if sdk_major_minor
+                else None
+            ),
+            "preferred_version": "9.1",
+            "preferred_version_available": bool(sdk_major_minor == (9, 1)),
             "license_info_present": sdk_license.is_file(), "eula_present": sdk_eula.is_file(),
             "redistribution": "SDK files are local licensed dependencies and are not added to the reproduction package."
         },
         "cuda": {"nvcc": nvcc, "version_output": nvcc_output},
         "runtime": {
             "nvoptix_dll": str(runtime_dll.resolve()) if runtime_dll else None,
-            "file_version": runtime_version, "sha256": _sha256(runtime_dll) if runtime_dll else None
+            "file_version": runtime_version, "sha256": sha256_file(runtime_dll) if runtime_dll else None
         },
         "driver_and_gpu_snapshot": snapshot,
         "falcor": {
-            "mogwai": str(mogwai.resolve()), "mogwai_sha256": _sha256(mogwai),
-            "runtime_bin": str(runtime_bin.resolve()), "optix_plugin": str(plugin.resolve()) if plugin.is_file() else None,
-            "optix_plugin_sha256": _sha256(plugin) if plugin.is_file() else None,
-            "capture_script": str(native_script.resolve()), "capture_script_sha256": _sha256(native_script)
+            "mogwai": str(mogwai.resolve()), "mogwai_sha256": sha256_file(mogwai),
+            "runtime_bin": str(runtime_bin.resolve()),
+            "optix_plugin": str(plugin.resolve()) if plugin.is_file() else None,
+            "optix_plugin_sha256": sha256_file(plugin) if plugin.is_file() else None,
+            "capture_script": str(native_script.resolve()), "capture_script_sha256": sha256_file(native_script)
         },
         "timing_validity": "EXPLORATORY_WDDM",
     }
@@ -121,7 +143,11 @@ def run_optix_technical_pilot(*, force: bool = False) -> tuple[int, dict]:
     env_report = optix_doctor()
 
     if env_report["status"] != "READY_FOR_FULLFRAME_TECHNICAL_PILOT":
-        return 2, {"status": "BLOCKED", "reason": "Required local OptiX/Falcor files are missing", "doctor": env_report}
+        return 2, {
+            "status": "BLOCKED",
+            "reason": "Required local OptiX/Falcor files are missing",
+            "doctor": env_report,
+        }
 
     registry = _registry(config)
     dataset_id = "extension_hf_geometry_lateral_pan"
@@ -132,7 +158,7 @@ def run_optix_technical_pilot(*, force: bool = False) -> tuple[int, dict]:
 
     manifest_path = Path(entry["input_manifest"])
 
-    if _sha256(manifest_path) != entry.get("input_manifest_sha256"):
+    if sha256_file(manifest_path) != entry.get("input_manifest_sha256"):
         raise ValueError(f"Input manifest hash mismatch: {manifest_path}")
 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -161,7 +187,7 @@ def run_optix_technical_pilot(*, force: bool = False) -> tuple[int, dict]:
         generation = json.loads(generation_path.read_text(encoding="utf-8"))
         expected_scene_hash = generation.get("scene_sha256") or generation.get("source_scene_sha256")
 
-    scene_hash = _sha256(scene_path)
+    scene_hash = sha256_file(scene_path)
 
     if expected_scene_hash and scene_hash != expected_scene_hash:
         raise ValueError("Registered scene source hash differs from the pilot capture scene")
@@ -170,38 +196,48 @@ def run_optix_technical_pilot(*, force: bool = False) -> tuple[int, dict]:
     payload = {
         "experiment_id": config["experiment"]["id"], "parent_design_fingerprint": design_fingerprint,
         "phase": "optix_fullframe_technical_pilot", "dataset_id": dataset_id, "frames": frames,
-        "pilot_source_sha256": _sha256(Path(__file__).resolve()),
-        "input_manifest_sha256": _sha256(manifest_path), "source_capture_config_sha256": _sha256(source_config_path),
+        "pilot_source_sha256": sha256_file(Path(__file__).resolve()),
+        "input_manifest_sha256": sha256_file(manifest_path), "source_capture_config_sha256": sha256_file(source_config_path),
         "source_scene_sha256": scene_hash, "optix_sdk_version": env_report["optix_sdk"]["version"],
         "optix_plugin_sha256": env_report["falcor"]["optix_plugin_sha256"],
         "mogwai_sha256": env_report["falcor"]["mogwai_sha256"],
-        "capture_script_sha256": _sha256(native_script), "model": "HDR", "guides": ["albedo", "normal"],
+        "capture_script_sha256": sha256_file(native_script), "model": "HDR", "guides": ["albedo", "normal"],
         "temporal": False, "upscale2x": False, "regions": "full-frame only; no regional conclusions",
     }
-    fingerprint = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+    fingerprint_payload = json.dumps(
+        payload,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    fingerprint = hashlib.sha256(fingerprint_payload.encode("utf-8")).hexdigest()
     previous = state.get("stages", {}).get("optix_pilot", {})
 
     if not force and previous.get("status") == "COMPLETE" and previous.get("unit_fingerprint") == fingerprint:
         summary_path = Path(previous.get("summary_path", ""))
 
-        if summary_path.is_file() and _sha256(summary_path) == previous.get("summary_sha256"):
+        if summary_path.is_file() and sha256_file(summary_path) == previous.get("summary_sha256"):
             result = json.loads(summary_path.read_text(encoding="utf-8"))
             capture_validation_path = Path(result.get("source_capture", {}).get("capture_validation", ""))
             artifacts_valid = all(
-                Path(item["path"]).is_file() and _sha256(Path(item["path"])) == item["sha256"]
+                Path(item["path"]).is_file()
+                and sha256_file(Path(item["path"])) == item["sha256"]
                 for item in result.get("artifacts", [])
             )
             capture_validation_valid = (
                 capture_validation_path.is_file()
-                and _sha256(capture_validation_path) == result.get("capture_validation_sha256")
+                and sha256_file(capture_validation_path) == result.get("capture_validation_sha256")
             )
 
             if artifacts_valid and capture_validation_valid:
                 return 0, {
-                    "status": "COMPLETE", "resumed": True,
+                    "status": "COMPLETE",
+                    "resumed": True,
                     "summary_path": str(summary_path.resolve()),
                     "fingerprint": fingerprint, "frames": frames,
-                    "validated_quality_frames": sum(row.get("quality_validity") == "VALIDATED_REFERENCE" for row in result.get("quality", [])),
+                    "validated_quality_frames": sum(
+                        row.get("quality_validity") == "VALIDATED_REFERENCE"
+                        for row in result.get("quality", [])
+                    ),
                     "regional_status": result.get("regional_status"),
                     "timing_validity": "NOT_MEASURED"
                 }
@@ -210,7 +246,7 @@ def run_optix_technical_pilot(*, force: bool = False) -> tuple[int, dict]:
     attempt_dir = out / "pilot" / "optix_fullframe" / attempt_id
     attempt_dir.mkdir(parents=True, exist_ok=False)
     state.setdefault("stages", {})["optix_pilot"] = {
-        "status": "RUNNING", "unit_fingerprint": fingerprint, "started_utc": _utc(),
+        "status": "RUNNING", "unit_fingerprint": fingerprint, "started_utc": utc_now(),
         "attempt_dir": str(attempt_dir.resolve()), "dataset_id": dataset_id, "frames": frames,
         "payload": payload
     }
@@ -244,11 +280,11 @@ def run_optix_technical_pilot(*, force: bool = False) -> tuple[int, dict]:
         quality_rows = []
         parity_rows = []
         capture_validation_path = Path(capture["capture_validation"])
-        artifacts = [{"path": str(capture_validation_path.resolve()), "sha256": _sha256(capture_validation_path)}]
+        artifacts = [{"path": str(capture_validation_path.resolve()), "sha256": sha256_file(capture_validation_path)}]
 
         for row in capture_validation["files"]:
             path = Path(row["path"])
-            artifacts.append({"path": str(path.resolve()), "sha256": _sha256(path)})
+            artifacts.append({"path": str(path.resolve()), "sha256": sha256_file(path)})
 
         for frame in frames:
             reference_entry = manifest["frames"][str(frame)]
@@ -266,7 +302,11 @@ def run_optix_technical_pilot(*, force: bool = False) -> tuple[int, dict]:
                 got = cv2.imread(str(produced), cv2.IMREAD_UNCHANGED)
                 original = cv2.imread(str(expected), cv2.IMREAD_UNCHANGED)
 
-                if got is None or original is None or got.shape != original.shape:
+                if (
+                    got is None
+                    or original is None
+                    or got.shape != original.shape
+                ):
                     raise ValueError(f"OptiX pilot AOV parity read/shape failure for frame={frame}, aov={key}")
 
                 difference = np.asarray(got, np.float32) - np.asarray(original, np.float32)
@@ -274,11 +314,18 @@ def run_optix_technical_pilot(*, force: bool = False) -> tuple[int, dict]:
                     "exact_pixel_match": bool(np.array_equal(got, original)),
                     "max_absolute_difference": float(np.max(np.abs(difference))),
                     "mean_squared_difference": float(np.mean(np.square(difference))),
-                    "source_sha256": _sha256(expected), "replayed_sha256": _sha256(produced)
+                    "source_sha256": sha256_file(expected),
+                    "replayed_sha256": sha256_file(produced),
                 }
 
             parity_rows.append(
-                {"frame": frame, "aovs": parity, "all_exact": all(item["exact_pixel_match"] for item in parity.values())},
+                {
+                    "frame": frame,
+                    "aovs": parity,
+                    "all_exact": all(
+                        item["exact_pixel_match"] for item in parity.values()
+                    ),
+                },
             )
             denoised_path = Path(captured[(frame, "OptixDenoiser", "output")]["path"])
             denoised = read_exr_rgb(denoised_path, int(entry["resolution"][0]), int(entry["resolution"][1]))
@@ -291,12 +338,16 @@ def run_optix_technical_pilot(*, force: bool = False) -> tuple[int, dict]:
                 "denoiser_model": "HDR spatial", "denoiser_sdk": env_report["optix_sdk"]["version"],
                 "dataset_id": dataset_id, "scene_id": entry["scene_id"], "sequence_id": entry["sequence_id"],
                 "frame": frame, "reference_kind": "independent_pathtracer_monte_carlo_mean",
-                "reference_sha256": _sha256(reference_path), "denoised_sha256": _sha256(denoised_path),
+                "reference_sha256": sha256_file(reference_path), "denoised_sha256": sha256_file(denoised_path),
                 "hdr_mse": float(np.mean(np.square(difference))),
                 "hdr_rmse": float(np.sqrt(np.mean(np.square(difference)))),
                 "hdr_flip_mean": flip["mean"], "hdr_flip_parameters": json.dumps(flip["parameters"], sort_keys=True),
                 "input_aov_exact_match": parity_rows[-1]["all_exact"],
-                "quality_validity": "VALIDATED_REFERENCE" if parity_rows[-1]["all_exact"] else "INCONCLUSIVE_INPUT_PARITY_MISMATCH",
+                "quality_validity": (
+                    "VALIDATED_REFERENCE"
+                    if parity_rows[-1]["all_exact"]
+                    else "INCONCLUSIVE_INPUT_PARITY_MISMATCH"
+                ),
             })
 
         _write_csv(attempt_dir / "optix_pilot_quality.csv", quality_rows)
@@ -320,7 +371,7 @@ def run_optix_technical_pilot(*, force: bool = False) -> tuple[int, dict]:
             attempt_dir / "optix_pilot_quality.csv",
             attempt_dir / "optix_pilot_input_parity.csv",
         ):
-            artifacts.append({"path": str(output_path.resolve()), "sha256": _sha256(output_path)})
+            artifacts.append({"path": str(output_path.resolve()), "sha256": sha256_file(output_path)})
 
         status_value = (
             "COMPLETE"
@@ -330,9 +381,9 @@ def run_optix_technical_pilot(*, force: bool = False) -> tuple[int, dict]:
         summary = {
             "schema": "optix_fullframe_technical_pilot_v1", "status": status_value,
             "unit_fingerprint": fingerprint, "payload": payload,
-            "sdk_environment": env_report, "dataset_manifest_sha256": _sha256(manifest_path),
+            "sdk_environment": env_report, "dataset_manifest_sha256": sha256_file(manifest_path),
             "source_scene_sha256": scene_hash, "source_capture": capture,
-            "capture_validation_sha256": _sha256(Path(capture["capture_validation"])),
+            "capture_validation_sha256": sha256_file(Path(capture["capture_validation"])),
             "input_aov_parity": parity_rows, "quality": quality_rows,
             "artifacts": artifacts,
             "regional_status": "NOT_RUN",
@@ -342,9 +393,9 @@ def run_optix_technical_pilot(*, force: bool = False) -> tuple[int, dict]:
         stage_status = "COMPLETE" if status_value == "COMPLETE" else "INCONCLUSIVE"
         state = _read_state(config)
         state["stages"]["optix_pilot"] = {
-            "status": stage_status, "finished_utc": _utc(), "unit_fingerprint": fingerprint,
+            "status": stage_status, "finished_utc": utc_now(), "unit_fingerprint": fingerprint,
             "attempt_dir": str(attempt_dir.resolve()), "summary_path": str(summary_path.resolve()),
-            "summary_sha256": _sha256(summary_path), "frames": frames,
+            "summary_sha256": sha256_file(summary_path), "frames": frames,
             "input_aov_exact_frames": sum(row["all_exact"] for row in parity_rows),
             "validated_quality_frames": sum(row["quality_validity"] == "VALIDATED_REFERENCE" for row in quality_rows),
             "regional_status": summary["regional_status"], "timing_validity": "EXPLORATORY_WDDM_NOT_USED_FOR_COMPARISON"
@@ -362,7 +413,7 @@ def run_optix_technical_pilot(*, force: bool = False) -> tuple[int, dict]:
     except Exception as exc:
         state = _read_state(config)
         state.setdefault("stages", {})["optix_pilot"] = {
-            "status": "BLOCKED", "finished_utc": _utc(), "unit_fingerprint": fingerprint,
+            "status": "BLOCKED", "finished_utc": utc_now(), "unit_fingerprint": fingerprint,
             "attempt_dir": str(attempt_dir.resolve()), "dataset_id": dataset_id, "frames": frames,
             "error_type": type(exc).__name__, "error": str(exc)
         }

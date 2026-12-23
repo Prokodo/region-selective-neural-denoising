@@ -8,15 +8,12 @@ from pathlib import Path
 import yaml
 
 from ...data.catalog import resolve_path
-from ...core.io import read_csv_dicts as _shared_read_csv, sha256_file as _hash_file
+from ...core.io import read_csv_dicts as _read_csv, sha256_file
 
 
 ROOT = Path(__file__).resolve().parents[4]
 CONFIG_PATH = ROOT / "configs" / "experiments" / "cross_denoiser.yaml"
 
-
-def _sha256(path: Path) -> str:
-    return _hash_file(Path(path))
 
 
 def _atomic_text(path: Path, value: str) -> None:
@@ -38,9 +35,6 @@ def _atomic_text(path: Path, value: str) -> None:
 def _atomic_json(path: Path, value: dict) -> None:
     _atomic_text(path, json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False))
 
-
-def _read_csv(path: Path) -> list[dict]:
-    return _shared_read_csv(path)
 
 
 def _write_csv(path: Path, rows: list[dict]) -> None:
@@ -67,10 +61,10 @@ def _write_sha256sums(path: Path, files: list[Path]) -> str:
         except ValueError:
             label = str(item)
 
-        rows.append(f"{_sha256(item)}  {label}")
+        rows.append(f"{sha256_file(item)}  {label}")
 
     _atomic_text(path, "\n".join(rows))
-    return _sha256(path)
+    return sha256_file(path)
 
 
 def _project_path(value: str | Path) -> Path:
@@ -103,16 +97,31 @@ def _optix_regional_adapter_gaps(cpp: str, header: str) -> list[str]:
     if "mSpatialGrid == 4 && mSpatialActiveTiles == 4" in cpp:
         gaps.append("fixed_4x4_four_active_tiles")
 
-    if "std::array<uint32_t, 4> spatialTileIdsFromMask" in cpp and "std::array<uint32_t, 4> mSpatialBenchmarkTileIds" in header:
+    has_fixed_id_selection = (
+        "std::array<uint32_t, 4> spatialTileIdsFromMask" in cpp
+        and "std::array<uint32_t, 4> mSpatialBenchmarkTileIds" in header
+    )
+
+    if has_fixed_id_selection:
         gaps.append("fixed_four_id_selection_mask")
 
     if 'mReuseMode == "reproject" && mDenoiser.modelKind' in cpp:
         gaps.append("no_direct_stale_cache_regional_mode")
 
-    if not any(token in cpp or token in header for token in ("spatialSelectionSchedule", "spatialRegionSchedule")):
+    has_external_schedule = any(
+        token in cpp or token in header
+        for token in ("spatialSelectionSchedule", "spatialRegionSchedule")
+    )
+
+    if not has_external_schedule:
         gaps.append("no_external_per_frame_region_schedule")
 
-    if not any(token in cpp or token in header for token in ("spatialCoreWidth", "spatialCoreSize")):
+    has_core_geometry = any(
+        token in cpp or token in header
+        for token in ("spatialCoreWidth", "spatialCoreSize")
+    )
+
+    if not has_core_geometry:
         gaps.append("no_160x160_core_geometry_property")
 
     return gaps
@@ -125,20 +134,27 @@ def generate_optix_integration_audit() -> dict:
     ext_cfg = yaml.safe_load(
         (ROOT / "configs" / "experiments" / "six_scene_extension.yaml").read_text(encoding="utf-8"),
     )
-    from ..six_scene.confirmatory import _output_root
-    ext_root = _output_root(ext_cfg)
+    from ..six_scene.confirmatory import output_root
+    ext_root = output_root(ext_cfg)
     report_dir = cross_root / "reports"
     report_dir.mkdir(parents=True, exist_ok=True)
 
     environment_path = ext_root / "reports" / "optix_environment.json"
-    environment = json.loads(environment_path.read_text(encoding="utf-8")) if environment_path.is_file() else {}
+    environment = (
+        json.loads(environment_path.read_text(encoding="utf-8"))
+        if environment_path.is_file()
+        else {}
+    )
 
     source_dir = ROOT / "src" / "optix_denoiser"
     cpp_paths = sorted(source_dir.rglob("*.cpp"))
     header_paths = sorted(source_dir.rglob("*.h"))
     cpp_path = source_dir / "OptixDenoiser.cpp"
     header_path = ROOT / "src" / "optix_denoiser" / "OptixDenoiser.h"
-    cpp_files = {path.relative_to(source_dir).as_posix(): path.read_text(encoding="utf-8") for path in cpp_paths}
+    cpp_files = {
+        path.relative_to(source_dir).as_posix(): path.read_text(encoding="utf-8")
+        for path in cpp_paths
+    }
     header_files = {
         path.relative_to(source_dir).as_posix(): path.read_text(encoding="utf-8")
         for path in header_paths
@@ -149,9 +165,17 @@ def generate_optix_integration_audit() -> dict:
     lock = json.loads(lock_path.read_text(encoding="utf-8")) if lock_path.is_file() else {}
 
     state_path = ext_root / "checkpoints" / "extension_state.json"
-    state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file() else {"stages": {}}
+    state = (
+        json.loads(state_path.read_text(encoding="utf-8"))
+        if state_path.is_file()
+        else {"stages": {}}
+    )
     pilot_stage = state.get("stages", {}).get("optix_pilot", {})
-    pilot_summary_path = Path(pilot_stage.get("summary_path", "")) if pilot_stage.get("summary_path") else None
+    pilot_summary_path = (
+        Path(pilot_stage["summary_path"])
+        if pilot_stage.get("summary_path")
+        else None
+    )
     pilot = (
         json.loads(pilot_summary_path.read_text(encoding="utf-8"))
         if pilot_summary_path and pilot_summary_path.is_file()
@@ -161,19 +185,22 @@ def generate_optix_integration_audit() -> dict:
         pilot_summary_path
         and pilot_summary_path.is_file()
         and pilot.get('status') == 'COMPLETE'
-        and _sha256(pilot_summary_path) == pilot_stage.get('summary_sha256')
+        and sha256_file(pilot_summary_path) == pilot_stage.get('summary_sha256')
     )
 
     if pilot_summary_valid:
         for item in pilot.get("artifacts", []):
             path = Path(item["path"])
 
-            if not path.is_file() or _sha256(path) != item.get("sha256"):
+            if not path.is_file() or sha256_file(path) != item.get("sha256"):
                 pilot_summary_valid = False
                 break
 
     pilot_aov_exact = sum(bool(row.get("all_exact")) for row in pilot.get("input_aov_parity", []))
-    pilot_quality_valid = sum((row.get('quality_validity') == 'VALIDATED_REFERENCE' for row in pilot.get('quality', [])))
+    pilot_quality_valid = sum(
+        row.get("quality_validity") == "VALIDATED_REFERENCE"
+        for row in pilot.get("quality", [])
+    )
 
     source_facts = {
         "crop_helper_line": _source_location(cpp_files, "OptixImage2D cropSpatialInput("),
@@ -184,8 +211,14 @@ def generate_optix_integration_audit() -> dict:
         "guide_crop_albedo_line": _source_location(cpp_files, "tileGuide.albedo = cropSpatialInput"),
         "guide_crop_normal_line": _source_location(cpp_files, "tileGuide.normal = cropSpatialInput"),
         "persistent_spatial_state_member": "CudaBuffer scratchBuffer, stateBuffer;" in header,
-        "external_per_frame_region_schedule": "spatialSelectionSchedule" in cpp or "spatialRegionSchedule" in cpp or "spatialSelectionSchedule" in header,
-        "arbitrary_core_dimensions": "spatialCoreWidth" in cpp or "spatialCoreWidth" in header,
+        "external_per_frame_region_schedule": (
+            "spatialSelectionSchedule" in cpp
+            or "spatialRegionSchedule" in cpp
+            or "spatialSelectionSchedule" in header
+        ),
+        "arbitrary_core_dimensions": (
+            "spatialCoreWidth" in cpp or "spatialCoreWidth" in header
+        ),
     }
 
     status = "BLOCKED_BY_OPTIX_INTEGRATION"
@@ -199,8 +232,16 @@ def generate_optix_integration_audit() -> dict:
         "optix_environment": environment,
         "pilot": {
             "status": pilot_stage.get("status", "NOT_RUN"),
-            "summary_path": str(pilot_summary_path.resolve()) if pilot_summary_path and pilot_summary_path.is_file() else None,
-            "summary_sha256": _sha256(pilot_summary_path) if pilot_summary_path and pilot_summary_path.is_file() else None,
+            "summary_path": (
+                str(pilot_summary_path.resolve())
+                if pilot_summary_path and pilot_summary_path.is_file()
+                else None
+            ),
+            "summary_sha256": (
+                sha256_file(pilot_summary_path)
+                if pilot_summary_path and pilot_summary_path.is_file()
+                else None
+            ),
             "summary_and_artifact_hashes_valid": pilot_summary_valid,
             "frames": pilot.get("payload", {}).get("frames", pilot_stage.get("frames", [])),
             "exact_aov_frames": pilot_aov_exact,
@@ -209,12 +250,18 @@ def generate_optix_integration_audit() -> dict:
             "regional_inference": "NOT_RUN",
         },
         "source_files": {
-            "cpp": {"path": str(cpp_path.resolve()), "sha256": _sha256(cpp_path) if cpp_path.is_file() else None},
-            "header": {"path": str(header_path.resolve()), "sha256": _sha256(header_path) if header_path.is_file() else None},
+            "cpp": {
+                "path": str(cpp_path.resolve()),
+                "sha256": sha256_file(cpp_path) if cpp_path.is_file() else None,
+            },
+            "header": {
+                "path": str(header_path.resolve()),
+                "sha256": sha256_file(header_path) if header_path.is_file() else None,
+            },
             "related_cpp": {
                 path.relative_to(source_dir).as_posix(): {
                     "path": str(path.resolve()),
-                    "sha256": _sha256(path),
+                    "sha256": sha256_file(path),
                 }
                 for path in cpp_paths
                 if path != cpp_path
@@ -222,7 +269,7 @@ def generate_optix_integration_audit() -> dict:
             "internal_headers": {
                 path.relative_to(source_dir).as_posix(): {
                     "path": str(path.resolve()),
-                    "sha256": _sha256(path),
+                    "sha256": sha256_file(path),
                 }
                 for path in header_paths
                 if path != header_path
@@ -257,13 +304,13 @@ def generate_cross_denoiser_completion_reports() -> dict:
 
     table_metadata = json.loads(table_metadata_path.read_text(encoding="utf-8"))
 
-    if _sha256(table_path) != table_metadata.get("csv_sha256"):
+    if sha256_file(table_path) != table_metadata.get("csv_sha256"):
         raise ValueError("The saved full-frame pilot pairing table does not match its metadata hash")
 
     rows = _read_csv(table_path)
     pilot = audit["pilot"]
-    from ..six_scene.confirmatory import _output_root
-    ext_root = _output_root(ext_cfg)
+    from ..six_scene.confirmatory import output_root
+    ext_root = output_root(ext_cfg)
     environment_path = ext_root / "reports" / "optix_environment.json"
     cpp_path = Path(audit["source_files"]["cpp"]["path"])
     header_path = Path(audit["source_files"]["header"]["path"])
@@ -333,21 +380,33 @@ def _pair_pilot_rows(
     matches = []
 
     for optix in pilot_rows:
-        if (optix.get("quality_validity") != "VALIDATED_REFERENCE"
-            or not optix.get("input_aov_exact_match")):
+        if (
+            optix.get("quality_validity") != "VALIDATED_REFERENCE"
+            or not optix.get("input_aov_exact_match")
+        ):
             continue
 
         frame = str(int(optix["frame"]))
 
         for mode in ("HIGH", "BALANCED"):
-            candidates = [row for row in oidn_rows
-                          if row.get("dataset_id") == optix.get("dataset_id")
-                          and str(int(float(row.get("frame", -1)))) == frame
-                          and row.get("policy") == "FullRUN"
-                          and str(row.get("quality_mode", "")).upper() == mode
-                          and str(row.get("replicate")) == "1"
-                          and row.get("validity") == "VALIDATED_REFERENCE"
-                          and str(row.get("analysis_only_quality", "False")).lower() != "true"]
+            candidates = []
+            for row in oidn_rows:
+                if row.get("dataset_id") != optix.get("dataset_id"):
+                    continue
+                if str(int(float(row.get("frame", -1)))) != frame:
+                    continue
+                if row.get("policy") != "FullRUN":
+                    continue
+                if str(row.get("quality_mode", "")).upper() != mode:
+                    continue
+                if str(row.get("replicate")) != "1":
+                    continue
+                if row.get("validity") != "VALIDATED_REFERENCE":
+                    continue
+                if str(row.get("analysis_only_quality", "False")).lower() == "true":
+                    continue
+
+                candidates.append(row)
 
             if len(candidates) != 1:
                 continue
@@ -360,26 +419,36 @@ def _pair_pilot_rows(
 
             summary = json.loads(summary_path.read_text(encoding="utf-8"))
 
-            if (summary.get("input_source_manifest_sha256") != input_manifest_sha256
+            if (
+                summary.get("input_source_manifest_sha256") != input_manifest_sha256
                 or summary.get("reference_source_manifest_sha256") != input_manifest_sha256
-                or _sha256(summary_path) != oidn.get("source_summary_sha256")):
+                or sha256_file(summary_path) != oidn.get("source_summary_sha256")
+            ):
                 continue
 
             matches.append({
                 "scope": "TECHNICAL_PILOT_ONLY",
-                "dataset_id": optix["dataset_id"], "scene_id": optix["scene_id"],
-                "sequence_id": optix["sequence_id"], "frame": int(frame),
-                "backend_a": "OptiX", "backend_b": "OIDN",
+                "dataset_id": optix["dataset_id"],
+                "scene_id": optix["scene_id"],
+                "sequence_id": optix["sequence_id"],
+                "frame": int(frame),
+                "backend_a": "OptiX",
+                "backend_b": "OIDN",
                 "oidn_quality_mode": mode,
-                "optix_model": optix["denoiser_model"], "optix_sdk": optix["denoiser_sdk"],
+                "optix_model": optix["denoiser_model"],
+                "optix_sdk": optix["denoiser_sdk"],
                 "optix_hdr_rmse": float(optix["hdr_rmse"]),
                 "oidn_hdr_rmse": float(oidn["rmse"]),
-                "optix_minus_oidn_hdr_rmse": float(optix["hdr_rmse"]) - float(oidn["rmse"]),
+                "optix_minus_oidn_hdr_rmse": (
+                    float(optix["hdr_rmse"]) - float(oidn["rmse"])
+                ),
                 "optix_hdr_flip": float(optix["hdr_flip_mean"]),
                 "oidn_hdr_flip": float(oidn["hdr_flip_mean"]),
-                "optix_minus_oidn_hdr_flip": float(optix["hdr_flip_mean"]) - float(oidn["hdr_flip_mean"]),
+                "optix_minus_oidn_hdr_flip": (
+                    float(optix["hdr_flip_mean"]) - float(oidn["hdr_flip_mean"])
+                ),
                 "oidn_summary_path": str(summary_path.resolve()),
-                "oidn_summary_sha256": _sha256(summary_path),
+                "oidn_summary_sha256": sha256_file(summary_path),
                 "independent_reference_sha256": optix["reference_sha256"],
                 "input_source_manifest_sha256": input_manifest_sha256,
                 "optix_quality_validity": "VALIDATED_REFERENCE",
@@ -393,9 +462,9 @@ def _pair_pilot_rows(
 def _locked_protocol(config: dict, pilot: dict | None, output_root: Path) -> dict:
     protocol_path = output_root / "reports" / "cross_denoiser_protocol.json"
     lock_path = _project_path(config["experiment"]["protocol_lock_path"])
-    config_hash = _sha256(CONFIG_PATH)
+    config_hash = sha256_file(CONFIG_PATH)
     pilot_summary_path = Path((pilot or {}).get("summary_path", ""))
-    pilot_hash = _sha256(pilot_summary_path) if pilot_summary_path.is_file() else None
+    pilot_hash = sha256_file(pilot_summary_path) if pilot_summary_path.is_file() else None
     protocol = {
         "schema": "cross_denoiser_protocol_v1",
         "experiment_id": config["experiment"]["id"],
@@ -445,9 +514,9 @@ def generate_cross_denoiser_reports() -> dict:
     ext_cfg = yaml.safe_load(
         (ROOT / "configs" / "experiments" / "six_scene_extension.yaml").read_text(encoding="utf-8"),
     )
-    from ..six_scene.confirmatory import _output_root
+    from ..six_scene.confirmatory import output_root
 
-    ext_root = _output_root(ext_cfg)
+    ext_root = output_root(ext_cfg)
     cross_root = _project_path(config["experiment"]["output_root"])
     state_path = ext_root / "checkpoints" / "extension_state.json"
     state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file() else {"stages": {}}
@@ -484,14 +553,14 @@ def generate_cross_denoiser_reports() -> dict:
     pilot_integrity = bool(
         pilot
         and summary_path.is_file()
-        and _sha256(summary_path) == stage.get("summary_sha256")
+        and sha256_file(summary_path) == stage.get("summary_sha256")
         and input_manifest_path
         and input_manifest_path.is_file()
-        and _sha256(input_manifest_path) == input_manifest_sha
+        and sha256_file(input_manifest_path) == input_manifest_sha
         and capture_record_path.is_file()
-        and _sha256(capture_record_path) == pilot.get("capture_validation_sha256")
+        and sha256_file(capture_record_path) == pilot.get("capture_validation_sha256")
         and all(
-            Path(item["path"]).is_file() and _sha256(Path(item["path"])) == item["sha256"]
+            Path(item["path"]).is_file() and sha256_file(Path(item["path"])) == item["sha256"]
             for item in pilot.get("artifacts", [])
         )
     )
@@ -507,13 +576,17 @@ def generate_cross_denoiser_reports() -> dict:
         "experiment_id": config["experiment"]["id"],
         "status": "TECHNICAL_PILOT_ONLY_NOT_CONFIRMATORY",
         "source_pilot_summary": str(summary_path.resolve()) if summary_path.is_file() else None,
-        "source_pilot_summary_sha256": _sha256(summary_path) if summary_path.is_file() else None,
+        "source_pilot_summary_sha256": sha256_file(summary_path) if summary_path.is_file() else None,
         "oidn_quality_table": str(oidn_table.resolve()) if oidn_table.is_file() else None,
-        "oidn_quality_table_sha256": _sha256(oidn_table) if oidn_table.is_file() else None,
+        "oidn_quality_table_sha256": sha256_file(oidn_table) if oidn_table.is_file() else None,
         "input_source_manifest_sha256": input_manifest_sha,
-        "input_source_manifest_path": str(input_manifest_path.resolve()) if input_manifest_path and input_manifest_path.is_file() else None,
+        "input_source_manifest_path": (
+            str(input_manifest_path.resolve())
+            if input_manifest_path and input_manifest_path.is_file()
+            else None
+        ),
         "rows": len(comparisons),
-        "csv_sha256": _sha256(comparison_path),
+        "csv_sha256": sha256_file(comparison_path),
     }
     comparison_metadata_path = tables_dir / "optix_fullframe_pilot_vs_oidn.metadata.json"
     _atomic_json(comparison_metadata_path, comparison_metadata)
@@ -567,10 +640,10 @@ def generate_cross_denoiser_reports() -> dict:
         "technical_pilot_status": pilot_status,
         "technical_pilot_artifact_integrity": pilot_integrity,
         "technical_pilot_summary": str(summary_path.resolve()) if summary_path.is_file() else None,
-        "technical_pilot_summary_sha256": _sha256(summary_path) if summary_path.is_file() else None,
+        "technical_pilot_summary_sha256": sha256_file(summary_path) if summary_path.is_file() else None,
         "paired_pilot_row_count": len(comparisons),
         "paired_pilot_csv": str(comparison_path.resolve()),
-        "paired_pilot_csv_sha256": _sha256(comparison_path),
+        "paired_pilot_csv_sha256": sha256_file(comparison_path),
         "sha256sums_path": str(checksum_path.resolve()),
         "sha256sums_sha256": checksum_sha,
         "confirmatory_optix_region_process_units": 0,

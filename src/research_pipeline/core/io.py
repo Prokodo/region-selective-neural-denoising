@@ -6,7 +6,7 @@ import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 
 def atomic_write_json(path: Path, value: Any) -> None:
@@ -35,7 +35,18 @@ def atomic_write_json_sorted_newline(path: Path, value: Any) -> None:
     os.replace(temporary, path)
 
 
-def atomic_write_bytes(path: Path, data: bytes) -> None:
+def json_bytes(value: Any) -> bytes:
+    """Encode canonical, human-readable UTF-8 JSON with a final newline."""
+    return (json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+def write_json(path: str | Path, value: Any) -> None:
+    """Atomically write formatted, key-sorted UTF-8 JSON with a final newline."""
+    atomic_write_bytes(Path(path), json_bytes(value))
+
+
+def atomic_write_bytes(path: str | Path, data: bytes) -> None:
+    path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(
         prefix=f".{path.name}.",
@@ -67,13 +78,18 @@ def atomic_write_bytes(path: Path, data: bytes) -> None:
             pass
 
 
-def sha256_file(path: Path) -> str:
+def sha256_file(path: str | Path) -> str:
+    path = Path(path)
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
 
     return digest.hexdigest()
+
+
+def hash_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
 
 
 def utc_now() -> str:
@@ -87,7 +103,7 @@ def canonical_digest(value: Any) -> str:
         separators=(",", ":"),
         ensure_ascii=False,
     ).encode("utf-8")
-    return hashlib.sha256(encoded).hexdigest()
+    return hash_bytes(encoded)
 
 
 def read_json(path: str | Path, *, encoding: str = "utf-8") -> Any:
@@ -113,8 +129,36 @@ def write_csv_dicts_atomic(path: Path, rows: list[dict]) -> None:
     os.replace(temporary, path)
 
 
+def write_csv_first_row_atomic(
+    path: Path,
+    rows: list[dict],
+    *,
+    extrasaction: Literal["raise", "ignore"] = "raise",
+) -> None:
+    """Write UTF-8 CSV using the first row's key order, or an empty file for no rows."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    fields = list(rows[0]) if rows else []
+
+    with temporary.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields, extrasaction=extrasaction)
+
+        if fields:
+            writer.writeheader()
+            writer.writerows(rows)
+
+        stream.flush()
+        os.fsync(stream.fileno())
+
+    os.replace(temporary, path)
+
+
 def stable_json(value: Any) -> bytes:
     return (json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n").encode("utf-8")
+
+
+def stable_json_digest(value: Any) -> str:
+    return hash_bytes(stable_json(value))
 
 
 def hash_tree_inputs(paths: list[Path]) -> dict[str, str]:

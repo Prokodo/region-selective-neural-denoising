@@ -1,5 +1,4 @@
 import argparse
-import csv
 import json
 import os
 import sys
@@ -16,30 +15,18 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from ..analysis.metrics import image_metrics, region_mse
-from ..core.io import atomic_write_json, sha256_file
+from ..core.io import (
+    atomic_write_json,
+    sha256_file,
+    write_csv_first_row_atomic as write_csv,
+)
 from ..data.geometry import Rect, Region, validate_regions
 from ..denoising.cache import RegionalCache
 from ..denoising.native_runtime import classify_environment, nvidia_snapshot, read_exr, read_pfm
 from ..denoising.oidn_capi import DefaultDeviceOIDN, validate_oidn_implementation
 from ..scheduling.oracle import fixed_cardinality_oracle
 from ..scheduling.region_selection import RegionObservation, RidgeFeaturePredictor, select_regions
-
-
-def write_csv(path: Path, rows: list[dict]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if not rows:
-        path.write_text("", encoding="utf-8")
-        return
-
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    with tmp.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(rows[0].keys()))
-        writer.writeheader()
-        writer.writerows(rows)
-        stream.flush()
-        os.fsync(stream.fileno())
-
-    os.replace(tmp, path)
+from .region_arrays import crop_region_arrays as crop_arrays, output_core
 
 
 def write_pfm_atomic(path: Path, rgb: np.ndarray) -> None:
@@ -53,19 +40,6 @@ def write_pfm_atomic(path: Path, rgb: np.ndarray) -> None:
         os.fsync(stream.fileno())
 
     os.replace(tmp, path)
-
-
-def crop_arrays(arrays: dict[str, np.ndarray], rect: Rect) -> dict[str, np.ndarray]:
-    return {
-        key: value[rect.y : rect.y + rect.height, rect.x : rect.x + rect.width]
-        for key, value in arrays.items()
-    }
-
-
-def output_core(output: np.ndarray, region: Region) -> np.ndarray:
-    core, inp = region.core_rect, region.input_rect
-    x, y = core.x - inp.x, core.y - inp.y
-    return output[y:y + core.height, x:x + core.width]
 
 
 def detect_input_change_cut(
@@ -128,7 +102,6 @@ def main() -> int:
     inputs: dict[int, dict[str, np.ndarray]] = {}
     reference_kind = str(job.get("reference_kind", "same_frame_full_oidn_proxy"))
     independent_reference = bool(job.get("independent_reference_available", False))
-
     for frame in frames:
         paths = {key: file_for(key, frame) for key in ("color", "albedo", "normal")}
         ref_path = file_for("reference", frame)
@@ -155,9 +128,8 @@ def main() -> int:
         if any(a.shape != (height, width, 3) for a in [*inputs[frame].values(), references[frame]]):
             raise ValueError(f"Frame input/reference dimension mismatch at frame {frame}")
 
-    cache = None
-    initial_cache_sha256 = None
     before = nvidia_snapshot()
+    initial_cache_sha256 = None
     device = DefaultDeviceOIDN(Path(job["binary_dir"])) if policy != "AlwaysReuse" or independent_reference else None
 
     warmup_count = 0

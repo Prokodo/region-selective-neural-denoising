@@ -8,32 +8,28 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
+from ...core.io import sha256_file, utc_now
 
 from .confirmatory import (
     CONFIG_PATH,
     ROOT,
-    _all_experiment_entries,
-    _atomic_json,
-    _design_fingerprint,
-    _latest_valid_streaming_records,
-    _load_config,
-    _output_root,
-    _read_state,
-    _registry,
-    _sequence_specs,
-    _sha256,
-    _utc,
-    _write_csv,
-    _write_state,
+    all_experiment_entries as _all_experiment_entries,
+    atomic_json as _atomic_json,
+    compute_design_fingerprint as _design_fingerprint,
+    latest_valid_streaming_records as _latest_valid_streaming_records,
+    load_config as _load_config,
+    output_root as _output_root,
+    read_state as _read_state,
+    load_registry as _registry,
+    sequence_specs as _sequence_specs,
+    write_csv as _write_csv,
+    write_state as _write_state,
     long_entry_id,
     quality_names_from_config,
     short_dataset_ids,
 )
-from ...core.io import read_csv_dicts as _shared_read_csv_rows
+from ...core.io import read_csv_dicts as _read_csv_rows
 
-
-def _read_csv_rows(path: Path) -> list[dict]:
-    return _shared_read_csv_rows(path)
 
 
 def _summary_quality_mode(record: dict) -> str:
@@ -227,7 +223,7 @@ def _validated_streaming_records(
                     row.update(raw)
                     row["quality_mode"] = common["quality_mode"]
                     row["source_summary"] = str((timing_path.parent / "summary.json").resolve())
-                    row["source_summary_sha256"] = _sha256(timing_path.parent / "summary.json")
+                    row["source_summary_sha256"] = sha256_file(timing_path.parent / "summary.json")
                     timing_sources.append(row)
 
             for raw in _read_csv_rows(quality_path):
@@ -235,7 +231,7 @@ def _validated_streaming_records(
                 row.update(raw)
                 row["quality_mode"] = common["quality_mode"]
                 row["source_summary"] = str((quality_path.parent / "summary.json").resolve())
-                row["source_summary_sha256"] = _sha256(quality_path.parent / "summary.json")
+                row["source_summary_sha256"] = sha256_file(quality_path.parent / "summary.json")
                 quality_sources.append(row)
 
     # Import only exact HIGH parent units that were individually hash-validated
@@ -243,11 +239,15 @@ def _validated_streaming_records(
     for key, reused in state.get("parent_reused", {}).get("units", {}).items():
         summary_path = Path(reused["summary_path"])
 
-        if not summary_path.is_file() or _sha256(summary_path) != reused.get("summary_sha256"):
+        if not summary_path.is_file() or sha256_file(summary_path) != reused.get("summary_sha256"):
             invalid_units.append({"unit_key": key, "validity": "PARENT_HASH_INVALID"})
             continue
 
-        if any(not Path(p).is_file() or _sha256(Path(p)) != digest for p, digest in reused.get("artifact_sha256", {}).items()):
+        artifacts_valid = all(
+            Path(path).is_file() and sha256_file(Path(path)) == digest
+            for path, digest in reused.get("artifact_sha256", {}).items()
+        )
+        if not artifacts_valid:
             invalid_units.append({"unit_key": key, "validity": "PARENT_ARTIFACT_HASH_INVALID"})
             continue
 
@@ -265,14 +265,14 @@ def _validated_streaming_records(
             row = dict(common)
             row.update(raw)
             row["source_summary"] = str(summary_path.resolve())
-            row["source_summary_sha256"] = _sha256(summary_path)
+            row["source_summary_sha256"] = sha256_file(summary_path)
             timing_sources.append(row)
         # The original reference RMSE/RGB MSE remain the quality source for HIGH.
         for raw in _read_csv_rows(Path(record["quality_log"])):
             row = dict(common)
             row.update(raw)
             row["source_summary"] = str(summary_path.resolve())
-            row["source_summary_sha256"] = _sha256(summary_path)
+            row["source_summary_sha256"] = sha256_file(summary_path)
             quality_sources.append(row)
 
     return timing_sources, quality_sources, invalid_units
@@ -296,7 +296,7 @@ def _write_extension_figure(fig, stem: Path, source_csv: Path, metadata: dict) -
     plt.close(fig)
     meta = {
         **metadata, "source_csv": str(source_csv.resolve()),
-        "source_csv_sha256": _sha256(source_csv),
+        "source_csv_sha256": sha256_file(source_csv),
         "figure_files": outputs, "figure_status": metadata.get("status", "VALIDATED_REFERENCE")
     }
     _atomic_json(stem.with_suffix(".metadata.json"), meta)
@@ -353,7 +353,7 @@ def _reconcile_streaming_completion(
         return False
 
     stage["status"] = "COMPLETE"
-    stage["finished_utc"] = stage.get("finished_utc") or progress.get("updated_utc") or _utc()
+    stage["finished_utc"] = stage.get("finished_utc") or progress.get("updated_utc") or utc_now()
     stage["completion_reconciled_during_reporting"] = True
     stage["completion_reconciliation_evidence"] = {
         "progress_completed_units": completed,
@@ -407,11 +407,25 @@ def generate_dataset_completion_validation(
 
     if timing_row_count is None:
         timing_path = out / "tables" / "streaming_timing_samples.csv"
-        timing_row_count = max(0, sum(1 for _ in timing_path.open("r", encoding="utf-8-sig")) - 1) if timing_path.is_file() else 0
+        timing_row_count = (
+            max(
+                0,
+                sum(1 for _ in timing_path.open("r", encoding="utf-8-sig")) - 1,
+            )
+            if timing_path.is_file()
+            else 0
+        )
 
     if quality_row_count is None:
         quality_path = out / "tables" / "quality_frame_samples.csv"
-        quality_row_count = max(0, sum(1 for _ in quality_path.open("r", encoding="utf-8-sig")) - 1) if quality_path.is_file() else 0
+        quality_row_count = (
+            max(
+                0,
+                sum(1 for _ in quality_path.open("r", encoding="utf-8-sig")) - 1,
+            )
+            if quality_path.is_file()
+            else 0
+        )
 
     if valid_worker_process_count is None:
         valid_worker_process_count = int(state.get("progress", {}).get("successful_units", 0) or 0)
@@ -440,8 +454,8 @@ def generate_dataset_completion_validation(
         "timing_row_count": timing_row_count,
         "valid_worker_process_count": valid_worker_process_count,
         "invalid_unit_count": invalid_unit_count,
-        "dataset_registry_sha256": _sha256(out / "datasets" / "dataset_registry.json"),
-        "quality_summary_sha256": _sha256(summary_path) if summary_path.is_file() else None,
+        "dataset_registry_sha256": sha256_file(out / "datasets" / "dataset_registry.json"),
+        "quality_summary_sha256": sha256_file(summary_path) if summary_path.is_file() else None,
     }
     metadata_path = reports_dir / "dataset_completion_validation.metadata.json"
     _atomic_json(metadata_path, metadata)
@@ -708,8 +722,12 @@ def generate_extension_report() -> tuple[int, dict]:
                 "regional_rmse": float(row["rmse"]), "fullrun_rmse": base_rmse,
                 "delta_rmse_vs_fullrun": float(row["rmse"]) - base_rmse,
                 "regional_hdr_flip": row.get("hdr_flip_mean"), "fullrun_hdr_flip": base_flip,
-                "delta_hdr_flip_vs_fullrun": (float(row["hdr_flip_mean"]) - float(base_flip)
-                                              if row.get("hdr_flip_mean") not in (None, "") and base_flip not in (None, "") else None),
+                "delta_hdr_flip_vs_fullrun": (
+                    float(row["hdr_flip_mean"]) - float(base_flip)
+                    if isinstance(row.get("hdr_flip_mean"), (int, float, str))
+                    and isinstance(base_flip, (int, float, str))
+                    else None
+                ),
                 "quality_validity": "VALIDATED_REFERENCE"
             })
 
@@ -810,10 +828,10 @@ def generate_extension_report() -> tuple[int, dict]:
             "design_fingerprint": design_fingerprint,
             "independence": "frames and process repetitions are not independent scene replicates",
             "source_tables": {
-                "paired_quality_deltas.csv": _sha256(tables_dir / "paired_quality_deltas.csv"),
-                "process_paired_speedups.csv": _sha256(tables_dir / "process_paired_speedups.csv"),
+                "paired_quality_deltas.csv": sha256_file(tables_dir / "paired_quality_deltas.csv"),
+                "process_paired_speedups.csv": sha256_file(tables_dir / "process_paired_speedups.csv"),
             },
-            "table_sha256": _sha256(scene_quality_latency_path),
+            "table_sha256": sha256_file(scene_quality_latency_path),
         },
     )
 
@@ -857,7 +875,14 @@ def generate_extension_report() -> tuple[int, dict]:
                 Line2D([], [], marker="o", linestyle="None", color="#333333", label="FullRUN"),
                 Line2D([], [], marker="s", linestyle="None", color="#333333", label="Regional"),
             ]
-            fig.legend(handles=legend_handles, loc="upper center", ncol=4, bbox_to_anchor=(0.5, 0.94), frameon=False, fontsize=8)
+            fig.legend(
+                handles=legend_handles,
+                loc="upper center",
+                ncol=4,
+                bbox_to_anchor=(0.5, 0.94),
+                frameon=False,
+                fontsize=8,
+            )
             fig.tight_layout(rect=(0, 0, 1, 0.88))
             csv_path = tables_dir / f"{stemname}_source.csv"
             _write_csv(csv_path, usable)
@@ -1047,7 +1072,14 @@ def generate_extension_report() -> tuple[int, dict]:
             ),
         ]
         fig.suptitle("HDR-FLIP by refresh budget, method, halo, and OIDN mode")
-        fig.legend(handles=legend_handles, loc="upper center", bbox_to_anchor=(0.5, 0.94), ncol=3, frameon=False, fontsize=7.5)
+        fig.legend(
+            handles=legend_handles,
+            loc="upper center",
+            bbox_to_anchor=(0.5, 0.94),
+            ncol=3,
+            frameon=False,
+            fontsize=7.5,
+        )
         fig.tight_layout(rect=(0, 0, 1, 0.86))
         figure_paths.extend(_write_extension_figure(fig, figures_dir / "hdr_flip_by_scene_budget",
                                                          tables_dir / "hdr_flip_by_trajectory.csv",
@@ -1107,7 +1139,15 @@ def generate_extension_report() -> tuple[int, dict]:
         axes[1, 0].set_xlabel("Frame")
         axes[1, 1].set_xlabel("Frame")
         fig.suptitle("Static 64-frame control: quality over time; modes and refresh settings separated")
-        fig.legend(legend_handles, legend_labels, loc="upper center", bbox_to_anchor=(0.5, 0.94), ncol=3, fontsize=6.5, frameon=False)
+        fig.legend(
+            legend_handles,
+            legend_labels,
+            loc="upper center",
+            bbox_to_anchor=(0.5, 0.94),
+            ncol=3,
+            fontsize=6.5,
+            frameon=False,
+        )
         fig.tight_layout(rect=(0, 0, 1, 0.84))
         figure_paths.extend(_write_extension_figure(fig, figures_dir / "long_control_cache_stability",
                                                          tables_dir / "long_control_quality_time_series.csv",
@@ -1148,15 +1188,19 @@ def generate_extension_report() -> tuple[int, dict]:
         "schema": "final_extension_experiment_manifest_v1",
         "experiment_id": config["experiment"]["id"], "design_fingerprint": design_fingerprint,
         "configuration_path": CONFIG_PATH.relative_to(ROOT).as_posix(),
-        "configuration_sha256": _sha256(CONFIG_PATH),
-        "generated_utc": _utc(), "streaming_stage_status": status,
-        "data_registry_sha256": _sha256(out / "datasets" / "dataset_registry.json") if (out / "datasets" / "dataset_registry.json").is_file() else None,
+        "configuration_sha256": sha256_file(CONFIG_PATH),
+        "generated_utc": utc_now(), "streaming_stage_status": status,
+        "data_registry_sha256": (
+            sha256_file(out / "datasets" / "dataset_registry.json")
+            if (out / "datasets" / "dataset_registry.json").is_file()
+            else None
+        ),
         "quality_row_count": len(quality_rows), "timing_row_count": len(timing_rows),
         "worker_process_summary_count": unique_worker_process_count,
         "process_configuration_median_count": len(process_medians), "paired_speedup_row_count": len(speed_rows),
         "invalid_units": invalid_units, "parent_reuse_count": len(state.get("parent_reused", {}).get("units", {})),
         "dataset_completion_metadata_path": completion_report["metadata_path"],
-        "dataset_completion_metadata_sha256": _sha256(Path(completion_report["metadata_path"])),
+        "dataset_completion_metadata_sha256": sha256_file(Path(completion_report["metadata_path"])),
         "figures": figure_paths, "tables": [str(p.resolve()) for p in sorted(tables_dir.glob("*.csv"))],
         "timing_validity": "EXPLORATORY_WDDM_OTHER_GPU_CONTEXTS_OBSERVED",
         "quality_validity": "VALIDATED_REFERENCE_WHERE_FLAGGED"
@@ -1165,13 +1209,13 @@ def generate_extension_report() -> tuple[int, dict]:
     _atomic_json(manifest_path, manifest)
     metadata_path = Path(completion_report["metadata_path"])
     state["stages"]["reporting"] = {
-        "status": "COMPLETE", "finished_utc": _utc(),
+        "status": "COMPLETE", "finished_utc": utc_now(),
         "manifest_path": str(manifest_path.resolve()),
         "quality_rows": len(quality_rows), "timing_rows": len(timing_rows), "figure_count": len(figure_paths)
     }
     state["stages"]["dataset_completion_validation"] = {
         "status": completion_report["status"], "metadata_path": str(metadata_path.resolve()),
-        "finished_utc": _utc()
+        "finished_utc": utc_now()
     }
     _write_state(config, state)
     result = {

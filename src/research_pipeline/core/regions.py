@@ -37,3 +37,7 @@ def _region_dict(region) -> dict:
         "input_rect": [region.input_rect.x, region.input_rect.y, region.input_rect.width, region.input_rect.height],
         "core_rect": [region.core_rect.x, region.core_rect.y, region.core_rect.width, region.core_rect.height],
     }
+
+
+candidate_regions = _candidate_regions
+region_dict = _region_dict

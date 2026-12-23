@@ -1,6 +1,7 @@
 import csv
 import json
 from pathlib import Path
+from ...core.io import canonical_digest, sha256_file, utc_now
 from .runner import (
     CORRECTED_ORIGINAL_CAPTURE_SCENE_IDS,
     NEW_SCENE_IDS,
@@ -9,17 +10,14 @@ from .runner import (
     _all_manifest_rows,
     _atomic_json,
     _csv_sha256,
-    _digest,
     _experiment_root,
     _load_documents,
     _load_yaml,
     _read_unit_state,
     _rooted,
-    _sha,
     _transfer_frozen_path,
     _unit_key,
     _unit_paths,
-    _utc,
     _write_csv,
     _write_unit_state,
     load_configuration,
@@ -49,7 +47,7 @@ def train_transfer_model(config_path: Path, labels_csv: Path) -> dict:
 
     if (labels_manifest.get("schema") != "scene_expansion_12_training_labels_v1"
         or labels_manifest.get("status") != "COMPLETE_VALIDATED"
-        or labels_manifest.get("labels_csv_sha256") != _sha(labels_csv)
+        or labels_manifest.get("labels_csv_sha256") != sha256_file(labels_csv)
         or labels_manifest.get("scene_count") != 12
         or set(labels_manifest.get("replacement_scene_ids", []))
         != set(CORRECTED_ORIGINAL_CAPTURE_SCENE_IDS)):
@@ -84,19 +82,19 @@ def train_transfer_model(config_path: Path, labels_csv: Path) -> dict:
         "schema": "targeted_validation_feature_predictor_v1",
         "training_scenes": train_scenes, "training_rows": len(training),
         "features": columns, "target": "gain_mse", "ridge_alpha": float(fp["ridge_alpha"]),
-        "label_csv": str(labels_csv.resolve()), "label_csv_sha256": _sha(labels_csv),
+        "label_csv": str(labels_csv.resolve()), "label_csv_sha256": sha256_file(labels_csv),
         "label_manifest": str(labels_manifest_path.resolve()),
-        "label_manifest_sha256": _sha(labels_manifest_path),
+        "label_manifest_sha256": sha256_file(labels_manifest_path),
         "geometry_version": "geometry_v2_20261117",
         "replaced_original_scenes": sorted(CORRECTED_ORIGINAL_CAPTURE_SCENE_IDS),
-        "model": predictor.to_dict(), "trained_utc": _utc()
+        "model": predictor.to_dict(), "trained_utc": utc_now()
     }
     _atomic_json(model_path, payload)
     return {
         "status": "VALIDATED_STAGE_TWO", "model_path": str(model_path.resolve()),
-        "model_sha256": _sha(model_path), "training_scenes": train_scenes,
+        "model_sha256": sha256_file(model_path), "training_scenes": train_scenes,
         "heldout_scenes": test_scenes, "training_rows": len(training),
-        "training_labels_sha256": _sha(labels_csv)
+        "training_labels_sha256": sha256_file(labels_csv)
     }
 
 
@@ -124,7 +122,7 @@ def prepare_loso_fold(config_path: Path, labels_csv: Path, heldout_scene: str) -
 
     if (labels_manifest.get("schema") != "scene_expansion_12_training_labels_v1"
         or labels_manifest.get("status") != "COMPLETE_VALIDATED"
-        or labels_manifest.get("labels_csv_sha256") != _sha(labels_csv)
+        or labels_manifest.get("labels_csv_sha256") != sha256_file(labels_csv)
         or labels_manifest.get("labels_csv") != str(labels_csv.resolve())
         or labels_manifest.get("scene_count") != 12
         or sorted(map(str, labels_manifest.get("replacement_scene_ids", []))) != expected_replacements):
@@ -171,7 +169,7 @@ def prepare_loso_fold(config_path: Path, labels_csv: Path, heldout_scene: str) -
     if model_path.exists():
         raise FileExistsError(f"Refusing to overwrite an existing LOSO checkpoint: {model_path}")
 
-    unit_key = f"loso_fold__{heldout_scene}__{_sha(labels_csv)[:12]}"
+    unit_key = f"loso_fold__{heldout_scene}__{sha256_file(labels_csv)[:12]}"
     _, state_path = _unit_paths(config, str(config["experiments"]["twelve_scene_loso"]), unit_key)
 
     if state_path.exists():
@@ -186,7 +184,7 @@ def prepare_loso_fold(config_path: Path, labels_csv: Path, heldout_scene: str) -
     _write_unit_state(state_path, {
         "schema": UNIT_SCHEMA, "status": "RUNNING", "unit_key": unit_key,
         "experiment_id": str(config["experiments"]["twelve_scene_loso"]), "experiment_kind": "train_loso",
-        "scene_id": heldout_scene, "training_labels_sha256": _sha(labels_csv),
+        "scene_id": heldout_scene, "training_labels_sha256": sha256_file(labels_csv),
         "training_scenes": train_scenes
     })
     payload = {
@@ -194,21 +192,21 @@ def prepare_loso_fold(config_path: Path, labels_csv: Path, heldout_scene: str) -
         "test_scene": heldout_scene, "training_scenes": train_scenes,
         "training_rows": len(train), "feature_names": list(config["feature_predictor"]["feature_names"]),
         "ridge_alpha": float(config["feature_predictor"]["ridge_alpha"]),
-        "training_labels_csv": str(labels_csv.resolve()), "training_labels_sha256": _sha(labels_csv),
+        "training_labels_csv": str(labels_csv.resolve()), "training_labels_sha256": sha256_file(labels_csv),
         "training_labels_manifest": str(labels_manifest_path.resolve()),
-        "training_labels_manifest_sha256": _sha(labels_manifest_path),
-        "model": predictor.to_dict(), "trained_utc": _utc()
+        "training_labels_manifest_sha256": sha256_file(labels_manifest_path),
+        "model": predictor.to_dict(), "trained_utc": utc_now()
     }
-    payload["fold_fingerprint"] = _digest({key: payload[key] for key in (
+    payload["fold_fingerprint"] = canonical_digest({key: payload[key] for key in (
         "test_scene", "training_scenes", "feature_names", "ridge_alpha", "training_labels_sha256",
         "training_labels_manifest_sha256", "training_rows"
     )})
     _atomic_json(model_path, payload)
-    model_sha = _sha(model_path)
+    model_sha = sha256_file(model_path)
     _write_unit_state(state_path, {
         "schema": UNIT_SCHEMA, "status": "COMPLETED", "unit_key": unit_key,
         "experiment_id": str(config["experiments"]["twelve_scene_loso"]), "experiment_kind": "train_loso",
-        "scene_id": heldout_scene, "training_labels_sha256": _sha(labels_csv),
+        "scene_id": heldout_scene, "training_labels_sha256": sha256_file(labels_csv),
         "model_path": str(model_path.resolve()), "model_sha256": model_sha,
         "training_scenes": train_scenes
     })
@@ -222,7 +220,7 @@ def prepare_loso_fold(config_path: Path, labels_csv: Path, heldout_scene: str) -
         raise ValueError(f"LOSO training checkpoint was not saved: {state_path}")
 
     saved_state["status"] = "VALIDATED"
-    saved_state["validated_utc"] = _utc()
+    saved_state["validated_utc"] = utc_now()
     _write_unit_state(state_path, saved_state)
     return {
         "status": "VALIDATED_STAGE_TWO", "heldout_scene": heldout_scene,
@@ -252,7 +250,7 @@ def analyze_transfer(config_path: Path) -> dict:
 
             summary_path = Path(state["summary_path"])
 
-            if _sha(summary_path) != state.get("summary_sha256"):
+            if sha256_file(summary_path) != state.get("summary_sha256"):
                 raise ValueError(f"Transfer summary hash changed: {summary_path}")
 
             quality_path = Path(json.loads(summary_path.read_text(encoding="utf-8"))["quality_log"])
@@ -264,7 +262,7 @@ def analyze_transfer(config_path: Path) -> dict:
                     )
 
             unit_refs.append(
-                {"unit_key": unit_key, "summary_sha256": _sha(summary_path), "quality_csv_sha256": _sha(quality_path)},
+                {"unit_key": unit_key, "summary_sha256": sha256_file(summary_path), "quality_csv_sha256": sha256_file(quality_path)},
             )
 
     if len(new_rows) != 12:
@@ -278,7 +276,7 @@ def analyze_transfer(config_path: Path) -> dict:
         "schema": "scene_expansion_12_transfer_freeze_v1",
         "status": "TRANSFER_EVALUATION_FROZEN_BEFORE_LOSO",
         "model_path": str(_rooted(config["feature_predictor"]["transfer_model"])),
-        "model_sha256": _sha(_rooted(config["feature_predictor"]["transfer_model"])),
+        "model_sha256": sha256_file(_rooted(config["feature_predictor"]["transfer_model"])),
         "test_scenes": list(NEW_SCENE_IDS), "trajectory_count": len(new_rows),
         "configuration_ids": list(configuration_ids),
         "quality_rows_csv": str(output_csv.resolve()), "quality_rows_sha256": candidate_csv_sha,
@@ -290,7 +288,7 @@ def analyze_transfer(config_path: Path) -> dict:
         existing = json.loads(freeze_path.read_text(encoding="utf-8"))
 
         if (any(existing.get(key) != value for key, value in freeze.items())
-            or not output_csv.is_file() or _sha(output_csv) != existing.get("quality_rows_sha256")):
+            or not output_csv.is_file() or sha256_file(output_csv) != existing.get("quality_rows_sha256")):
             raise ValueError("The six-to-six transfer freeze is immutable and differs from current validated units")
 
         freeze = {**existing, "status": "TRANSFER_EVALUATION_FROZEN_BEFORE_LOSO_REUSED"}
@@ -300,10 +298,10 @@ def analyze_transfer(config_path: Path) -> dict:
 
         _write_csv(output_csv, rows)
 
-        if _sha(output_csv) != candidate_csv_sha:
+        if sha256_file(output_csv) != candidate_csv_sha:
             raise ValueError("Transfer CSV failed deterministic content verification")
 
-        freeze["frozen_utc"] = _utc()
+        freeze["frozen_utc"] = utc_now()
         _atomic_json(freeze_path, freeze)
 
     return freeze

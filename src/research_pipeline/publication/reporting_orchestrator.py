@@ -8,7 +8,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from ..core.io import atomic_write_json, sha256_file
-from .reporting_common import _read_json
+from .reporting_common import read_json
 from .reporting_error_decomposition import _build_denoiser_error_decomposition_report
 from .reporting_narrative import _make_report
 from .reporting_quality_limits import _build_quality_limit_validation_report
@@ -31,7 +31,7 @@ def generate_reports(
         report["quality_limit_validation"] = quality_report
         reports_dir = exp_dir / "reports"
         summary_path = reports_dir / "results_summary.json"
-        summary = _read_json(summary_path) if summary_path.is_file() else {}
+        summary = read_json(summary_path) if summary_path.is_file() else {}
         summary["quality_limit_validation"] = {
             key: quality_report.get(key) for key in
             ("status", "valid_trajectory_count", "scenes", "history_comparison")}
@@ -40,7 +40,7 @@ def generate_reports(
         manifest_path = reports_dir / "experiment_manifest.json"
 
         if manifest_path.is_file():
-            manifest = _read_json(manifest_path)
+            manifest = read_json(manifest_path)
             outputs = manifest.setdefault("output_sha256", {})
 
             for path in quality_report["outputs"]:
@@ -58,7 +58,7 @@ def generate_reports(
         report["denoiser_error_decomposition"] = decomposition_report
         reports_dir = exp_dir / "reports"
         summary_path = reports_dir / "results_summary.json"
-        summary = _read_json(summary_path) if summary_path.is_file() else {}
+        summary = read_json(summary_path) if summary_path.is_file() else {}
         summary["denoiser_error_decomposition"] = {
             key: decomposition_report.get(key) for key in ("status", "valid_trajectory_count")}
 
@@ -66,7 +66,7 @@ def generate_reports(
         manifest_path = reports_dir / "experiment_manifest.json"
 
         if manifest_path.is_file():
-            manifest = _read_json(manifest_path)
+            manifest = read_json(manifest_path)
             outputs = manifest.setdefault("output_sha256", {})
 
             for path in decomposition_report["outputs"]:
@@ -84,7 +84,7 @@ def generate_reports(
         report["gpu_cost_validation"] = gpu_report
         reports_dir = exp_dir / "reports"
         summary_path = reports_dir / "results_summary.json"
-        summary = _read_json(summary_path) if summary_path.is_file() else {}
+        summary = read_json(summary_path) if summary_path.is_file() else {}
         summary["gpu_cost_validation"] = {
             key: gpu_report.get(key) for key in
             ("status", "valid_process_units", "planned_process_units")}
@@ -93,7 +93,7 @@ def generate_reports(
         manifest_path = reports_dir / "experiment_manifest.json"
 
         if manifest_path.is_file():
-            manifest = _read_json(manifest_path)
+            manifest = read_json(manifest_path)
             outputs = manifest.setdefault("output_sha256", {})
 
             for path in gpu_report.get("outputs", []):

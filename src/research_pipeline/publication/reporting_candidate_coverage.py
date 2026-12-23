@@ -358,7 +358,7 @@ def _candidate_coverage_tables(exp_dir: Path, phase_status: dict,
             cost = row.get(field)
             quality = row.get("mean_E_POLICY_RMSE")
 
-            if cost is not None and quality is not None:
+            if isinstance(cost, (int, float, str)) and isinstance(quality, (int, float, str)):
                 pareto.append({
                     **{
                         key: row.get(key)
@@ -445,7 +445,12 @@ def _candidate_coverage_tables(exp_dir: Path, phase_status: dict,
 
     for row in sources["geometry"]:
         dataset_id, coverage_set = str(row.get("dataset_id")), str(row.get("coverage_set"))
-        core = tuple(int(row[field]) for field in ("core_x", "core_y", "core_width", "core_height"))
+        core: tuple[int, int, int, int] = (
+            int(row["core_x"]),
+            int(row["core_y"]),
+            int(row["core_width"]),
+            int(row["core_height"]),
+        )
         input_rect = tuple(int(row[field]) for field in ("input_x", "input_y", "input_width", "input_height"))
         action_sets[(dataset_id, coverage_set)].add((int(row["region_id"]), core, input_rect))
         core_sets[(dataset_id, coverage_set)].add(core)

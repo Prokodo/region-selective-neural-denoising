@@ -7,7 +7,7 @@ import numpy as np
 
 from ..core.io import sha256_file
 from .reporting_candidate_coverage import _candidate_coverage_tables
-from .reporting_common import _collect_units, _read_json, _write_csv
+from .reporting_common import _collect_units, read_json, _write_csv
 from .reporting_decision_diagnostics import (
     _break_even_diagnostic_tables,
     _camera_cut_diagnostic_tables,
@@ -311,7 +311,7 @@ def _build_tables(
         manifest_sha = sha256_file(manifest_path)
 
         try:
-            generated = _read_json(manifest_path)
+            generated = read_json(manifest_path)
             provenance = generated.get("reference_provenance", {})
             aov_records = provenance.get("aov_alignment_records", [])
             reference_batches = provenance.get("reference_batches", [])
@@ -423,7 +423,12 @@ def _build_tables(
 
         disagreement = disagreement_by_dataset.get(dsid)
 
-        if full is None or disagreement is None or float(disagreement) <= 0:
+        if full is None or not isinstance(disagreement, (float, int, str)):
+            continue
+
+        disagreement_rmse = float(disagreement)
+
+        if disagreement_rmse <= 0:
             continue
 
         size = resolution_by_dataset.get(dsid, [])
@@ -479,7 +484,7 @@ def _build_tables(
                                             if frame_excesses else (None, None))
 
         for scale in delta_scales:
-            delta = float(disagreement) * scale
+            delta = disagreement_rmse * scale
             mean_quality_pass = quality_excess <= delta
             temporal_quality_pass = (max_temporal_excess is not None and max_temporal_excess <= delta)
             quality_pass = bool(mean_quality_pass and temporal_quality_pass)
@@ -490,7 +495,7 @@ def _build_tables(
                     "policy": name, "budget_regions": candidate["budget_regions"],
                     "delta_scale_reference_batch_disagreement": scale,
                     "delta_rmse": delta,
-                    "reference_batch_disagreement_rmse_mean": float(disagreement),
+                    "reference_batch_disagreement_rmse_mean": disagreement_rmse,
                     "quality_rmse": float(error), "fullrun_quality_rmse": float(full_error),
                     "quality_excess_over_fullrun_rmse": quality_excess,
                     "mean_quality_pass": mean_quality_pass,
@@ -638,9 +643,9 @@ def _build_tables(
 
     for row in oracle_state_metrics:
         key = (
-            row.get("dataset_id"), row.get("scene_id"), row.get("sequence_id"),
-            row.get("state_schedule"), int(row.get("frame")), row.get("change_phase"),
-            int(row.get("budget_regions"))
+            str(row.get("dataset_id", "")), str(row.get("scene_id", "")), str(row.get("sequence_id", "")),
+            str(row.get("state_schedule", "")), int(row["frame"]), str(row.get("change_phase", "")),
+            int(row["budget_regions"]),
         )
         predictor_groups[key][str(row.get("policy"))].append(float(row["quality_rmse"]))
         predictor_state_metadata[key] = row

@@ -49,7 +49,7 @@ def _oracle_diagnostic_tables(exp_dir: Path, config: dict, manifest_datasets: di
     def state_key(row: dict) -> tuple:
         return (
             str(row.get("dataset_id")), str(row.get("scene_id")), str(row.get("sequence_id")),
-            str(row.get("state_schedule")), str(row.get("state_sha256")), int(row.get("frame")),
+            str(row.get("state_schedule")), str(row.get("state_sha256")), int(row["frame"]),
             str(row.get("change_phase"))
         )
 

@@ -1,5 +1,4 @@
 import argparse
-import hashlib
 import json
 import os
 import subprocess
@@ -19,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from ..core.io import atomic_write_json, sha256_file, stable_json, utc_now as _shared_utc_now
+from ..core.io import atomic_write_json, sha256_file, stable_json_digest, utc_now
 from ..denoising.native_runtime import nvidia_snapshot
 from .catalog import resolve_path
 from .scene_expansion_protocol import assert_capture_callback_mapping
@@ -75,6 +74,13 @@ def main() -> int:
 
 
 def generate(job: dict) -> dict:
+    """Build a provenance-locked dataset from noisy inputs and independent references.
+
+    The noisy capture uses a seed distinct from the two reference seeds. Before a
+    completion manifest is written, guide AOVs are checked against the source input
+    and both reference runs are recorded with their hashes and split disagreement.
+    Existing output is reused only when its saved generation identity validates.
+    """
     validate_reference_spp(job["samples_per_pixel_per_seed"])
     output_dir = Path(job["output_dir"]).resolve()
     runtime_bin = Path(job["runtime_bin"]).resolve(strict=True)
@@ -126,7 +132,7 @@ def generate(job: dict) -> dict:
         if input_spp != 1 or input_seed in set(map(int, job["reference_seeds"])):
             raise ValueError("Input capture must use 1 spp and a seed distinct from both reference seeds")
 
-        input_capture_fingerprint = canonical_hash({
+        input_capture_fingerprint = stable_json_digest({
             "dataset_id": job["dataset_id"],
             "sequence_id": job.get("sequence_id"),
             "scene_sha256": sha256_file(scene_path),
@@ -245,7 +251,7 @@ def generate(job: dict) -> dict:
         generation_spec["input_capture_fingerprint"] = input_capture_fingerprint
 
     generation_spec["source_input_files_sha256"] = {path: sha256_file(file) for path, file in source_input_paths.items()}
-    generation_fingerprint = canonical_hash(generation_spec)
+    generation_fingerprint = stable_json_digest(generation_spec)
     run_id = f"{job['dataset_id']}_{generation_fingerprint[:12]}"
 
     if output_dir.exists():
@@ -553,6 +559,12 @@ def capture_one_seed(
     capture_group: str = "raw_reference",
     optix_capture: bool = False,
 ) -> dict:
+    """Run one fixed-seed native capture and preserve its complete process record.
+
+    ``capture_role`` distinguishes denoiser input from independent reference data;
+    OptiX pilot output is accepted only for the input role. Each invocation gets a
+    fresh run directory so its config, logs, validation, and image hashes stay paired.
+    """
     if optix_capture and capture_role != "denoiser_input":
         raise ValueError(
             "OptiX pilot output must be captured alongside 1-SPP denoiser input, never as a reference",
@@ -829,7 +841,7 @@ def _capture_prefix(
         prefix = f"input_{job['dataset_id']}_{seed}"
     else:
         run_id = f"{job['run_id']}_seed_{seed}"
-        prefix = f"ref_{job['dataset_id']}_{seed}_{canonical_hash({'run_id': run_id, 'frames': frames})[:10]}"
+        prefix = f"ref_{job['dataset_id']}_{seed}_{stable_json_digest({'run_id': run_id, 'frames': frames})[:10]}"
 
     output_names = [("PathTracer", "color")]
     if capture_guides:
@@ -851,7 +863,7 @@ def _capture_prefix(
     # Keep a margin below MAX_PATH for native libraries that transiently append
     # a suffix or use an intermediate filename while exporting.
     if os.name == "nt" and longest_path(prefix) > 240:
-        identity = canonical_hash({"dataset_id": job["dataset_id"], "seed": seed, "capture_role": capture_role, "run_id": job["run_id"]})[:16]
+        identity = stable_json_digest({"dataset_id": job["dataset_id"], "seed": seed, "capture_role": capture_role, "run_id": job["run_id"]})[:16]
         prefix = f"{'i' if is_input else 'r'}_{identity}"
         length = longest_path(prefix)
 
@@ -935,14 +947,6 @@ def write_pfm_atomic(path: Path, image: np.ndarray) -> None:
         os.fsync(stream.fileno())
 
     os.replace(tmp, path)
-
-
-def canonical_hash(value: dict) -> str:
-    return hashlib.sha256(stable_json(value)).hexdigest()
-
-
-def utc_now() -> str:
-    return _shared_utc_now()
 
 
 if __name__ == "__main__":

@@ -291,6 +291,8 @@ Budget estimateBudget(const std::vector<const Observation*>& visible) {
 
     // Reserve at least the configured floor, even when the observed tail is small.
     budget.reserveUs = std::max(kReserveFloorUs, p95Tail);
+    // The remaining budget excludes GPU work queued before the decision, the reserved
+    // post-ready tail, and the fixed safety margin.
     budget.availableUs = kDeadlineUs - budget.expectedPreDecisionUs - budget.reserveUs - kSafetyMarginUs;
     budget.visibleFrameCount = kHistorySize;
     budget.valid = std::isfinite(budget.availableUs);

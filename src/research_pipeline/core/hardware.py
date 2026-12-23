@@ -57,6 +57,12 @@ def probe_nvidia_devices(
 
 
 def validate_gpu_policy(policy: Mapping[str, object], devices: Sequence[Mapping[str, str]]) -> dict:
+    """Apply a declared compatibility or strict GPU identity policy.
+
+    Compatible mode accepts any discovered device. Strict mode requires the
+    configured name and optional driver, and can reject additional visible GPUs;
+    it validates inventory only and does not initialize or benchmark the device.
+    """
     mode = str(policy.get("device_policy", "compatible_any"))
     if mode not in {"compatible_any", "strict_identity"}:
         raise ValueError(f"Unsupported GPU device policy: {mode}")

@@ -4,15 +4,15 @@ from pathlib import Path
 
 import numpy as np
 
-from ...core.io import atomic_write_json
+from ...core.io import atomic_write_json, sha256_file, utc_now
 from .runner import (
     EXPECTED_FRAMES, NEW_SCENE_IDS, UNIT_SCHEMA, _all_manifest_rows, _experiment_root,
-    _asset_path, _load_documents, _read_unit_state, _rooted, _sha, _utc, _write_unit_state,
+    _asset_path, _load_documents, _read_unit_state, _rooted, _write_unit_state,
     load_configuration,
 )
 
 from ...data.generation import capture_one_seed, read_exr_raw
-from ..six_scene.confirmatory import _runtime_paths
+from ..six_scene.confirmatory import runtime_paths as _runtime_paths
 
 
 def run_scene_smoke(
@@ -69,14 +69,14 @@ def run_scene_smoke(
         animation_source = _asset_path(animation["source_animation_usda"]).resolve(strict=True)
 
     current_source_hashes = {
-        "scene_smoke_helper": _sha(Path(__file__).resolve()),
-        "runner": _sha(_rooted("src/research_pipeline/experiments/scene_expansion_12/runner.py")),
-        "dataset_generation": _sha(_rooted("src/research_pipeline/data/generation.py")),
-        "falcor_capture_script": _sha(native_script),
-        "mogwai_executable": _sha(mogwai),
-        "runner_configuration": _sha(config_path_on_disk),
-        "scene": _sha(scene_path),
-        "animation": _sha(animation_source) if animation_source else None,
+        "scene_smoke_helper": sha256_file(Path(__file__).resolve()),
+        "runner": sha256_file(_rooted("src/research_pipeline/experiments/scene_expansion_12/runner.py")),
+        "dataset_generation": sha256_file(_rooted("src/research_pipeline/data/generation.py")),
+        "falcor_capture_script": sha256_file(native_script),
+        "mogwai_executable": sha256_file(mogwai),
+        "runner_configuration": sha256_file(config_path_on_disk),
+        "scene": sha256_file(scene_path),
+        "animation": sha256_file(animation_source) if animation_source else None,
     }
 
     smoke_root = config.get("runtime", {}).get("runtime_smoke_root")
@@ -88,7 +88,7 @@ def run_scene_smoke(
     if state and state.get("status") == "VALIDATED":
         summary_path = Path(state["summary_path"])
 
-        if not summary_path.is_file() or _sha(summary_path) != state.get("summary_sha256"):
+        if not summary_path.is_file() or sha256_file(summary_path) != state.get("summary_sha256"):
             raise ValueError("Previously validated scene-smoke summary is missing or hash-invalid")
 
         summary = json.loads(summary_path.read_text(encoding="utf-8"))
@@ -97,10 +97,14 @@ def run_scene_smoke(
             for path_value, expected_hash in summary.get("artifact_sha256", {}).items():
                 path = Path(path_value)
 
-                if not path.is_file() or _sha(path) != expected_hash:
+                if not path.is_file() or sha256_file(path) != expected_hash:
                     raise ValueError(f"Previously validated smoke artifact changed: {path}")
 
-            return {"status": "REUSED_VALIDATED_SMOKE", "trajectory_id": trajectory_id, "summary": str(summary_path.resolve())}
+            return {
+                "status": "REUSED_VALIDATED_SMOKE",
+                "trajectory_id": trajectory_id,
+                "summary": str(summary_path.resolve()),
+            }
 
     if state and state.get("status") == "RUNNING":
         raise RuntimeError("Scene-smoke unit is RUNNING; inspect the native process before recovery")
@@ -142,7 +146,7 @@ def run_scene_smoke(
         "record_scene_expansion_frame_trace": True,
     }
     attempt = {
-        "attempt": attempt_number, "status": "RUNNING", "started_utc": _utc(),
+        "attempt": attempt_number, "status": "RUNNING", "started_utc": utc_now(),
         "target_capture_file_frame": target_frame, "requested_frames": frames
     }
     attempts.append(attempt)
@@ -154,9 +158,21 @@ def run_scene_smoke(
     })
 
     try:
-        result = capture_one_seed(capture_job, smoke_seed, True, capture_spec, scene_path,
-            runtime_bin, native_script, frames, width, height,
-            capture_role="denoiser_input", capture_group="smoke_capture", optix_capture=False)
+        result = capture_one_seed(
+            capture_job,
+            smoke_seed,
+            True,
+            capture_spec,
+            scene_path,
+            runtime_bin,
+            native_script,
+            frames,
+            width,
+            height,
+            capture_role="denoiser_input",
+            capture_group="smoke_capture",
+            optix_capture=False,
+        )
         validation_path = Path(result["capture_validation"])
         validation = json.loads(validation_path.read_text(encoding="utf-8"))
         expected_outputs = {(frame, node, output) for frame in frames for node, output in (
@@ -240,9 +256,9 @@ def run_scene_smoke(
 
         artifacts = {str(Path(row["path"]).resolve()): str(row["sha256"])
                      for row in validation["files"]}
-        artifacts[str(validation_path.resolve())] = _sha(validation_path)
+        artifacts[str(validation_path.resolve())] = sha256_file(validation_path)
         config_path_on_disk = Path(result["run_dir"]) / "capture_config.json"
-        artifacts[str(config_path_on_disk.resolve())] = _sha(config_path_on_disk)
+        artifacts[str(config_path_on_disk.resolve())] = sha256_file(config_path_on_disk)
         summary_path = attempt_root / "scene_smoke_summary.json"
         summary = {
             "schema": "scene_expansion_12_smoke_summary_v1",
@@ -256,19 +272,19 @@ def run_scene_smoke(
                 "PathTracer.color", "GBufferRT.diffuseOpacity",
                 "GBufferRT.guideNormalW", "GBufferRT.mvec"
             ],
-            "scene_sha256": _sha(scene_path),
-            "animation_source_sha256": _sha(animation_source) if animation_source else None,
+            "scene_sha256": sha256_file(scene_path),
+            "animation_source_sha256": sha256_file(animation_source) if animation_source else None,
             "source_sha256": current_source_hashes,
             "capture_validation": str(validation_path.resolve()),
-            "capture_validation_sha256": _sha(validation_path), "artifact_sha256": artifacts,
+            "capture_validation_sha256": sha256_file(validation_path), "artifact_sha256": artifacts,
             "quality_metrics_computed": False, "reference_rendered": False,
             "denoiser_inference_performed": False, "latency_measured": False,
-            "created_utc": _utc()
+            "created_utc": utc_now()
         }
         atomic_write_json(summary_path, summary)
         attempt.update({
             "status": "VALIDATED", "summary_path": str(summary_path.resolve()),
-            "summary_sha256": _sha(summary_path), "capture_validation_sha256": _sha(validation_path)
+            "summary_sha256": sha256_file(summary_path), "capture_validation_sha256": sha256_file(validation_path)
         })
         attempts[-1] = attempt
         _write_unit_state(state_path, {
@@ -276,16 +292,16 @@ def run_scene_smoke(
             "unit_key": f"scene_smoke__{trajectory_id}__frame{target_frame:04d}",
             "experiment_id": str(config["experiments"]["input_and_reference"]),
             "trajectory_id": trajectory_id, "scene_id": trajectory["scene_id"],
-            "summary_path": str(summary_path.resolve()), "summary_sha256": _sha(summary_path),
-            "attempts": attempts, "validated_utc": _utc()
+            "summary_path": str(summary_path.resolve()), "summary_sha256": sha256_file(summary_path),
+            "attempts": attempts, "validated_utc": utc_now()
         })
         return {
             "status": "VALIDATED_STAGE_TWO_SMOKE_ONLY", "trajectory_id": trajectory_id,
-            "summary": str(summary_path.resolve()), "capture_validation_sha256": _sha(validation_path)
+            "summary": str(summary_path.resolve()), "capture_validation_sha256": sha256_file(validation_path)
         }
     except Exception as exc:
         attempt.update(
-            {"status": "FAILED", "error_type": type(exc).__name__, "error": str(exc), "failed_utc": _utc()},
+            {"status": "FAILED", "error_type": type(exc).__name__, "error": str(exc), "failed_utc": utc_now()},
         )
         attempts[-1] = attempt
         _write_unit_state(state_path, {

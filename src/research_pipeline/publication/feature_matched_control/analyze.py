@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
-from ...core.io import sha256_file as _hash_file
+from ...core.io import read_json, sha256_file
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -30,16 +30,9 @@ BOOTSTRAPS = 20_000
 BOOTSTRAP_SEED = 20261118
 
 
-def sha256(path: Path) -> str:
-    return _hash_file(Path(path))
-
 
 def rel(path: Path) -> str:
     return path.resolve().relative_to(ROOT.resolve()).as_posix()
-
-
-def read_json(path: Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
@@ -108,17 +101,17 @@ def load_amc(lock: dict):
         key = f"{trajectory_id}__{CONFIGURATION_ID}__rep001"
         unit_dir = RUN_ROOT / "checkpoints" / EXPERIMENT_ID / "units" / key
         state_path = unit_dir / "unit_state.json"
-        state = read_json(state_path)
+        state = read_json(state_path, encoding="utf-8-sig")
 
         if state.get("status") != "VALIDATED":
             raise ValueError(f"AMC unit is not validated: {trajectory_id}: {state.get('status')}")
 
         summary_path = Path(state["summary_path"])
 
-        if sha256(summary_path) != state.get("summary_sha256"):
+        if sha256_file(summary_path) != state.get("summary_sha256"):
             raise ValueError(f"AMC summary hash mismatch: {trajectory_id}")
 
-        summary = read_json(summary_path)
+        summary = read_json(summary_path, encoding="utf-8-sig")
 
         if summary.get("status") != "COMPLETE" or summary.get("evaluated_frame_count") != 16:
             raise ValueError(f"AMC quality result is incomplete: {trajectory_id}")
@@ -183,7 +176,7 @@ def load_amc(lock: dict):
                 "sequence_type": metadata["sequence_type"], "frame": frame, "policy": "AMC",
                 "hdr_rmse": rmse, "hdr_flip": flip, "provenance": "new_quality_run",
                 "source_campaign": EXPERIMENT_ID, "source_artifact": rel(quality_path),
-                "source_sha256": sha256(quality_path), "valid": True,
+                "source_sha256": sha256_file(quality_path), "valid": True,
             })
             source_rows[(trajectory_id, frame)] = {
                 "ppd": float(params["ppd"]),
@@ -289,14 +282,14 @@ def load_amc(lock: dict):
             "unit_key": key, "trajectory_id": trajectory_id, "scene_id": metadata["scene_id"],
             "sequence_type": metadata["sequence_type"], "status": "VALIDATED",
             "successful_attempt": summary_path.parent.name,
-            "summary_sha256": sha256(summary_path), "quality_sha256": sha256(quality_path),
-            "actions_sha256": sha256(actions_path), "input_manifest_sha256": metadata["input_manifest_sha256"],
+            "summary_sha256": sha256_file(summary_path), "quality_sha256": sha256_file(quality_path),
+            "actions_sha256": sha256_file(actions_path), "input_manifest_sha256": metadata["input_manifest_sha256"],
             "unit_fingerprint": summary["design_fingerprint"],
             "attempt_history": [{
                 "attempt": item.get("attempt"), "status": item.get("status"),
                 "worker_log": rel(Path(item["worker_log"])) if item.get("worker_log") else None,
                 "worker_log_sha256": (item.get("worker_log_sha256") or
-                                      (sha256(Path(item["worker_log"])) if item.get("worker_log") and Path(item["worker_log"]).is_file() else None)),
+                                      (sha256_file(Path(item["worker_log"])) if item.get("worker_log") and Path(item["worker_log"]).is_file() else None)),
                 "summary_sha256": item.get("summary_sha256"), "error_type": item.get("error_type"),
             } for item in state.get("attempts", [])],
         })
@@ -316,8 +309,8 @@ def load_archived_controls(lock: dict, amc_params: dict):
     rr_path = RESULTS / "round_robin/tables/independent_session/round_robin_per_frame.csv"
     rr_manifest_path = RESULTS / "round_robin/manifests/independent_session/experiment_manifest.json"
     expected_hashes = {
-        "quality_high": sha256(high_path), "quality_loso": sha256(loso_path),
-        "round_robin_per_frame": sha256(rr_path),
+        "quality_high": sha256_file(high_path), "quality_loso": sha256_file(loso_path),
+        "round_robin_per_frame": sha256_file(rr_path),
     }
 
     for name, digest in expected_hashes.items():
@@ -354,7 +347,7 @@ def load_archived_controls(lock: dict, amc_params: dict):
             by_method[method][key] = row
 
         source_rows.append(
-            {"method": method, "path": rel(path), "sha256": sha256(path), "configuration_id": config_id},
+            {"method": method, "path": rel(path), "sha256": sha256_file(path), "configuration_id": config_id},
         )
 
     rr_rows = read_csv(rr_path)
@@ -386,7 +379,7 @@ def load_archived_controls(lock: dict, amc_params: dict):
                         f"Round-Robin frame export disagrees with locked {method} control: {trajectory}/{frame}/{metric}",
                     )
 
-    rr_manifest = read_json(rr_manifest_path)
+    rr_manifest = read_json(rr_manifest_path, encoding="utf-8-sig")
 
     if rr_manifest.get("status") not in ("QUALITY_COMPLETE_LATENCY_NOT_RUN", "COMPLETE", "VALIDATED"):
         # Some manifests store quality completion as a job-level state instead of the top-level status.
@@ -394,8 +387,8 @@ def load_archived_controls(lock: dict, amc_params: dict):
             raise ValueError(f"Round-Robin quality manifest has unexpected status: {rr_manifest.get('status')}")
 
     source_rows.append({
-        "method": "Round-Robin", "path": rel(rr_path), "sha256": sha256(rr_path),
-        "experiment_manifest": rel(rr_manifest_path), "manifest_sha256": sha256(rr_manifest_path),
+        "method": "Round-Robin", "path": rel(rr_path), "sha256": sha256_file(rr_path),
+        "experiment_manifest": rel(rr_manifest_path), "manifest_sha256": sha256_file(rr_manifest_path),
         "configuration_id": "RoundRobinK4"
     })
 
@@ -416,7 +409,7 @@ def load_archived_controls(lock: dict, amc_params: dict):
                     "provenance": "archived_final_control" if method != "Round-Robin" else "archived_round_robin_quality",
                     "source_campaign": (raw.get("experiment_id", "round_robin_independent_session")
                                         if method != "Round-Robin" else "round_robin_independent_session"),
-                    "source_artifact": rel(source_path), "source_sha256": sha256(source_path), "valid": True,
+                    "source_artifact": rel(source_path), "source_sha256": sha256_file(source_path), "valid": True,
                 })
 
     return frame_rows, by_method, source_rows
@@ -656,10 +649,11 @@ def make_recovery(sequence_rows: dict[str, dict]):
                     "threshold_ratio": threshold, "recovered_within_window": confirming is not None,
                     "first_qualifying_frame": confirming - 1 if confirming is not None else "",
                     "second_confirming_frame": confirming if confirming is not None else "RIGHT_CENSORED_AT_FRAME39",
-                    "right_censored": confirming is None, "recovery_latency_frames_after_cut":
-                        confirming - 32 if confirming is not None else "",
+                    "right_censored": confirming is None, "recovery_latency_frames_after_cut": confirming - 32 if confirming is not None else "",
                     "post_cut_ratio_series": ";".join(
-                        f"{frame}:{ratios[frame] / float(q[frame][f'fullrun_{column}']):.12g}" for frame in LATE_FRAMES),
+                        f"{frame}:{float(ratios[frame]) / float(q[frame][f'fullrun_{column}']):.12g}"
+                        for frame in LATE_FRAMES
+                    ),
                     "unique_core_ids_through_confirmation": ";".join(map(str, sorted(set(selected_until)))),
                     "window": "camera_cut_frames33_39_two_consecutive_frames",
                     "window_start": 33, "window_end": 39, "update_frame_count": 7,
@@ -695,7 +689,7 @@ def archived_recovery_coverage():
             "window": "camera_cut_frames33_39_two_consecutive_frames", "window_start": 33,
             "window_end": 39, "update_frame_count": 7,
             "source_campaign": "round_robin_independent_session",
-            "source_artifact": rel(recovery_path), "source_sha256": sha256(recovery_path),
+            "source_artifact": rel(recovery_path), "source_sha256": sha256_file(recovery_path),
         })
 
     coverage = []
@@ -718,7 +712,7 @@ def archived_recovery_coverage():
             "unique_core_ids": row["unique_core_ids"],
             "repeated_core_refresh_events": int(row["repeated_core_refresh_events"]),
             "source_campaign": "round_robin_independent_session",
-            "source_artifact": rel(coverage_path), "source_sha256": sha256(coverage_path),
+            "source_artifact": rel(coverage_path), "source_sha256": sha256_file(coverage_path),
         })
 
     if len(recovery) != 192 or len(coverage) != 96:
@@ -789,14 +783,14 @@ def summarize_recovery_coverage(rows: list[dict]):
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     lock_path = LOCK_PATH
-    lock = read_json(lock_path)
+    lock = read_json(lock_path, encoding="utf-8-sig")
     config_path = ROOT / lock["configuration"]["path"]
     plan_path = ROOT / lock["configuration"]["plan_path"]
 
-    if sha256(config_path) != lock["configuration"]["sha256"]:
+    if sha256_file(config_path) != lock["configuration"]["sha256"]:
         raise ValueError("Frozen AMC runner configuration hash changed")
 
-    if sha256(plan_path) != lock["configuration"]["plan_sha256"]:
+    if sha256_file(plan_path) != lock["configuration"]["plan_sha256"]:
         raise ValueError("Frozen AMC plan hash changed")
 
     amc_frames, selection_rows, sequence_rows, amc_params, unit_records, counts = load_amc(lock)
@@ -858,13 +852,13 @@ def main() -> int:
 
     gpu_name, driver_version = next(iter(device_pairs))
     source_hashes = {
-        "scheduler": sha256(ROOT / "src/research_pipeline/scheduling/region_selection.py"),
-        "streaming_worker": sha256(ROOT / "src/research_pipeline/workers/streaming.py"),
-        "runner": sha256(ROOT / "src/research_pipeline/experiments/scene_expansion_12/runner.py"),
-        "analysis": sha256(Path(__file__)),
-        "lock_preparation": sha256(OUT / "prepare_lock.py"),
-        "regression_test": sha256(ROOT / "tests/test_scientific_core.py"),
-        "as_run_config": sha256(config_path), "protocol_lock": sha256(lock_path),
+        "scheduler": sha256_file(ROOT / "src/research_pipeline/scheduling/region_selection.py"),
+        "streaming_worker": sha256_file(ROOT / "src/research_pipeline/workers/streaming.py"),
+        "runner": sha256_file(ROOT / "src/research_pipeline/experiments/scene_expansion_12/runner.py"),
+        "analysis": sha256_file(Path(__file__)),
+        "lock_preparation": sha256_file(OUT / "prepare_lock.py"),
+        "regression_test": sha256_file(ROOT / "tests/test_scientific_core.py"),
+        "as_run_config": sha256_file(config_path), "protocol_lock": sha256_file(lock_path),
     }
 
     try:
@@ -877,14 +871,17 @@ def main() -> int:
     run_env = first_summary.get("software_environment", {}) or {}
 
     if not run_env:
-        run_env = read_json(first_record["summary_path"].parent / "worker_job.json").get("software_environment", {})
+        run_env = read_json(
+            first_record["summary_path"].parent / "worker_job.json",
+            encoding="utf-8-sig",
+        ).get("software_environment", {})
 
     execution_environment = {
         "python": run_env.get("python", sys.version.split()[0]),
         "platform": platform.platform(), "numpy": package_version("numpy"),
         "opencv_python": package_version("opencv-python"), "pyyaml": package_version("PyYAML"),
         "flip_evaluator": package_version("flip-evaluator"), "hdr_flip_version": "1.7",
-        "hdr_flip_wheel_sha256": sha256(flip_wheel) if flip_wheel.is_file() else None,
+        "hdr_flip_wheel_sha256": sha256_file(flip_wheel) if flip_wheel.is_file() else None,
         "oidn": "2.5.1", "cuda_runtime": "13.2", "gpu": gpu_name,
         "gpu_driver": driver_version, "gpu_mode": "WDDM; shared/interference monitoring retained",
         "all_units_same_gpu_and_driver": True,
@@ -940,8 +937,8 @@ def main() -> int:
         "controls": {
             "sources": control_sources,
             "verification": lock["control_verification"],
-            "round_robin_recovery_sha256": sha256(rr_recovery_path),
-            "round_robin_coverage_sha256": sha256(rr_coverage_path)
+            "round_robin_recovery_sha256": sha256_file(rr_recovery_path),
+            "round_robin_coverage_sha256": sha256_file(rr_coverage_path)
         },
         "execution": {
             "planned_quality_units": 24, "validated_quality_units": counts["validated"],
@@ -982,13 +979,13 @@ def main() -> int:
         "artifacts": {
                          name: {
                              "path": f"src/research_pipeline/publication/feature_matched_control/{name}",
-                             "sha256": sha256(ROOT / "src/research_pipeline/publication/feature_matched_control" / name)
+                             "sha256": sha256_file(ROOT / "src/research_pipeline/publication/feature_matched_control" / name)
                          }
                          for name in ("analyze.py", "prepare_lock.py")
                      } | {
                          name: {
                              "path": f"results/streaming/tables/amc/{name}",
-                             "sha256": sha256(RESULTS / "streaming/tables/amc" / name)
+                             "sha256": sha256_file(RESULTS / "streaming/tables/amc" / name)
                          }
                          for name in (
                 "frame_metrics.csv", "region_selections.csv", "trajectory_summary.csv",
@@ -998,13 +995,13 @@ def main() -> int:
                      } | {
                          name: {
                              "path": f"configs/streaming/{name}",
-                             "sha256": sha256(ROOT / "configs/streaming" / name)
+                             "sha256": sha256_file(ROOT / "configs/streaming" / name)
                          }
                          for name in ("as_run_runner.yaml",)
                      } | {
                          name: {
                              "path": f"results/streaming/manifests/amc/{name}",
-                             "sha256": sha256(RESULTS / "streaming/manifests/amc" / name)
+                             "sha256": sha256_file(RESULTS / "streaming/manifests/amc" / name)
                          }
                          for name in ("protocol_lock.json",)
                      },
@@ -1044,8 +1041,8 @@ def main() -> int:
             "recovery_coverage": "results/streaming/tables/amc/recovery_coverage.csv"
         },
         "source_hashes": {
-            "experiment_manifest": sha256(OUT / "experiment_manifest.json"),
-            "protocol_lock": sha256(lock_path), "runner_config": sha256(config_path)
+            "experiment_manifest": sha256_file(OUT / "experiment_manifest.json"),
+            "protocol_lock": sha256_file(lock_path), "runner_config": sha256_file(config_path)
         },
         "assumptions": policy_assumptions,
     }

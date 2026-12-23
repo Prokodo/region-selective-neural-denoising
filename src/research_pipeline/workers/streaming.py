@@ -1,5 +1,4 @@
 import argparse
-import csv
 import ctypes
 import hashlib
 import json
@@ -21,7 +20,7 @@ if str(ROOT) not in sys.path:
 
 from ..analysis.metrics import image_metrics
 from ..core.hardware import gpu_execution_fingerprint, probe_nvidia_devices, validate_gpu_policy
-from ..core.io import atomic_write_json, sha256_file, utc_now as _shared_utc
+from ..core.io import atomic_write_json, sha256_file, utc_now, write_csv_first_row_atomic
 from ..data.geometry import Rect, Region, patch_region, validate_regions
 from ..denoising.backends import BackendConfig, OptixDirectBackend
 from ..denoising.cache import RegionalCache
@@ -36,26 +35,9 @@ from .sequence import detect_input_change_cut
 _MIDWAY_GPU_SNAPSHOT = None
 
 
-def _utc() -> str:
-    return _shared_utc()
-
 
 def _write_csv(path: Path, rows: list[dict]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    fields = list(rows[0]) if rows else []
-
-    with tmp.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
-
-        if fields:
-            writer.writeheader()
-            writer.writerows(rows)
-
-        stream.flush()
-        os.fsync(stream.fileno())
-
-    os.replace(tmp, path)
+    write_csv_first_row_atomic(path, rows, extrasaction="ignore")
 
 
 def _write_pfm(path: Path, rgb: np.ndarray) -> None:
@@ -697,6 +679,14 @@ def _run_actual(
     sample_paths: list[str],
     parity_requests: list[dict],
 ) -> tuple[RegionalCache, dict]:
+    """Replay a policy over ordered frames while maintaining its regional cache.
+
+    A cold FullRUN initializes the cache. Regional halo branches start from that
+    same image and then track freshness separately, allowing paired halo comparisons.
+    Policy decisions use input frames and cache state; reference images are loaded
+    only for requested quality evaluation. When enabled, cut detection uses adjacent
+    noisy-color frames and forces a full refresh on the detected frame.
+    """
     frames = list(map(int, job["frames"]))
     report_frames = set(map(int, job.get("report_frames", frames)))
 
@@ -1123,6 +1113,12 @@ def _run_frozen(
     action_rows: list[dict],
     parity_requests: list[dict],
 ) -> dict:
+    """Measure fixed actions against one hash-pinned cache without advancing it.
+
+    Each frame/configuration is evaluated independently from the same frozen image;
+    spatially spread selections are computed once before frame replay and are not an
+    online policy. This isolates inference and composition cost from cache-age change.
+    """
     frames = list(map(int, job["frames"]))
     width, height = map(int, job["resolution"])
     first_arrays, _first_motion, first_io = _load_frame(job, frames[0])
@@ -1566,7 +1562,7 @@ def main() -> int:
             "device_id": (job.get("optix_device_id", 0) if job.get("backend") == "optix_spatial_aov" else job.get("cuda_device_id", 0)),
             "runtime_version": getattr(getattr(adapter, "cuda", None), "runtime_version", None)
         },
-        "captured_utc": _utc(), "pid": os.getpid(),
+        "captured_utc": utc_now(), "pid": os.getpid(),
         "saved_outputs": list(dict.fromkeys([*sample_paths, *first_record.get("saved_outputs", [])])),
         "artifact_sha256": {
             str(Path(path).resolve()): sha256_file(Path(path))

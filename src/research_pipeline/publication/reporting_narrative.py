@@ -5,13 +5,13 @@ from pathlib import Path
 import numpy as np
 
 from ..core.io import atomic_write_json, sha256_file
-from .reporting_common import _read_json
+from .reporting_common import read_json
 from .reporting_decision_diagnostics import _as_bool
 
 
 def _temporal_observations(frame_quality: list[dict]) -> list[dict]:
     """Surface the largest observed error jump without treating frames as replicates."""
-    grouped: dict[tuple[str, str, str, int, int], list[float]] = defaultdict(list)
+    grouped: dict[tuple[str, str, str, str, int, int], list[float]] = defaultdict(list)
 
     for row in frame_quality:
         value = row.get("quality_rmse")
@@ -19,7 +19,7 @@ def _temporal_observations(frame_quality: list[dict]) -> list[dict]:
         if value is None:
             value = row.get("proxy_rmse")
 
-        if value is not None:
+        if isinstance(value, (float, int, str)):
             grouped[(
                 str(row.get("dataset_id", "")), str(row.get("scene_id", "")),
                 str(row.get("sequence_id", "")), str(row.get("policy")),
@@ -414,7 +414,7 @@ def _make_report(
         "gpu_profile": data.get("profile_summary", []),
         "policies": data.get("policy_summary", []),
         "gpu_profile_extension_batches": (
-            _read_json(exp_dir / "checkpoints" / "gpu_profile_extensions.json").get("batches", [])
+            read_json(exp_dir / "checkpoints" / "gpu_profile_extensions.json").get("batches", [])
             if (exp_dir / "checkpoints" / "gpu_profile_extensions.json").is_file() else []
         ),
         "temporal_observations": temporal_observations,
@@ -588,7 +588,7 @@ def _make_report(
         "loso_models": data.get("loso_diagnostics", {}).get("loso_model_artifacts", []),
         "environment": metadata.get("environment"),
         "gpu_profile_extensions": (
-            _read_json(exp_dir / "checkpoints" / "gpu_profile_extensions.json")
+            read_json(exp_dir / "checkpoints" / "gpu_profile_extensions.json")
             if (exp_dir / "checkpoints" / "gpu_profile_extensions.json").is_file() else None
         ),
         "phases": phase_status,

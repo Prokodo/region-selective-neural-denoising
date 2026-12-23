@@ -1,18 +1,18 @@
 import json
 from pathlib import Path
+from typing import Any
 import numpy as np
+from ...core.io import sha256_file, write_json
 from .targeted import (
     EXPERIMENT_ID,
     OUT,
     ROOT,
-    _archive_incomplete_unit,
-    _capture_accumulated_reference_poses,
-    _load_locked,
-    _mark_execution_started,
-    _record_execution_failure,
-    _record_preflight_no_renderer,
-    _sha,
-    _write_json,
+    archive_incomplete_unit,
+    capture_accumulated_reference_poses,
+    load_locked,
+    mark_execution_started,
+    record_execution_failure,
+    record_preflight_no_renderer,
 )
 
 from ...data.generation import read_exr_raw, read_exr_rgb, write_pfm_atomic
@@ -32,10 +32,13 @@ def _load_valid_accumulated_capture(
     try:
         validation = json.loads(validation_path.read_text(encoding="utf-8"))
 
-        if (validation.get("status") != "COMPLETE"
-            or validation.get("scene_sha256") != _sha(scene_path)
+        if (
+            validation.get("status") != "COMPLETE"
+            or validation.get("scene_sha256") != sha256_file(scene_path)
             or int(validation.get("pathtracer_spp_per_frame", 0)) != 16
-            or validation.get("accumulation_pass") != "Falcor AccumulatePass, SingleCompensated, fixed pose per batch"):
+            or validation.get("accumulation_pass")
+            != "Falcor AccumulatePass, SingleCompensated, fixed pose per batch"
+        ):
             return None
 
         captures = validation.get("captures", {})
@@ -48,7 +51,7 @@ def _load_valid_accumulated_capture(
                 item = capture[key]
                 image = Path(item["path"])
 
-                if not image.is_file() or _sha(image) != item["sha256"]:
+                if not image.is_file() or sha256_file(image) != item["sha256"]:
                     return None
 
                 if int(item.get("samples_per_pixel", -1)) != frames_per_batch * 16:
@@ -56,7 +59,10 @@ def _load_valid_accumulated_capture(
 
                 expected_start = int(item["captured_runtime_frame"]) - frames_per_batch
 
-                if item.get("pathtracer_framecount_seeds") != list(range(expected_start, expected_start + frames_per_batch)):
+                expected_seeds = list(
+                    range(expected_start, expected_start + frames_per_batch)
+                )
+                if item.get("pathtracer_framecount_seeds") != expected_seeds:
                     return None
 
             for role in ("albedo", "normal", "motion"):
@@ -68,7 +74,7 @@ def _load_valid_accumulated_capture(
                 for guide in guide_rows.values():
                     image = Path(guide["path"])
 
-                    if not image.is_file() or _sha(image) != guide["sha256"]:
+                    if not image.is_file() or sha256_file(image) != guide["sha256"]:
                         return None
 
         if validation.get("log_spp_clamp_warning"):
@@ -90,17 +96,23 @@ def _write_reference_frame_unit(frame_unit: dict, capture: dict, capture_validat
             files = previous.get("artifact_sha256", {})
             validation_hash_path = existing_path.with_suffix(".sha256")
 
-            if (previous.get("status") == "COMPLETE" and files
+            if (
+                previous.get("status") == "COMPLETE"
+                and files
                 and validation_hash_path.is_file()
-                and validation_hash_path.read_text(encoding="ascii").strip() == _sha(existing_path)
-                and all(Path(p).is_file() and _sha(Path(p)) == h for p, h in files.items())):
-                previous["validation_sha256"] = _sha(existing_path)
+                and validation_hash_path.read_text(encoding="ascii").strip() == sha256_file(existing_path)
+                and all(
+                    Path(path).is_file() and sha256_file(Path(path)) == digest
+                    for path, digest in files.items()
+                )
+            ):
+                previous["validation_sha256"] = sha256_file(existing_path)
                 return previous
         except (OSError, ValueError, json.JSONDecodeError):
             pass
 
     if output.exists():
-        _archive_incomplete_unit(output, frame_unit["new_reference_dataset_id"])
+        archive_incomplete_unit(output, frame_unit["new_reference_dataset_id"])
 
     output.mkdir(parents=True, exist_ok=False)
     images = output / "images"
@@ -125,7 +137,9 @@ def _write_reference_frame_unit(frame_unit: dict, capture: dict, capture_validat
     mean = (
         (batch_arrays[0].astype(np.float64) + batch_arrays[1].astype(np.float64)) * 0.5
     ).astype(np.float32)
-    a_pfm, b_pfm, mean_pfm = images / "reference_a_256spp.pfm", images / "reference_b_256spp.pfm", images / "reference_mean_512spp.pfm"
+    a_pfm = images / "reference_a_256spp.pfm"
+    b_pfm = images / "reference_b_256spp.pfm"
+    mean_pfm = images / "reference_mean_512spp.pfm"
     write_pfm_atomic(a_pfm, batch_arrays[0])
     write_pfm_atomic(b_pfm, batch_arrays[1])
     write_pfm_atomic(mean_pfm, mean)
@@ -133,52 +147,67 @@ def _write_reference_frame_unit(frame_unit: dict, capture: dict, capture_validat
     split_rmse = float(np.sqrt(np.mean(diff * diff)))
     capture_validation_path = Path(capture_validation["capture_validation"])
     artifact_paths = [
-        a_pfm, b_pfm, mean_pfm, Path(capture["batch_a"]["path"]),
-        Path(capture["batch_b"]["path"]), capture_validation_path
+        a_pfm,
+        b_pfm,
+        mean_pfm,
+        Path(capture["batch_a"]["path"]),
+        Path(capture["batch_b"]["path"]),
+        capture_validation_path,
     ]
-    hashes = {str(path.resolve()): _sha(path) for path in artifact_paths}
-    record = {
-        "schema": "targeted_reference_robustness_frame_v1", "status": "COMPLETE",
-        "experiment_id": EXPERIMENT_ID, "dataset_id": frame_unit["dataset_id"],
-        "scene_id": frame_unit["scene_id"], "sequence_id": frame_unit["sequence_id"],
-        "frame": int(frame_unit["frame"]), "resolution": [width, height],
+    hashes = {str(path.resolve()): sha256_file(path) for path in artifact_paths}
+    record: dict[str, Any] = {
+        "schema": "targeted_reference_robustness_frame_v1",
+        "status": "COMPLETE",
+        "experiment_id": EXPERIMENT_ID,
+        "dataset_id": frame_unit["dataset_id"],
+        "scene_id": frame_unit["scene_id"],
+        "sequence_id": frame_unit["sequence_id"],
+        "frame": int(frame_unit["frame"]),
+        "resolution": [width, height],
         "original_reference_files_sha256": frame_unit["old_reference_sha256"],
         "source_capture_config_sha256": frame_unit["source_capture_config_sha256"],
         "new_reference_spp_per_batch": 256, "new_reference_combined_spp": 512,
         "pathtracer_spp_per_frame": 16, "frames_per_batch": 16,
-        "sample_seed_ranges": {key: capture[key]["pathtracer_framecount_seeds"] for key in ("batch_a", "batch_b")},
+        "sample_seed_ranges": {
+            key: capture[key]["pathtracer_framecount_seeds"]
+            for key in ("batch_a", "batch_b")
+        },
         "capture_validation": capture_validation["capture_validation"],
         "capture_validation_sha256": capture_validation["capture_validation_sha256"],
         "references": {
-            "a": {"path": str(a_pfm.resolve()), "sha256": _sha(a_pfm)},
-            "b": {"path": str(b_pfm.resolve()), "sha256": _sha(b_pfm)},
-            "mean": {"path": str(mean_pfm.resolve()), "sha256": _sha(mean_pfm)}
+                "a": {"path": str(a_pfm.resolve()), "sha256": sha256_file(a_pfm)},
+                "b": {"path": str(b_pfm.resolve()), "sha256": sha256_file(b_pfm)},
+                "mean": {"path": str(mean_pfm.resolve()), "sha256": sha256_file(mean_pfm)},
         },
         "batch_disagreement_rmse": split_rmse,
         'independence_statement': (
             'Distinct non-overlapping PathTracer frameCount seed intervals were accumulated; this '
             'verifies disjoint RNG seed inputs, not statistical independence of every pixel.'
         ),
-        "artifact_sha256": hashes
+        "artifact_sha256": hashes,
     }
-    _write_json(output / "reference_validation.json", record)
-    record["validation_sha256"] = _sha(output / "reference_validation.json")
+    write_json(output / "reference_validation.json", record)
+    record["validation_sha256"] = sha256_file(output / "reference_validation.json")
     sidecar = output / "reference_validation.sha256"
 
     sidecar.write_text(record["validation_sha256"] + "\n", encoding="ascii", newline="\n")
-    record["artifact_sha256"][str(sidecar.resolve())] = _sha(sidecar)
+    record["artifact_sha256"][str(sidecar.resolve())] = sha256_file(sidecar)
     return record
 
 
 def generate_high_spp_references(limit: int | None = None) -> dict:
-    protocol, _, _ = _load_locked()
+    protocol, _, _ = load_locked()
     checkpoint_path = OUT / "checkpoints" / "high_spp_reference_units.json"
-    checkpoint = json.loads(checkpoint_path.read_text(encoding="utf-8")) if checkpoint_path.is_file() else {"units": {}}
+    checkpoint = (
+        json.loads(checkpoint_path.read_text(encoding="utf-8"))
+        if checkpoint_path.is_file()
+        else {"units": {}}
+    )
     records = []
     planned_rows = protocol["phase2"]["frames"]
 
     if limit is not None:
-        planned_rows = planned_rows[:max(0, int(limit))]
+        planned_rows = planned_rows[: max(0, int(limit))]
 
     for row in planned_rows:
         dataset_id = row["new_reference_dataset_id"]
@@ -190,11 +219,13 @@ def generate_high_spp_references(limit: int | None = None) -> dict:
                 validation_path = Path(existing.get("validation_path", ""))
                 capture_validation_path = Path(existing.get("capture_validation", ""))
 
-                if (validation_path.is_file() and existing.get("validation_sha256") == _sha(validation_path)
+                if (
+                    validation_path.is_file()
+                    and existing.get("validation_sha256") == sha256_file(validation_path)
                     and capture_validation_path.is_file()
-                    and existing.get("capture_validation_sha256") == _sha(capture_validation_path)
+                    and existing.get("capture_validation_sha256") == sha256_file(capture_validation_path)
                     and all(
-                        Path(path).is_file() and _sha(Path(path)) == digest
+                        Path(path).is_file() and sha256_file(Path(path)) == digest
                         for path, digest in existing.get("artifact_sha256", {}).items()
                     )
                 ):
@@ -204,12 +235,12 @@ def generate_high_spp_references(limit: int | None = None) -> dict:
                 pass
         # Preserve and archive the earlier no-output attempt under the old capture path.
         if output_unit.exists() and not (output_unit / "reference_validation.json").is_file():
-            _archive_incomplete_unit(output_unit, dataset_id)
+            archive_incomplete_unit(output_unit, dataset_id)
 
         source_dir = Path(row["source_capture_dir"])
         source_cfg_path = source_dir / "capture_config.json"
 
-        if _sha(source_cfg_path) != row["source_capture_config_sha256"]:
+        if sha256_file(source_cfg_path) != row["source_capture_config_sha256"]:
             raise ValueError(f"Original capture config hash mismatch: {source_cfg_path}")
 
         source_cfg = json.loads(source_cfg_path.read_text(encoding="utf-8"))
@@ -231,37 +262,54 @@ def generate_high_spp_references(limit: int | None = None) -> dict:
 
         if capture is None:
             if capture_dir.exists():
-                _archive_incomplete_unit(capture_dir, native_id)
+                archive_incomplete_unit(capture_dir, native_id)
 
-            _mark_execution_started("phase2_high_spp_references")
+            mark_execution_started("phase2_high_spp_references")
 
             try:
-                result = _capture_accumulated_reference_poses(unit_id=native_id,
-                    scene_path=scene_path, source_capture_config=source_cfg,
-                    poses=poses, frames_per_batch=16, output_dir=capture_dir)
+                result = capture_accumulated_reference_poses(
+                    unit_id=native_id,
+                    scene_path=scene_path,
+                    source_capture_config=source_cfg,
+                    poses=poses,
+                    frames_per_batch=16,
+                    output_dir=capture_dir,
+                )
                 capture = json.loads(Path(result["capture_validation"]).read_text(encoding="utf-8"))
             except Exception as exc:
                 message = f"{type(exc).__name__}: {exc}"
 
                 if (capture_dir / "started.json").is_file():
-                    _record_execution_failure("phase2_high_spp_references", dataset_id, message)
+                    record_execution_failure("phase2_high_spp_references", dataset_id, message)
                 else:
-                    _record_preflight_no_renderer("phase2_high_spp_references", dataset_id, message)
+                    record_preflight_no_renderer("phase2_high_spp_references", dataset_id, message)
 
                 raise
 
         capture["capture_validation"] = str((capture_dir / "capture_validation.json").resolve())
-        capture["capture_validation_sha256"] = _sha(capture_dir / "capture_validation.json")
+        capture["capture_validation_sha256"] = sha256_file(capture_dir / "capture_validation.json")
         frame_capture = capture["captures"][str(row["frame"])]
         for role in ("albedo", "normal"):
             source = Path(row["input_paths"][role]["path"])
-            source_capture_validation = json.loads(Path(row["input_manifest"]).read_text(encoding="utf-8"))
-            source_capture_validation = source_capture_validation["frames"][str(row["frame"])]["source_file_paths"][role]
-            source_image = read_exr_raw(Path(source_capture_validation), *map(int, row["resolution"]))
-            target_image = read_exr_raw(Path(frame_capture["guides"][role]["batch_a"]["path"]), *map(int, row["resolution"]))
+            source_manifest = json.loads(
+                Path(row["input_manifest"]).read_text(encoding="utf-8")
+            )
+            source_capture_validation = source_manifest["frames"][str(row["frame"])]
+            source_path = source_capture_validation["source_file_paths"][role]
+            resolution = tuple(map(int, row["resolution"]))
+            source_image = read_exr_raw(Path(source_path), *resolution)
+            target_image = read_exr_raw(
+                Path(frame_capture["guides"][role]["batch_a"]["path"]),
+                *resolution,
+            )
 
             if source_image.shape != target_image.shape or not np.array_equal(source_image, target_image):
-                max_abs = float(np.max(np.abs(source_image.astype(np.float64) - target_image.astype(np.float64))))
+                max_abs = float(np.max(
+                    np.abs(
+                        source_image.astype(np.float64)
+                        - target_image.astype(np.float64)
+                    )
+                ))
                 raise ValueError(
                     f"Accumulated reference pose does not align with the original {role} AOV at {dataset_id}/f{row['frame']}; max_abs={max_abs}",
                 )
@@ -269,12 +317,15 @@ def generate_high_spp_references(limit: int | None = None) -> dict:
         output_record = _write_reference_frame_unit(row, frame_capture, capture)
         output_record["validation_path"] = str((output_unit / "reference_validation.json").resolve())
         checkpoint["units"][dataset_id] = output_record
-        _write_json(checkpoint_path, checkpoint)
+        write_json(checkpoint_path, checkpoint)
         records.append(output_record)
 
     return {
-        "status": "COMPLETE", "unit_count": len(records), "reference_frames": len(records),
-        "captured_output_images": len(records) * 2, "pathtracer_frame_count": len(records) * 32,
+        "status": "COMPLETE",
+        "unit_count": len(records),
+        "reference_frames": len(records),
+        "captured_output_images": len(records) * 2,
+        "pathtracer_frame_count": len(records) * 32,
         "units": records
     }
 
@@ -282,5 +333,11 @@ def generate_high_spp_references(limit: int | None = None) -> dict:
 def generate_reference_technical_pilot() -> dict:
     result = generate_high_spp_references(limit=1)
     result["stage"] = "single-selected-frame-accumulation-pilot"
-    result["not_a_new_sample"] = "The first preselected frame is retained and reused in the full reference-quality analysis."
+    result["not_a_new_sample"] = (
+        "The first preselected frame is retained and reused in the full "
+        "reference-quality analysis."
+    )
     return result
+
+
+load_valid_accumulated_capture = _load_valid_accumulated_capture

@@ -168,6 +168,8 @@ void OptixDenoiser_::execute(RenderContext* pRenderContext, const RenderData& re
         );
 
         const bool reuseInputsValid = baseReuseInputsValid && spatialReuseValid;
+        // The soft-refresh cycle enforces freshness per tile, so its tile-age guard
+        // replaces the global history-age limit in decideAction().
         const bool perTileFreshnessAuthoritative = mSpatialReuseEnabled && mSpatialSelectionStrategy == "soft_refresh_cycle";
 
         const contention_pilot::Action action = contention_pilot::decideAction(

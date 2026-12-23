@@ -2,7 +2,7 @@ import csv
 import json
 import math
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import matplotlib
 
@@ -10,6 +10,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.colors import TwoSlopeNorm
+from matplotlib.image import AxesImage
 import numpy as np
 
 from ..denoising.hdr_flip import evaluate_hdr_flip
@@ -23,7 +24,7 @@ PACKET = ROOT / "results"
 from .paths import resolve_packet_path
 
 import argparse
-from ..core.io import read_csv_dicts as _shared_read_csv, sha256_file as _hash_file
+from ..core.io import read_csv_dicts as _read_csv, sha256_file
 
 
 CURRENT_PAIRED_ID = "streaming/tables/paired_trajectory_differences.csv"
@@ -36,9 +37,6 @@ SEQUENCES = {"camera_cut": "arcade_camera_cut_independent_128spp", "lateral_pan"
 BIN_NAMES = ("bottom_90pct", "90_to_95pct", "95_to_99pct", "99_to_99.9pct", "brightest_0.1pct")
 
 
-def sha256(path: Path) -> str:
-    return _hash_file(Path(path))
-
 
 def exact_luminance_rank_masks(luminance: np.ndarray) -> dict[str, np.ndarray]:
     """Disjoint rank bins; ties resolve deterministically in row-major order."""
@@ -50,6 +48,7 @@ def exact_luminance_rank_masks(luminance: np.ndarray) -> dict[str, np.ndarray]:
     order = np.argsort(flat, kind="stable")
     ranks = np.empty(flat.size, dtype=np.int64)
     ranks[order] = np.arange(flat.size, dtype=np.int64)
+
     n = flat.size
     p90 = n - math.ceil(n * .10)
     p95 = n - math.ceil(n * .05)
@@ -57,12 +56,12 @@ def exact_luminance_rank_masks(luminance: np.ndarray) -> dict[str, np.ndarray]:
     p999 = n - math.ceil(n * .001)
     shape = np.asarray(luminance).shape
     return {
-        "bottom_90pct": (ranks < p90).reshape(shape),
+        "bottom_90pct": np.asarray(ranks < p90, dtype=bool).reshape(shape),
         "90_to_95pct": ((ranks >= p90) & (ranks < p95)).reshape(shape),
         "95_to_99pct": ((ranks >= p95) & (ranks < p99)).reshape(shape),
         "99_to_99.9pct": ((ranks >= p99) & (ranks < p999)).reshape(shape),
-        "brightest_0.1pct": (ranks >= p999).reshape(shape),
-        "brightest_1pct": (ranks >= p99).reshape(shape),
+        "brightest_0.1pct": np.asarray(ranks >= p999, dtype=bool).reshape(shape),
+        "brightest_1pct": np.asarray(ranks >= p99, dtype=bool).reshape(shape),
     }
 
 
@@ -92,9 +91,6 @@ def signed_contributions(delta: np.ndarray, mask: np.ndarray) -> dict[str, float
         "fraction_fp_higher": float(np.mean(selected > 0.0)) if selected.size else float("nan"),
     }
 
-
-def _read_csv(path: Path) -> list[dict[str, str]]:
-    return _shared_read_csv(path)
 
 
 def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
@@ -133,7 +129,7 @@ def _load_lock(lock_path: Path, source_root: Path) -> dict[str, Any]:
         if not path.is_file():
             raise FileNotFoundError(f"Hash-locked Arcade source is missing: {path}")
 
-        if sha256(path) != record["sha256"]:
+        if sha256_file(path) != record["sha256"]:
             raise ValueError(f"Hash-locked Arcade source changed: {path}")
 
     return lock
@@ -197,7 +193,7 @@ def _load_current_loso() -> tuple[list[dict[str, str]], dict[str, Any]]:
     manifest = json.loads(CURRENT_ANALYSIS.read_text(encoding="utf-8"))
     expected = manifest.get("outputs", {}).get(CURRENT_PAIRED_MANIFEST_KEY)
 
-    if not expected or sha256(CURRENT_PAIRED) != expected:
+    if not expected or sha256_file(CURRENT_PAIRED) != expected:
         raise ValueError("Current 12-scene paired-effects source does not match its analysis manifest")
 
     rows = [row for row in _read_csv(CURRENT_PAIRED)
@@ -335,7 +331,6 @@ def _make_figure(records: dict[tuple[str, int], dict[str, Any]], output: Path) -
 
     for row_index, frame in enumerate((33, 39)):
         record = records[("lateral_pan", frame)]
-        ref = record["arrays"]["reference"]
         p995 = float(np.percentile(record["luminance"], 99.5))
         exposure = .9 / p995 if p995 > 1e-20 else 1.0
 
@@ -378,11 +373,24 @@ def _make_figure(records: dict[tuple[str, int], dict[str, Any]], output: Path) -
     # full width; only the bars are inset and centered within their respective
     # error-map columns.
     bar_width = .78
-    mse_cax = fig.add_axes([mse_bbox.x0 + mse_bbox.width * (1 - bar_width) / 2, .175, mse_bbox.width * bar_width, .018])
-    flip_cax = fig.add_axes([flip_bbox.x0 + flip_bbox.width * (1 - bar_width) / 2, .175, flip_bbox.width * bar_width, .018])
+    mse_cax = fig.add_axes((
+        mse_bbox.x0 + mse_bbox.width * (1 - bar_width) / 2,
+        .175,
+        mse_bbox.width * bar_width,
+        .018,
+    ))
+    flip_cax = fig.add_axes((
+        flip_bbox.x0 + flip_bbox.width * (1 - bar_width) / 2,
+        .175,
+        flip_bbox.width * bar_width,
+        .018,
+    ))
 
-    mse_cb = fig.colorbar(mse_image, cax=mse_cax, orientation="horizontal")
-    flip_cb = fig.colorbar(flip_image, cax=flip_cax, orientation="horizontal")
+    if mse_image is None or flip_image is None:
+        raise RuntimeError("Both error-map images are required to create their colorbars")
+
+    mse_cb = fig.colorbar(cast(AxesImage, mse_image), cax=mse_cax, orientation="horizontal")
+    flip_cb = fig.colorbar(cast(AxesImage, flip_image), cax=flip_cax, orientation="horizontal")
 
     mse_cb.set_ticks([-mse_limit, 0.0, mse_limit])
     flip_cb.set_ticks([-flip_limit, 0.0, flip_limit])
@@ -439,16 +447,15 @@ def build(lock_path: Path, source_root: Path) -> dict[str, Any]:
     source_root = source_root.expanduser().resolve(strict=True)
     lock = _load_lock(lock_path, source_root)
 
-    if sha256(HISTORIC_QUALITY) != lock["historical_quality_sha256"]:
+    if sha256_file(HISTORIC_QUALITY) != lock["historical_quality_sha256"]:
         raise ValueError("Historical quality source does not match the case-study lock")
 
-    if sha256(CURRENT_ANALYSIS) != lock["current_analysis_manifest_sha256"]:
+    if sha256_file(CURRENT_ANALYSIS) != lock["current_analysis_manifest_sha256"]:
         raise ValueError("Current scientific analysis manifest differs from the case-study lock")
 
     historical_rows = _read_csv(HISTORIC_QUALITY)
     historical_selected, historical_scope = _validate_historical_scope(historical_rows)
     current_rows, current_summary = _load_current_loso()
-    current_by_trajectory = {row["trajectory_id"]: row for row in current_rows}
     quality_index: dict[tuple[str, int, str], dict[str, str]] = {}
 
     for row in historical_selected:
@@ -623,7 +630,7 @@ def build(lock_path: Path, source_root: Path) -> dict[str, Any]:
             OUT / "arcade_luminance_signed_breakdown.csv", OUT / "arcade_luminance_pooled_breakdown.csv",
             OUT / "arcade_scope_summary.csv", figure["png"], figure["pdf"], *map_outputs
     ):
-        outputs[str(path.relative_to(ROOT))] = {"sha256": sha256(path), "bytes": path.stat().st_size}
+        outputs[str(path.relative_to(ROOT))] = {"sha256": sha256_file(path), "bytes": path.stat().st_size}
 
     result = {
         "schema": "arcade_metric_case_study_v1",
@@ -658,14 +665,14 @@ def build(lock_path: Path, source_root: Path) -> dict[str, Any]:
             )
         },
         "hdr_flip_spatial_map_mean_minus_official_scalar_score_max_abs": max(flip_mean_differences),
-        "source_lock_sha256": sha256(lock_path), "source_files": source_files, "outputs": outputs,
+        "source_lock_sha256": sha256_file(lock_path), "source_files": source_files, "outputs": outputs,
         "image_sets": image_keys,
     }
     manifest_path = OUT / "arcade_metric_case_study_manifest.json"
 
     manifest_path.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     result["manifest_path"] = str(manifest_path.relative_to(ROOT))
-    result["manifest_sha256"] = sha256(manifest_path)
+    result["manifest_sha256"] = sha256_file(manifest_path)
     return result
 
 

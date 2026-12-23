@@ -4,7 +4,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ...core.io import sha256_file as _hash_file
+from ...core.io import sha256_file
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -24,9 +24,6 @@ TUNITS = CHECKPOINT_ROOT / "timing_geometry_v2" / "units"
 QUALITY_MANIFEST = OUT / "manifests/experiment_manifest.json"
 REPORT_FRAMES = [33, 34, 37, 39]
 
-
-def sha(path: Path) -> str:
-    return _hash_file(Path(path))
 
 
 def load_json(path: Path) -> dict:
@@ -110,7 +107,7 @@ def main() -> int:
             })
             fingerprint_payload = {
                 "trajectory": traj, "replicate": rep,
-                "source_timing_job_sha256": sha(source_path),
+                "source_timing_job_sha256": sha256_file(source_path),
                 "policy": "RoundRobinK4", "K": 4, "report_frames": REPORT_FRAMES,
                 "timing_protocol": "source validated AgeMotion matched host-wall protocol",
             }
@@ -135,9 +132,9 @@ def main() -> int:
 
             planned.append({
                 "trajectory_id": traj, "scene_id": record["scene_id"], "replicate": rep,
-                "job_path": str(path.resolve()), "job_sha256": sha(path),
+                "job_path": str(path.resolve()), "job_sha256": sha256_file(path),
                 "source_timing_job": str(source_path.resolve()),
-                "source_timing_job_sha256": sha(source_path),
+                "source_timing_job_sha256": sha256_file(source_path),
                 "source_timing_unit_status": source_state["status"],
                 "planned_output_dir": str(out), "report_frames": REPORT_FRAMES,
             })
@@ -152,7 +149,7 @@ def main() -> int:
         "schema": "round_robin_k4_latency_plan_v1",
         "status": "PREPARED_NOT_EXECUTED",
         "created_utc": datetime.now(timezone.utc).isoformat(),
-        "quality_run_state_sha256": sha(OUT / "manifests/quality_run_state.json"),
+        "quality_run_state_sha256": sha256_file(OUT / "manifests/quality_run_state.json"),
         "job_count": len(planned), "trajectory_count": 24,
         "process_repetitions_per_trajectory": 10, "report_frames": REPORT_FRAMES,
         "jobs": planned,
@@ -167,7 +164,7 @@ def main() -> int:
     print(json.dumps({
         "status": manifest["status"], "jobs": len(planned), "trajectories": 24,
         "processes_per_trajectory": 10,
-        "manifest_sha256": sha(path),
+        "manifest_sha256": sha256_file(path),
     }, indent=2))
     return 0
 

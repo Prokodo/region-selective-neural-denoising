@@ -1,4 +1,3 @@
-import csv
 import hashlib
 import io
 import os
@@ -6,22 +5,12 @@ from pathlib import Path
 
 import numpy as np
 
-from ..core.io import atomic_write_bytes
+from ..core.io import atomic_write_bytes, write_csv_first_row_atomic as _write_csv
 from ..data.geometry import Rect, Region
 from ..denoising.oidn_capi import DefaultDeviceOIDN
-def _write_csv(path: Path, rows: list[dict]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    with temporary.open("w", encoding="utf-8", newline="") as stream:
-        if rows:
-            writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
-            writer.writeheader()
-            writer.writerows(rows)
+from .region_arrays import crop_region_arrays as _crop_arrays
 
-        stream.flush()
-        os.fsync(stream.fileno())
-
-    os.replace(temporary, path)
+__all__ = ["_crop_arrays", "_write_csv"]
 
 
 def _rect_key(rect: Rect) -> tuple[int, int, int, int]:
@@ -37,13 +26,6 @@ def _regions(rows: list[dict]) -> list[Region]:
         )
         for row in rows
     ]
-
-
-def _crop_arrays(arrays: dict[str, np.ndarray], rect: Rect) -> dict[str, np.ndarray]:
-    return {
-        name: value[rect.y : rect.y + rect.height, rect.x : rect.x + rect.width]
-        for name, value in arrays.items()
-    }
 
 
 def _core_pair(
@@ -203,6 +185,12 @@ def _compose_region_patch(
     patch_cores: dict[int, np.ndarray],
     selected_ids: list[int],
 ) -> np.ndarray:
+    """Overlay selected region cores onto a copy of the base cache image.
+
+    Only core pixels are replaced; crop halos never overwrite neighboring cache
+    content. Duplicate IDs, overlapping cores, invalid bounds, and malformed patches
+    are rejected before the composite is returned.
+    """
     result = np.array(base, copy=True)
     height, width = result.shape[:2]
     if result.ndim != 3 or result.shape[2] != 3:

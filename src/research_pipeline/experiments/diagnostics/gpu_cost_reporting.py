@@ -3,10 +3,12 @@ import json
 import statistics
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 import matplotlib.pyplot as plt
 import numpy as np
 
+from ...core.checkpoints import valid_attempt as _valid_attempt
 from ...core.io import atomic_write_json, sha256_file
 
 
@@ -32,31 +34,17 @@ def _median(values: list[float]) -> float | None:
     return float(statistics.median(values)) if values else None
 
 
-def _valid_attempt(attempt: dict) -> bool:
-    if attempt.get("integrity_status") != "COMPLETE":
-        return False
-
-    record_path = Path(attempt.get("record_path") or "")
-
-    if not record_path.is_file() or sha256_file(record_path) != attempt.get("record_sha256"):
-        return False
-
-    return all(
-        Path(path).is_file() and sha256_file(Path(path)) == digest
-        for path, digest in attempt.get("artifact_sha256", {}).items()
-    )
-
-
 def _collect_processes(exp_dir: Path) -> tuple[list[dict], list[dict]]:
     state_path = exp_dir / "checkpoints" / "run_state.json"
 
     if not state_path.is_file():
         return [], []
 
-    state = json.loads(state_path.read_text(encoding="utf-8"))
+    state: dict[str, Any] = json.loads(state_path.read_text(encoding="utf-8"))
+    units: dict[str, dict[str, Any]] = state.get("units", {})
     processes, failures = [], []
 
-    for key, unit in sorted(state.get("units", {}).items()):
+    for key, unit in sorted(units.items(), key=lambda item: str(item[0])):
         if not key.startswith("gpu_cost_validation:"):
             continue
 
@@ -199,14 +187,22 @@ def _cold_warm_summary_rows(paired_rows: list[dict]) -> list[dict]:
             "budget_regions": budget,
             "halo_each_side_pixels": halo,
             "paired_process_count": len(rows),
-            "median_fullrun_cold_first_frame_ms": _median([float(row["fullrun_cold_first_frame_ms"]) for row in rows]),
-            "median_regional_cold_first_frame_ms": _median([float(row["regional_cold_first_frame_ms"]) for row in rows]),
+            "median_fullrun_cold_first_frame_ms": _median([
+                float(row["fullrun_cold_first_frame_ms"]) for row in rows
+            ]),
+            "median_regional_cold_first_frame_ms": _median([
+                float(row["regional_cold_first_frame_ms"]) for row in rows
+            ]),
             "median_cold_first_frame_speedup": _median(cold_speedups),
             "cold_speedup_p10": _q(cold_speedups, 10),
             "cold_speedup_p90": _q(cold_speedups, 90),
             "cold_first_frame_faster_pairs": sum(row["faster_cold_first_frame"] for row in rows),
-            "median_fullrun_warm_fixed_input_e2e_ms": _median([float(row["fullrun_e2e_median_ms"]) for row in rows]),
-            "median_regional_warm_fixed_input_e2e_ms": _median([float(row["regional_e2e_median_ms"]) for row in rows]),
+            "median_fullrun_warm_fixed_input_e2e_ms": _median([
+                float(row["fullrun_e2e_median_ms"]) for row in rows
+            ]),
+            "median_regional_warm_fixed_input_e2e_ms": _median([
+                float(row["regional_e2e_median_ms"]) for row in rows
+            ]),
             "median_warm_fixed_input_speedup": _median(warm_speedups),
             "warm_speedup_p10": _q(warm_speedups, 10),
             "warm_speedup_p90": _q(warm_speedups, 90),
@@ -240,21 +236,33 @@ def _save_figure(
 
     plt.close()
     record = {
-        "schema": "research_gpu_cost_figure_metadata_v1", "experiment_id": experiment_id,
-        "figure": name, "status": status, "measurement_validity": status,
-        "source_csv": str(source.resolve()), "source_csv_sha256": sha256_file(source),
-        "source_record_count": len(rows), "experimental_unit_level": "independent OIDN worker process nested within trajectory",
+        "schema": "research_gpu_cost_figure_metadata_v1",
+        "experiment_id": experiment_id,
+        "figure": name,
+        "status": status,
+        "measurement_validity": status,
+        "source_csv": str(source.resolve()),
+        "source_csv_sha256": sha256_file(source),
+        "source_record_count": len(rows),
+        "experimental_unit_level": "independent OIDN worker process nested within trajectory",
         "outputs": paths,
-        "output_sha256": {suffix: sha256_file(Path(path)) for suffix, path in paths.items()},
+        "output_sha256": {
+            suffix: sha256_file(Path(path))
+            for suffix, path in paths.items()
+        },
         "generated_utc": datetime.now(timezone.utc).isoformat(),
     }
     metadata_path = metadata_dir / f"{name}.json"
 
     atomic_write_json(metadata_path, record)
     return {
-        "name": name, "status": status, "source": str(source.resolve()),
-        "metadata": str(metadata_path.resolve()), "outputs": paths,
-        "source_csv_sha256": record["source_csv_sha256"], "output_sha256": record["output_sha256"]
+        "name": name,
+        "status": status,
+        "source": str(source.resolve()),
+        "metadata": str(metadata_path.resolve()),
+        "outputs": paths,
+        "source_csv_sha256": record["source_csv_sha256"],
+        "output_sha256": record["output_sha256"],
     }
 
 
@@ -264,14 +272,30 @@ def build_gpu_cost_validation_report(exp_dir: Path, phase_status: dict) -> dict:
     tables_dir = output_root / "tables"
     output_root.mkdir(parents=True, exist_ok=True)
     design_path = exp_dir / "checkpoints" / "gpu_cost_validation_design.json"
-    design = json.loads(design_path.read_text(encoding="utf-8")) if design_path.is_file() else {}
+    design = (
+        json.loads(design_path.read_text(encoding="utf-8"))
+        if design_path.is_file()
+        else {}
+    )
     processes, collection_failures = _collect_processes(exp_dir)
     trajectories = design.get("trajectories", [])
-    trajectory_map = {(str(row["dataset_id"]), str(row["sequence_id"])): row for row in trajectories}
+    trajectory_map = {
+        (str(row["dataset_id"]), str(row["sequence_id"])): row
+        for row in trajectories
+    }
     frozen_cfg = design.get("configuration", {})
-    expected_processes = len(trajectories) * (
-        1 + len(frozen_cfg.get("geometry", {}).get("halo_each_side_pixels", [48, 96]))
-        * len(frozen_cfg.get("geometry", {}).get("budgets_regions", [1, 4, 8]))) * int(frozen_cfg.get("execution", {}).get("process_repetitions_per_case", 10))
+    geometry_cfg = frozen_cfg.get("geometry", {})
+    execution_cfg = frozen_cfg.get("execution", {})
+    regional_configurations = (
+        len(geometry_cfg.get("halo_each_side_pixels", [48, 96]))
+        * len(geometry_cfg.get("budgets_regions", [1, 4, 8]))
+    )
+    repetitions_per_case = int(
+        execution_cfg.get("process_repetitions_per_case", 10)
+    )
+    expected_processes = (
+        len(trajectories) * (1 + regional_configurations) * repetitions_per_case
+    )
     summary_rows = []
     quality_latency_rows = []
 
@@ -303,7 +327,11 @@ def build_gpu_cost_validation_report(exp_dir: Path, phase_status: dict) -> dict:
             "quality_reference": trajectory["reference_variant"],
             **quality,
             "timing_validity": process["environment_classification"],
-            "measurement_status": "EXPLORATORY" if process["environment_classification"].startswith("EXPLORATORY") else "MEASURED_NONEXCLUSIVE",
+            "measurement_status": (
+                "EXPLORATORY"
+                if process["environment_classification"].startswith("EXPLORATORY")
+                else "MEASURED_NONEXCLUSIVE"
+            ),
         })
 
     summary_path = tables_dir / "gpu_cost_process_summary.csv"
@@ -485,10 +513,15 @@ def build_gpu_cost_validation_report(exp_dir: Path, phase_status: dict) -> dict:
         colors = {48: "#2864a5", 96: "#d07422"}
 
         for halo in (48, 96):
-            vals = [_median(
-                [float(r["cuda_event_elapsed_median_ms_same_oidn_stream"]) for r in quality_latency_rows if r["variant"] == f"RegionalOIDN_h{halo}_k{budget}"],
-            )
-                    for budget in (1, 4, 8)]
+            vals = []
+
+            for budget in (1, 4, 8):
+                matching_events = [
+                    float(row["cuda_event_elapsed_median_ms_same_oidn_stream"])
+                    for row in quality_latency_rows
+                    if row["variant"] == f"RegionalOIDN_h{halo}_k{budget}"
+                ]
+                vals.append(_median(matching_events))
 
             if any(value is not None for value in vals):
                 ax.plot([1, 4, 8], vals, marker="o", color=colors[halo], label=f"halo {halo}px")
@@ -693,7 +726,7 @@ def build_gpu_cost_validation_report(exp_dir: Path, phase_status: dict) -> dict:
                         })
 
         if data:
-            ax.boxplot(data, labels=labels, showfliers=True, whis=(10, 90))
+            ax.boxplot(data, tick_labels=labels, showfliers=True, whis=(10, 90))
 
         ax.set_ylabel("Process-median steady end-to-end latency (ms)")
         ax.set_title("Timing variability by trajectory/configuration (descriptive process replicates)")
@@ -740,20 +773,41 @@ def build_gpu_cost_validation_report(exp_dir: Path, phase_status: dict) -> dict:
         key = f"{row['scene_id']}|{row['sequence_id']}|{row['variant']}"
         process_count_by_case[key] = process_count_by_case.get(key, 0) + 1
 
-    expected_per_case = int(design.get("configuration", {}).get("execution", {}).get("process_repetitions_per_case", 10))
+    expected_per_case = int(
+        design.get("configuration", {})
+        .get("execution", {})
+        .get("process_repetitions_per_case", 10)
+    )
     process_summary = []
 
     for row in summary_rows:
-        pair = next((x for x in paired_rows if x["dataset_id"] == row.get("dataset_id")
-                     and x["sequence_id"] == row.get("sequence_id")
-                     and int(x["process_replicate"]) == int(row["process_replicate"])
-                     and x["variant"] == row.get("variant")), None)
-        quality_row = next((x for x in quality_latency_rows if x.get("dataset_id") == row.get("dataset_id")
-                            and x.get("sequence_id") == row.get("sequence_id")
-                            and int(x.get("process_replicate")) == int(row.get("process_replicate"))
-                            and x.get("variant") == row.get("variant")), None)
+        pair = next(
+            (
+                candidate
+                for candidate in paired_rows
+                if candidate["dataset_id"] == row.get("dataset_id")
+                and candidate["sequence_id"] == row.get("sequence_id")
+                and int(candidate["process_replicate"])
+                == int(row["process_replicate"])
+                and candidate["variant"] == row.get("variant")
+            ),
+            None,
+        )
+        quality_row = next(
+            (
+                candidate
+                for candidate in quality_latency_rows
+                if candidate.get("dataset_id") == row.get("dataset_id")
+                and candidate.get("sequence_id") == row.get("sequence_id")
+                and int(candidate.get("process_replicate"))
+                == int(row.get("process_replicate"))
+                and candidate.get("variant") == row.get("variant")
+            ),
+            None,
+        )
         process_summary.append({
-            **row, "quality_E_REFERENCE_MSE": (quality_row or {}).get("E_REFERENCE_METRIC"),
+            **row,
+            "quality_E_REFERENCE_MSE": (quality_row or {}).get("E_REFERENCE_METRIC"),
             "quality_E_REGIONAL_MSE": (quality_row or {}).get("E_REGIONAL_MSE"),
             "quality_E_FULLRUN_MSE": (quality_row or {}).get("E_FULLRUN_MSE"),
             "quality_D_REGIONAL_MSE": (quality_row or {}).get("D_REGIONAL_MSE"),
@@ -761,8 +815,10 @@ def build_gpu_cost_validation_report(exp_dir: Path, phase_status: dict) -> dict:
             "paired_event_speedup": (pair or {}).get("event_speedup_vs_fullrun"),
             "paired_e2e_speedup": (pair or {}).get("end_to_end_speedup_vs_fullrun"),
             "paired_both_gates_strict_diagnostic": (pair or {}).get("both_gates_pass_strict_zero_delta_diagnostic"),
-            "process_count_in_case": process_count_by_case.get(f"{row['scene_id']}|{row['sequence_id']}|{row['variant']}", 0),
-            "expected_processes_per_case": expected_per_case
+            "process_count_in_case": process_count_by_case.get(
+                f"{row['scene_id']}|{row['sequence_id']}|{row['variant']}", 0
+            ),
+            "expected_processes_per_case": expected_per_case,
         })
 
     process_summary_path = tables_dir / "gpu_cost_process_summary.csv"
@@ -791,11 +847,19 @@ def build_gpu_cost_validation_report(exp_dir: Path, phase_status: dict) -> dict:
                 "scene_id": scene,
                 "valid_processes": sum(row["scene_id"] == scene for row in process_summary),
                 "trajectory_count": len({row["sequence_id"] for row in scene_reg}),
-                "regional_median_event_speedup": _median([float(row["event_speedup_vs_fullrun"]) for row in scene_pairs]),
-                "regional_median_e2e_speedup": _median([float(row["end_to_end_speedup_vs_fullrun"]) for row in scene_pairs]),
+                "regional_median_event_speedup": _median([
+                    float(row["event_speedup_vs_fullrun"]) for row in scene_pairs
+                ]),
+                "regional_median_e2e_speedup": _median([
+                    float(row["end_to_end_speedup_vs_fullrun"])
+                    for row in scene_pairs
+                ]),
                 "regional_faster_e2e_pairs": sum(row["faster_end_to_end"] for row in scene_pairs),
-                "strict_zero_delta_both_gate_pairs": sum(row["both_gates_pass_strict_zero_delta_diagnostic"] for row in scene_pairs),
-                "measurement_validity": report_status
+                "strict_zero_delta_both_gate_pairs": sum(
+                    row["both_gates_pass_strict_zero_delta_diagnostic"]
+                    for row in scene_pairs
+                ),
+                "measurement_validity": report_status,
             })
 
         _write_csv(tables_dir / "gpu_cost_scene_summary.csv", per_scene)
@@ -807,14 +871,26 @@ def build_gpu_cost_validation_report(exp_dir: Path, phase_status: dict) -> dict:
             case_summaries.append({
                 "scene_id": key[0], "sequence_id": key[1], "variant": key[2],
                 "process_count": len(rows), "expected_process_count": expected_per_case,
-                "median_event_ms": _median([float(r["event_cuda_event_elapsed_ms_median"]) for r in rows]),
-                "p10_process_median_event_ms": _q([float(r["event_cuda_event_elapsed_ms_median"]) for r in rows], 10),
-                "p90_process_median_event_ms": _q([float(r["event_cuda_event_elapsed_ms_median"]) for r in rows], 90),
-                "median_e2e_ms": _median([float(r["noevent_end_to_end_latency_ms_median"]) for r in rows]),
+                "median_event_ms": _median([
+                    float(row["event_cuda_event_elapsed_ms_median"])
+                    for row in rows
+                ]),
+                "p10_process_median_event_ms": _q([
+                    float(row["event_cuda_event_elapsed_ms_median"])
+                    for row in rows
+                ], 10),
+                "p90_process_median_event_ms": _q([
+                    float(row["event_cuda_event_elapsed_ms_median"])
+                    for row in rows
+                ], 90),
+                "median_e2e_ms": _median([
+                    float(row["noevent_end_to_end_latency_ms_median"])
+                    for row in rows
+                ]),
                 "median_quality_E_REGIONAL_MSE": quality_row.get("quality_E_REGIONAL_MSE"),
                 "median_quality_E_REFERENCE_MSE": quality_row.get("quality_E_REFERENCE_MSE"),
                 "quality_zero_delta_gate": quality_row.get("quality_zero_delta_vs_fullrun"),
-                "measurement_validity": report_status
+                "measurement_validity": report_status,
             })
 
         _write_csv(tables_dir / "gpu_cost_case_summary.csv", case_summaries)
@@ -830,7 +906,10 @@ def build_gpu_cost_validation_report(exp_dir: Path, phase_status: dict) -> dict:
         "expected_process_repetitions_per_case": expected_per_case,
         "valid_scene_count": len({p["scene_id"] for p in processes}),
         "valid_trajectory_count": len({p["sequence_id"] for p in processes}),
-        "bitwise_output_parity_count": sum(p["default_device_output_parity"].get("bitwise_equal") is True for p in processes),
+        "bitwise_output_parity_count": sum(
+            process["default_device_output_parity"].get("bitwise_equal") is True
+            for process in processes
+        ),
         "wddm_process_count": wddm_count, "paired_comparisons": len(paired_rows),
         "faster_e2e_pairs": faster_e2e_count, "strict_zero_delta_both_gate_pairs": strict_both,
         "median_event_speedup": _median(event_speedups), "median_end_to_end_speedup": _median(paired_speedups),

@@ -109,6 +109,12 @@ def nvidia_snapshot() -> dict:
 
 
 def classify_environment(before: dict, after: dict, own_pid: int) -> dict:
+    """Classify observed GPU process and telemetry changes across a measured run.
+
+    The result distinguishes visible external process IDs from telemetry-only
+    changes. Absence of other observed PIDs is explicitly not proof that the GPU
+    was exclusive to this process.
+    """
     pids: set[int] = set()
 
     for snapshot in (before, after):

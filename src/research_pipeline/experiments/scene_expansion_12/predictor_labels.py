@@ -5,14 +5,11 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any
-
-import yaml
-
 import io
 
 
-from ...core.io import sha256_file as _shared_sha, canonical_digest as _shared_digest
+from ...core.config import read_yaml_mapping as _load_yaml
+from ...core.io import canonical_digest, json_bytes, sha256_file, write_json
 
 ROOT = Path(__file__).resolve().parents[4]
 OLD_SCENES = {"Arcade", "Bunny", "CornellBox", "DynamicOcclusion", "GlossyMaterials", "HFGeometry"}
@@ -29,17 +26,10 @@ SOURCE_LABELS_SHA256 = "a97d75f7442ecc38c4e881da3f12af70027ff4e1fd2bc1b5079cd378
 SOURCE_LABEL_MANIFEST_SHA256 = "db5f06fcae5e843ce184c493969677afd12e404b19c018f911ed41b6d54d4e34"
 
 
-def _sha(path: Path) -> str:
-    return _shared_sha(Path(path))
 
-
-def _digest(value: Any) -> str:
-    return _shared_digest(value)
-
-
-def _write_json(path: Path, value: dict) -> None:
+def write_json_once(path: Path, value: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    encoded = (json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")
+    encoded = json_bytes(value)
 
     if path.exists():
         if path.read_bytes() != encoded:
@@ -49,28 +39,7 @@ def _write_json(path: Path, value: dict) -> None:
 
         return
 
-    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-
-    with temporary.open("wb") as stream:
-        stream.write(encoded)
-        stream.flush()
-        os.fsync(stream.fileno())
-
-    os.replace(temporary, path)
-
-
-def _write_state(path: Path, value: dict) -> None:
-    """Atomically replace mutable progress metadata; scientific artifacts stay immutable."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    encoded = (json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")
-    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-
-    with temporary.open("wb") as stream:
-        stream.write(encoded)
-        stream.flush()
-        os.fsync(stream.fileno())
-
-    os.replace(temporary, path)
+    write_json(path, value)
 
 
 def _write_csv(path: Path, rows: list[dict]) -> None:
@@ -97,17 +66,8 @@ def _write_csv(path: Path, rows: list[dict]) -> None:
     os.replace(temporary, path)
 
 
-def _load_yaml(path: Path) -> dict:
-    value = yaml.safe_load(path.read_text(encoding="utf-8"))
-
-    if not isinstance(value, dict):
-        raise ValueError(f"Expected a YAML mapping: {path}")
-
-    return value
-
-
 def _config(config_path: Path) -> tuple[dict, dict, Path, Path]:
-    from .runner import ROOT as PROJECT_ROOT, _rooted, load_configuration
+    from .runner import ROOT as PROJECT_ROOT, rooted as _rooted, load_configuration
 
     config, _ = load_configuration(config_path)
     protocol_path = _rooted(config["predictor_label_protocol"])
@@ -138,15 +98,19 @@ def prepare_jobs(config_path: Path) -> dict:
     config, protocol, protocol_path, _ = _config(config_path)
     documents = _load_documents(config)
     all_trajectories = _all_manifest_rows(documents["combined_trajectory_manifest"])
-    declared_ids = protocol.get("trajectory_ids")
+    declared_ids_value = protocol.get("trajectory_ids")
 
-    if declared_ids is None:
+    if declared_ids_value is None:
         trajectories = [row for row in all_trajectories if row.get("scene_id") in NEW_SCENES]
         expected_ids = {str(row["dataset_id"]) for row in trajectories}
 
         if len(trajectories) != 12:
             raise ValueError("The default label plan requires the twelve declared new-scene trajectories")
     else:
+        if not isinstance(declared_ids_value, list):
+            raise ValueError("Predictor label protocol trajectory_ids must be a list")
+
+        declared_ids = declared_ids_value
         expected_ids = set(map(str, declared_ids))
 
         if len(expected_ids) != len(declared_ids):
@@ -226,7 +190,7 @@ def prepare_jobs(config_path: Path) -> dict:
             "oidn_implementation": runtime["oidn_implementation"],
             "binary_dir": runtime["binary_dir"],
             "oracle_config_path": str(protocol_path.resolve()),
-            "oracle_config_sha256": _sha(protocol_path),
+            "oracle_config_sha256": sha256_file(protocol_path),
             "out_dir": str(output_dir.resolve()),
             "source_state_fingerprints": {
                 str(frame): entry["frame_manifest"][str(frame)].get("state_fingerprint")
@@ -238,17 +202,17 @@ def prepare_jobs(config_path: Path) -> dict:
             },
         }
         job_path = job_root / f"{row['dataset_id']}.json"
-        _write_json(job_path, job)
+        write_json_once(job_path, job)
         job_rows.append({
             "trajectory_id": str(row["dataset_id"]), "scene_id": str(row["scene_id"]),
-            "job_path": str(job_path.resolve()), "job_sha256": _sha(job_path),
+            "job_path": str(job_path.resolve()), "job_sha256": sha256_file(job_path),
             "label_output": str((output_dir / "oracle_state_regions.csv").resolve()),
             "expected_rows": ((len(protocol["frames"]) - 1) * len(schedules) * len(regions))
         })
 
     document = {
         "schema": "scene_expansion_12_predictor_label_plan_v1", "status": "PREPARED_UNTESTED",
-        "protocol_id": protocol["protocol_id"], "protocol_sha256": _sha(protocol_path),
+        "protocol_id": protocol["protocol_id"], "protocol_sha256": sha256_file(protocol_path),
         "original_training_labels_csv": config["feature_predictor"]["existing_training_labels_csv"],
         "original_training_labels_sha256": config["feature_predictor"].get(
             "existing_training_labels_source_sha256",
@@ -263,10 +227,14 @@ def prepare_jobs(config_path: Path) -> dict:
         "trajectory_ids": sorted(expected_ids),
         "replacement_scene_ids": sorted(map(str, protocol.get("replacement_scene_ids", [])))
     }
-    plan_name = f"label_plan_{protocol['artifact_namespace']}.json" if protocol.get("artifact_namespace") else "label_plan.json"
+    plan_name = (
+        f"label_plan_{protocol['artifact_namespace']}.json"
+        if protocol.get("artifact_namespace")
+        else "label_plan.json"
+    )
     plan_path = _experiment_root(config) / "runner" / "predictor_labels" / plan_name
-    document["plan_sha256"] = _digest(document)
-    _write_json(plan_path, document)
+    document["plan_sha256"] = canonical_digest(document)
+    write_json_once(plan_path, document)
     return {
         "status": "LABEL_JOBS_PREPARED_UNTESTED", "plan_path": str(plan_path.resolve()),
         "plan_sha256": document["plan_sha256"], "trajectory_count": len(job_rows),
@@ -276,15 +244,25 @@ def prepare_jobs(config_path: Path) -> dict:
 
 def run_unit(config_path: Path, trajectory_id: str, retry_failed: bool = False) -> dict:
     """Run one registered shared-state oracle worker for a label job."""
-    from .runner import ROOT as PROJECT_ROOT, _experiment_root, _rooted
+    from .runner import ROOT as PROJECT_ROOT, experiment_root as _experiment_root, rooted as _rooted
 
     config, protocol, _, _ = _config(config_path)
     root = _experiment_root(config) / "runner" / "predictor_labels"
-    plan_name = f"label_plan_{protocol['artifact_namespace']}.json" if protocol.get("artifact_namespace") else "label_plan.json"
+    plan_name = (
+        f"label_plan_{protocol['artifact_namespace']}.json"
+        if protocol.get("artifact_namespace")
+        else "label_plan.json"
+    )
     plan_path = root / plan_name
     plan = json.loads(plan_path.read_text(encoding="utf-8"))
 
-    if plan.get("status") != "PREPARED_UNTESTED" or plan.get("plan_sha256") != _digest({key: value for key, value in plan.items() if key != "plan_sha256"}):
+    plan_payload = {
+        key: value for key, value in plan.items() if key != "plan_sha256"
+    }
+    if (
+        plan.get("status") != "PREPARED_UNTESTED"
+        or plan.get("plan_sha256") != canonical_digest(plan_payload)
+    ):
         raise ValueError("Predictor label plan is absent or fingerprint-invalid")
 
     row = next((item for item in plan["jobs"] if item["trajectory_id"] == trajectory_id), None)
@@ -294,7 +272,7 @@ def run_unit(config_path: Path, trajectory_id: str, retry_failed: bool = False) 
 
     job_path = Path(row["job_path"])
 
-    if not job_path.is_file() or _sha(job_path) != row["job_sha256"]:
+    if not job_path.is_file() or sha256_file(job_path) != row["job_sha256"]:
         raise ValueError("Prepared label job is missing or changed")
 
     unit_root = _rooted(protocol["outputs"]["units"]) / trajectory_id
@@ -306,8 +284,8 @@ def run_unit(config_path: Path, trajectory_id: str, retry_failed: bool = False) 
         summary_path = Path(state["summary_path"])
 
         if (not csv_path.is_file() or not summary_path.is_file()
-            or _sha(csv_path) != state.get("regions_csv_sha256")
-            or _sha(summary_path) != state.get("summary_sha256")):
+            or sha256_file(csv_path) != state.get("regions_csv_sha256")
+            or sha256_file(summary_path) != state.get("summary_sha256")):
             raise ValueError("Validated predictor label unit is missing or hash-invalid")
 
         return {"status": "REUSED_VALIDATED", "trajectory_id": trajectory_id}
@@ -326,13 +304,13 @@ def run_unit(config_path: Path, trajectory_id: str, retry_failed: bool = False) 
     job = json.loads(job_path.read_text(encoding="utf-8"))
     job["out_dir"] = str(output_dir.resolve())
     attempt_job = attempt_root / "worker_job.json"
-    _write_json(attempt_job, job)
+    write_json_once(attempt_job, job)
     record = {
-        "attempt": number, "status": "RUNNING", "job_sha256": _sha(attempt_job),
+        "attempt": number, "status": "RUNNING", "job_sha256": sha256_file(attempt_job),
         "started_utc": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat()
     }
     attempts.append(record)
-    _write_state(state_path, {
+    write_json(state_path, {
         "schema": "scene_expansion_12_predictor_label_unit_v1", "status": "RUNNING",
         "unit_key": f"predictor_labels__{trajectory_id}",
         "experiment_id": str(config["experiments"]["predictor_labels"]),
@@ -366,32 +344,32 @@ def run_unit(config_path: Path, trajectory_id: str, retry_failed: bool = False) 
 
         if (summary.get("status") != "COMPLETE" or summary.get("dataset_id") != trajectory_id
             or summary.get("scene_id") != row["scene_id"] or not regions_path.is_file()
-            or not expected_hash or _sha(regions_path) != expected_hash):
+            or not expected_hash or sha256_file(regions_path) != expected_hash):
             raise ValueError("Shared-state label worker summary or region artifact failed validation")
 
         record.update({
             "status": "VALIDATED", "return_code": process.returncode,
             "stdout": str(stdout_path.resolve()), "stderr": str(stderr_path.resolve()),
-            "regions_csv": str(regions_path.resolve()), "regions_csv_sha256": _sha(regions_path),
-            "summary_path": str(summary_path.resolve()), "summary_sha256": _sha(summary_path)
+            "regions_csv": str(regions_path.resolve()), "regions_csv_sha256": sha256_file(regions_path),
+            "summary_path": str(summary_path.resolve()), "summary_sha256": sha256_file(summary_path)
         })
         attempts[-1] = record
-        _write_state(state_path, {
+        write_json(state_path, {
             "schema": "scene_expansion_12_predictor_label_unit_v1", "status": "VALIDATED",
             "unit_key": f"predictor_labels__{trajectory_id}",
             "experiment_id": str(config["experiments"]["predictor_labels"]),
             "trajectory_id": trajectory_id, "scene_id": row["scene_id"], "attempts": attempts,
-            "regions_csv": str(regions_path.resolve()), "regions_csv_sha256": _sha(regions_path),
-            "summary_path": str(summary_path.resolve()), "summary_sha256": _sha(summary_path)
+            "regions_csv": str(regions_path.resolve()), "regions_csv_sha256": sha256_file(regions_path),
+            "summary_path": str(summary_path.resolve()), "summary_sha256": sha256_file(summary_path)
         })
         return {
             "status": "VALIDATED_STAGE_TWO", "trajectory_id": trajectory_id,
-            "regions_csv": str(regions_path.resolve()), "regions_csv_sha256": _sha(regions_path)
+            "regions_csv": str(regions_path.resolve()), "regions_csv_sha256": sha256_file(regions_path)
         }
     except Exception as exc:
         record.update({"status": "FAILED", "error_type": type(exc).__name__, "error": str(exc)})
         attempts[-1] = record
-        _write_state(state_path, {
+        write_json(state_path, {
             "schema": "scene_expansion_12_predictor_label_unit_v1", "status": "FAILED",
             "unit_key": f"predictor_labels__{trajectory_id}",
             "experiment_id": str(config["experiments"]["predictor_labels"]),
@@ -402,16 +380,16 @@ def run_unit(config_path: Path, trajectory_id: str, retry_failed: bool = False) 
 
 def assemble_labels(config_path: Path) -> dict:
     """Merge pinned labels with complete new-scene and declared replacement units."""
-    from .runner import _all_manifest_rows, _load_documents, _rooted
+    from .runner import all_manifest_rows as _all_manifest_rows, load_documents as _load_documents, rooted as _rooted
 
     config, protocol, _, _ = _config(config_path)
     fp = config["feature_predictor"]
     old_csv, old_manifest = _rooted(fp["existing_training_labels_csv"]), _rooted(fp["existing_training_manifest"])
 
-    if not old_csv.is_file() or _sha(old_csv) != fp["existing_training_labels_sha256"]:
+    if not old_csv.is_file() or sha256_file(old_csv) != fp["existing_training_labels_sha256"]:
         raise ValueError("Pinned original six-scene 512-SPP training labels are missing or changed")
 
-    if not old_manifest.is_file() or _sha(old_manifest) != fp["existing_training_manifest_sha256"]:
+    if not old_manifest.is_file() or sha256_file(old_manifest) != fp["existing_training_manifest_sha256"]:
         raise ValueError("Pinned original LOSO label manifest is missing or changed")
 
     original_manifest = json.loads(old_manifest.read_text(encoding="utf-8"))
@@ -481,8 +459,8 @@ def assemble_labels(config_path: Path) -> dict:
 
         csv_path, summary_path = Path(state["regions_csv"]), Path(state["summary_path"])
 
-        if (_sha(csv_path) != state.get("regions_csv_sha256")
-            or _sha(summary_path) != state.get("summary_sha256")):
+        if (sha256_file(csv_path) != state.get("regions_csv_sha256")
+            or sha256_file(summary_path) != state.get("summary_sha256")):
             raise ValueError(f"A validated label artifact changed: {unit_state_path}")
 
         with csv_path.open("r", encoding="utf-8-sig", newline="") as stream:
@@ -490,8 +468,8 @@ def assemble_labels(config_path: Path) -> dict:
 
         source_records.append({
             "trajectory_id": state["trajectory_id"], "scene_id": state["scene_id"],
-            "regions_csv": str(csv_path.resolve()), "regions_csv_sha256": _sha(csv_path),
-            "summary_path": str(summary_path.resolve()), "summary_sha256": _sha(summary_path),
+            "regions_csv": str(csv_path.resolve()), "regions_csv_sha256": sha256_file(csv_path),
+            "summary_path": str(summary_path.resolve()), "summary_sha256": sha256_file(summary_path),
             "row_count": len(source_rows)
         })
         unit_keys = set()
@@ -520,14 +498,16 @@ def assemble_labels(config_path: Path) -> dict:
                 "state_sha256": row["state_sha256"], "frame": frame, "region_id": region,
                 "age": float(row["cache_age"]), "motion": float(row["motion_magnitude_mean"]),
                 "input_change": float(row["input_change_mean"]), "gain_mse": float(row["gain_mse"]),
-                "new_label_source_csv": str(csv_path.resolve()), "new_label_source_sha256": _sha(csv_path)
+                "new_label_source_csv": str(csv_path.resolve()), "new_label_source_sha256": sha256_file(csv_path)
             })
 
         expected_rows = len(expected_frames) * len(expected_schedules) * 24
 
         if len(unit_keys) != expected_rows:
             raise ValueError(
-                f"Label trajectory does not have the complete predeclared table: {state['trajectory_id']} " f"({len(unit_keys)} vs {expected_rows})",
+                "Label trajectory does not have the complete predeclared "
+                f"table: {state['trajectory_id']} "
+                f"({len(unit_keys)} vs {expected_rows})",
             )
 
     observed_sources = {str(row["trajectory_id"]) for row in source_records}
@@ -545,7 +525,14 @@ def assemble_labels(config_path: Path) -> dict:
 
     rows.extend(new_rows)
     rows.sort(
-        key=lambda row: (row["scene_id"], row["dataset_id"], row["state_schedule"], int(row["frame"]), int(row["region_id"]), row["state_sha256"]),
+        key=lambda row: (
+            row["scene_id"],
+            row["dataset_id"],
+            row["state_schedule"],
+            int(row["frame"]),
+            int(row["region_id"]),
+            row["state_sha256"],
+        ),
     )
     expected_scenes = OLD_SCENES | NEW_SCENES
 
@@ -557,24 +544,24 @@ def assemble_labels(config_path: Path) -> dict:
     _write_csv(labels_path, rows)
     manifest = {
         "schema": "scene_expansion_12_training_labels_v1", "status": "COMPLETE_VALIDATED",
-        "protocol_id": protocol["protocol_id"], "protocol_sha256": _sha(_rooted(config["predictor_label_protocol"])),
-        "labels_csv": str(labels_path.resolve()), "labels_csv_sha256": _sha(labels_path),
+        "protocol_id": protocol["protocol_id"], "protocol_sha256": sha256_file(_rooted(config["predictor_label_protocol"])),
+        "labels_csv": str(labels_path.resolve()), "labels_csv_sha256": sha256_file(labels_path),
         "row_count": len(rows), "scene_count": 12, "scenes": sorted(expected_scenes),
         "original_rows": len(rows) - len(new_rows), "pinned_original_rows_retained": len(rows) - len(new_rows),
         "pinned_rows_replaced": replaced_old_rows, "replacement_scene_ids": sorted(replacement_scenes),
         "new_scene_rows": len(new_rows), "new_trajectory_count": len(source_records),
-        "original_labels_csv": str(old_csv.resolve()), "original_labels_csv_sha256": _sha(old_csv),
-        "original_labels_manifest": str(old_manifest.resolve()), "original_labels_manifest_sha256": _sha(old_manifest),
+        "original_labels_csv": str(old_csv.resolve()), "original_labels_csv_sha256": sha256_file(old_csv),
+        "original_labels_manifest": str(old_manifest.resolve()), "original_labels_manifest_sha256": sha256_file(old_manifest),
         "new_label_sources": source_records,
         "selection_protocol": "existing shared-state oracle worker; all three predeclared common-state schedules; no new scheduler",
         "features": ["age", "motion", "input_change"], "target": "gain_mse",
         "scene_split": "LOSO removes all rows for the held-out scene before fitting model and preprocessing",
         "fit_gate": "six-to-six transfer evaluation must be frozen before any LOSO fold is fitted"
     }
-    _write_json(manifest_path, manifest)
+    write_json_once(manifest_path, manifest)
     return {
         "status": "TRAINING_LABELS_COMPLETE_VALIDATED", "labels_csv": str(labels_path.resolve()),
-        "labels_csv_sha256": _sha(labels_path), "manifest": str(manifest_path.resolve()),
+        "labels_csv_sha256": sha256_file(labels_path), "manifest": str(manifest_path.resolve()),
         "row_count": len(rows), "pinned_original_rows_retained": len(rows) - len(new_rows),
         "pinned_rows_replaced": replaced_old_rows, "new_scene_rows": len(new_rows),
         "new_trajectory_count": len(source_records)

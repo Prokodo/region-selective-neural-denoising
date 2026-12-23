@@ -4,10 +4,24 @@ from pathlib import Path
 import re
 
 import numpy as np
-import yaml
 
+from ..core.config import read_yaml_mapping
 from ..core.io import sha256_file
 from ..denoising.native_runtime import read_exr
+
+load_yaml = read_yaml_mapping
+
+__all__ = [
+    "dataset_frame_paths",
+    "load_yaml",
+    "parse_pfm_header",
+    "profile_input_files",
+    "read_exr",
+    "resolve_path",
+    "validate_dataset",
+    "validate_pfm",
+    "verify_path_sha256",
+]
 
 
 def validate_dataset(root: Path, dataset: dict, frames: list[int]) -> dict:
@@ -147,6 +161,9 @@ def dataset_frame_paths(root: Path, dataset: dict, frame: int) -> dict[str, Path
     if not reference_pattern:
         raise ValueError("Dataset manifest must define reference_pattern or proxy_reference")
 
+    if not isinstance(reference_pattern, str):
+        raise ValueError("Dataset reference pattern must be a string")
+
     paths["reference"] = input_dir / reference_pattern.format(frame=frame)
     paths["motion"] = resolve_path(root, dataset["motion_vector_pattern"].format(frame=frame))
     return paths
@@ -198,7 +215,7 @@ def parse_pfm_header(path: Path) -> tuple[int, int, str, int]:
     return width, height, ("<f4" if scale < 0 else ">f4"), offset
 
 
-def resolve_path(root: Path, value: str) -> Path:
+def resolve_path(root: Path, value: str | Path) -> Path:
     raw = str(value).replace("\\", "/")
     if raw.startswith("@"):
         raise ValueError(
@@ -230,14 +247,6 @@ def resolve_path(root: Path, value: str) -> Path:
             return path.resolve()
 
     return (root / Path(raw)).resolve()
-
-
-def load_yaml(path: Path) -> dict:
-    value = yaml.safe_load(path.read_text(encoding="utf-8"))
-    if not isinstance(value, dict):
-        raise ValueError(f"Expected YAML mapping: {path}")
-
-    return value
 
 
 def verify_path_sha256(path: Path, expected_sha256: str) -> str:

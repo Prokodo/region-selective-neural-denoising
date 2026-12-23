@@ -184,7 +184,6 @@ def main() -> int:
     }
 
     atomic_write_json(out_path, record)
-
     print(
         json.dumps(
             {"record": str(out_path.resolve()), "pid": os.getpid(), "case_id": case, "measurement_environment": environment["classification"]},

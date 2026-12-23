@@ -227,12 +227,10 @@ def prepare(reference_root: Path, input_root: Path, motion_vector_pattern: str) 
 def valid_completed_job(job_path: Path) -> tuple[bool, str]:
     job = load_json(job_path)
     summary_path = Path(job["out_path"])
-
     if not summary_path.is_file():
         return False, "no summary"
 
     summary = load_json(summary_path)
-
     if summary.get("status") != "COMPLETE" or summary.get("design_fingerprint") != job["design_fingerprint"]:
         return False, "summary status/fingerprint mismatch"
 
@@ -241,7 +239,6 @@ def valid_completed_job(job_path: Path) -> tuple[bool, str]:
 
     for path_s, expected in summary.get("artifact_sha256", {}).items():
         path = Path(path_s)
-
         if not path.is_file() or digest(path) != expected:
             return False, f"artifact hash mismatch: {path}"
 
@@ -249,8 +246,8 @@ def valid_completed_job(job_path: Path) -> tuple[bool, str]:
         "quality_limit_state_metrics.csv", "quality_limit_region_metrics.csv",
         "quality_limit_halo_region_comparison.csv", "quality_limit_reference_integrity.csv"
     }
-    names = {Path(p).name for p in summary.get("saved_outputs", [])}
 
+    names = {Path(p).name for p in summary.get("saved_outputs", [])}
     if not required.issubset(names):
         return False, "required output CSV missing"
 
@@ -276,18 +273,16 @@ def run(reference_root: Path | None = None, input_root: Path | None = None,
 
     worker = ROOT / "src/research_pipeline/workers/candidate_coverage.py"
     state_path = OUT / "run_state.json"
-    state = load_json(state_path) if state_path.is_file() else {"experiment_id": EXP_ID, "jobs": {}}
-    failures = []
 
+    failures = []
+    state = load_json(state_path) if state_path.is_file() else {"experiment_id": EXP_ID, "jobs": {}}
     for record in plan["jobs"]:
         dataset_id = record["dataset_id"]
         job_path = Path(record["job_path"])
-
         if digest(job_path) != record["job_sha256"]:
             raise RuntimeError(f"Prepared job changed after lock: {job_path}")
 
         valid, reason = valid_completed_job(job_path)
-
         if valid:
             state["jobs"][dataset_id] = {"status": "COMPLETE", "validation": reason, "summary_path": load_json(job_path)["out_path"]}
 
@@ -305,7 +300,6 @@ def run(reference_root: Path | None = None, input_root: Path | None = None,
         outputs_dir = Path(job["out_dir"])
         outputs_dir.mkdir(parents=True, exist_ok=True)
         stdout_path, stderr_path = job_dir / "stdout.log", job_dir / "stderr.log"
-
         with stdout_path.open("w", encoding="utf-8") as out, stderr_path.open("w", encoding="utf-8") as err:
             proc = subprocess.run(
                 [sys.executable, str(worker), "--job", str(job_path)],
@@ -327,13 +321,11 @@ def run(reference_root: Path | None = None, input_root: Path | None = None,
         state["jobs"][dataset_id] = finished
 
         state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
-
         if proc.returncode != 0 or not valid:
             failures.append(finished)
             break
 
-    state["status"] = "PARTIAL" if failures else (
-        "COMPLETE" if len([x for x in state["jobs"].values() if x.get("status") == "COMPLETE"]) == 6 else "INCOMPLETE")
+    state["status"] = "PARTIAL" if failures else ("COMPLETE" if len([x for x in state["jobs"].values() if x.get("status") == "COMPLETE"]) == 6 else "INCOMPLETE")
     state["finished_utc"] = datetime.now(timezone.utc).isoformat()
     state["failures"] = failures
 
@@ -353,14 +345,12 @@ def mse_after(
     total_pixels: int,
 ) -> float:
     total = base_mse
-
     for rid in selected:
         row = regions[rid]
         target = 0.0 if target_field == "perfect" else float(row[target_field])
         total += int(row["area"]) * (target - float(row["reuse_region_MSE"])) / total_pixels
 
     tolerance = 1e-10 * max(1.0, abs(base_mse))
-
     if total < -tolerance:
         raise ValueError(f"Composite global MSE is negative: {total}")
 
@@ -407,10 +397,10 @@ def aggregate() -> dict:
         pixels = width * height
         # Read only this sequence's regional and policy metrics to bound memory.
         region_csv = next(p for j, p in region_paths if j["dataset_id"] == ds)
+
+        state_lookup = {}
         state_rows = read_rows(state_path)
         region_rows = read_rows(region_csv)
-        state_lookup = {}
-
         for row in state_rows:
             if row["policy"] in {"Random", "AlwaysReuse"}:
                 continue
@@ -427,7 +417,6 @@ def aggregate() -> dict:
             state_lookup[key] = row
 
         region_lookup: dict[tuple, dict[int, dict]] = defaultdict(dict)
-
         for row in region_rows:
             key = (
                 row["state_schedule"], row["state_sha256"], int(row["frame"]),
@@ -454,7 +443,6 @@ def aggregate() -> dict:
             )
 
         frame_schedule_hash = {}
-
         for row in state_rows:
             key = (row["state_schedule"], int(row["frame"]))
             value = row["state_sha256"]
@@ -474,12 +462,9 @@ def aggregate() -> dict:
                     for coverage in sets:
                         for budget in budgets:
                             state_hash = frame_schedule_hash[(schedule, frame)]
-                            key48 = (
-                                schedule, state_hash,
-                                frame, ref, "48", coverage
-                            )
-                            key96 = (*key48[:4], "96", coverage)
+                            key48 = (schedule, state_hash, frame, ref, "48", coverage)
                             regions48 = region_lookup.get(key48, {})
+                            key96 = (*key48[:4], "96", coverage)
                             regions96 = region_lookup.get(key96, {})
 
                             if not regions48 or set(regions48) != set(regions96):
@@ -493,7 +478,6 @@ def aggregate() -> dict:
 
                             base_key = (schedule, key48[1], frame, ref, "48", coverage, budget, "AgeMotion")
                             base = state_lookup.get(base_key)
-
                             if base is None:
                                 raise RuntimeError(f"Missing AgeMotion anchor {base_key}")
 
@@ -506,7 +490,6 @@ def aggregate() -> dict:
                                 field: str,
                             ) -> list[int]:
                                 gain = {}
-
                                 for rid, r in source_regions.items():
                                     target_mse = 0.0 if target == "PerfectRepair" else float(r[field])
                                     gain[rid] = (float(r["reuse_region_MSE"]) - target_mse) * int(r["area"]) / pixels
@@ -545,11 +528,11 @@ def aggregate() -> dict:
                                 dd = e_fullpatch - e_perfect
                                 dr48 = e_reg48 - e_fullpatch
                                 dr96 = e_reg96 - e_fullpatch
+
                                 dt48, dt96 = e_reg48 - e_perfect, e_reg96 - e_perfect
                                 identity48 = abs(dt48 - dd - dr48)
                                 identity96 = abs(dt96 - dd - dr96)
                                 all_identity_residuals.extend((identity48, identity96))
-
                                 if max(identity48, identity96) > 1e-9 * max(1.0, abs(reuse)):
                                     raise RuntimeError(f"Fixed-action decomposition failed: {source}/{key48}")
 
@@ -669,21 +652,16 @@ def aggregate() -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=["prepare", "run", "aggregate"])
-    parser.add_argument("--reference-root", type=Path,
-        help="External directory containing the reference PFM files, grouped by state ID.")
-    parser.add_argument("--input-root", type=Path,
-        help="External directory containing <dataset_id>/inputs for each source trajectory.")
-    parser.add_argument("--motion-vector-pattern",
-        help="Explicit EXR path pattern containing {frame} for motion vectors.")
+    parser.add_argument("--reference-root", type=Path, help="External directory containing the reference PFM files, grouped by state ID.")
+    parser.add_argument("--input-root", type=Path, help="External directory containing <dataset_id>/inputs for each source trajectory.")
+    parser.add_argument("--motion-vector-pattern", help="Explicit EXR path pattern containing {frame} for motion vectors.")
     args = parser.parse_args()
 
     if args.command == "prepare":
         if args.reference_root is None or args.input_root is None or args.motion_vector_pattern is None:
             parser.error("prepare requires --reference-root, --input-root, and --motion-vector-pattern")
 
-        print(
-            json.dumps(prepare(args.reference_root, args.input_root, args.motion_vector_pattern), indent=2),
-        )
+        print(json.dumps(prepare(args.reference_root, args.input_root, args.motion_vector_pattern), indent=2))
     elif args.command == "run":
         print(json.dumps(run(args.reference_root, args.input_root, args.motion_vector_pattern), indent=2))
     else:

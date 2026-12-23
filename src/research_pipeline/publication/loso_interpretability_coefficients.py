@@ -8,17 +8,18 @@ from pathlib import Path
 import numpy as np
 
 try:
-    import matplotlib
-    matplotlib.use("Agg")
+    import matplotlib as _matplotlib
     import matplotlib.pyplot as plt
 except ImportError as exc:
+    _matplotlib = None
     plt = None
     _MATPLOTLIB_IMPORT_ERROR = str(exc)
 else:
+    _matplotlib.use("Agg")
     _MATPLOTLIB_IMPORT_ERROR = None
 
 from ..scheduling.region_selection import RidgeFeaturePredictor
-from ..core.io import sha256_file as _hash_file
+from ..core.io import read_json, sha256_file
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -68,13 +69,6 @@ OUTPUT_NAMES = (
     "loso_signed_normalized_coefficients.png",
 )
 
-
-def sha256_file(path: Path) -> str:
-    return _hash_file(Path(path))
-
-
-def read_json(path: Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def read_csv(path: Path) -> tuple[list[dict[str, str]], list[str]]:

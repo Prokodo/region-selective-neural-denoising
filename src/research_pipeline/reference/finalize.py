@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ..publication.paths import resolve_packet_path
-from ..core.io import read_csv_dicts as _shared_read_csv, sha256_file as _hash_file
+from ..core.io import read_csv_dicts as read_csv, sha256_file
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -18,12 +18,6 @@ ORACLE_TABLES = ROOT / "results/oracle/tables/reference_512spp"
 REPORTS = ROOT / "runs/reference_512spp/reports"
 
 
-def sha256(path: Path) -> str:
-    return _hash_file(Path(path))
-
-
-def read_csv(path: Path):
-    return _shared_read_csv(path)
 
 
 def f(row, key):
@@ -36,31 +30,30 @@ def mean(rows, key):
 
 def main(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(description="Finalize the 512-SPP reference revalidation report.")
-    parser.add_argument("--pilot-validation", type=Path, required=True,
-        help="Historical Cornell accumulation-pilot validation JSON.")
-    parser.add_argument("--old-numbers", type=Path, required=True,
-        help="Frozen 32-SPP publication-number source JSON.")
+    parser.add_argument("--pilot-validation", type=Path, required=True, help="Historical Cornell accumulation-pilot validation JSON.")
+    parser.add_argument("--old-numbers", type=Path, required=True, help="Frozen 32-SPP publication-number source JSON.")
     args = parser.parse_args(argv)
+
     REPORTS.mkdir(parents=True, exist_ok=True)
     qpath = TABLES / "quality_frames_512spp.csv"
     qsum_path = TABLES / "quality_trajectory_summary_512spp.csv"
+    decomp_path = TABLES / "matched_decomposition_sample_512spp.csv"
     optix_path = TABLES / "optix_quality_revalidation/optix_quality_512spp.csv"
     sensitivity_path = TABLES / "reference_sensitivity/paired_method_reference_sensitivity.csv"
     saved_sensitivity_path = TABLES / "reference_sensitivity/saved_image_reference_sensitivity.csv"
-    decomp_path = TABLES / "matched_decomposition_sample_512spp.csv"
     one_step_path = ORACLE_TABLES / "oracle_revalidation/one_step_action_revalidation_512spp.csv"
     cross_path = ORACLE_TABLES / "oracle_cross_reference/cross_reference_oracle_actions.csv"
     action_audit_path = TABLES / "action_audit/feature_predictor_action_id_comparison.csv"
     complete_path = MANIFESTS / "reference_revalidation_complete.json"
+
     pilot_path = args.pilot_validation.expanduser().resolve(strict=True)
     old_numbers_path = args.old_numbers.expanduser().resolve(strict=True)
     old_final_numbers_path = resolve_packet_path("reference_512spp/tables/publication_numbers_final.json")
-
     for p in (
-            qpath, qsum_path, optix_path, sensitivity_path, decomp_path,
-            one_step_path, cross_path, action_audit_path, complete_path,
-            saved_sensitivity_path,
-            pilot_path, old_numbers_path
+        qpath, qsum_path, optix_path, sensitivity_path, decomp_path,
+        one_step_path, cross_path, action_audit_path, complete_path,
+        saved_sensitivity_path,
+        pilot_path, old_numbers_path
     ):
         if not p.is_file():
             raise FileNotFoundError(p)
@@ -71,30 +64,31 @@ def main(argv: list[str] | None = None):
         "Arcade", "Bunny", "CornellBox", "DynamicOcclusion",
         "GlossyMaterials", "HFGeometry"
     ]
-    matched_frames = {"32", "33", "39"}
-    quality_table = []
 
+    quality_table = []
+    matched_frames = {"32", "33", "39"}
     for scene in scenes:
         # Restrict cross-backend quality means to exactly the dataset IDs for
         # which OptiX FullRUN outputs exist. HFGeometry has an additional OIDN
         # static-control dataset that is absent from the OptiX cohort.
-        optix_candidates = [r for r in optix if r["scene_id"] == scene and
-                            r["policy"] == "FullRUN" and r["frame"] in matched_frames]
-        oidn_high_candidates = [r for r in q if r["scene_id"] == scene and
-                                r["quality_mode"] == "HIGH" and r["policy"] == "FullRUN" and
-                                r["halo_each_side_pixels"] == "all" and r["frame"] in matched_frames]
+        optix_candidates = [r for r in optix if r["scene_id"] == scene and r["policy"] == "FullRUN" and r["frame"] in matched_frames]
+        oidn_high_candidates = [
+            r for r in q if r["scene_id"] == scene and
+            r["quality_mode"] == "HIGH" and r["policy"] == "FullRUN" and
+            r["halo_each_side_pixels"] == "all" and r["frame"] in matched_frames
+        ]
+
         oidn_high_keys = {(r["dataset_id"], r["frame"]) for r in oidn_high_candidates}
-        optix_rows = [r for r in optix_candidates
-                      if (r["dataset_id"], r["frame"]) in oidn_high_keys]
+        optix_rows = [r for r in optix_candidates if (r["dataset_id"], r["frame"]) in oidn_high_keys]
         optix_keys = {(r["dataset_id"], r["frame"]) for r in optix_rows}
         optix_datasets = {dataset for dataset, _ in optix_keys}
-
         for mode in ("HIGH", "BALANCED"):
-            rows = [r for r in q if r["scene_id"] == scene and
-                    r["quality_mode"] == mode and r["policy"] == "FullRUN" and
-                    r["halo_each_side_pixels"] == "all" and
-                    r["frame"] in matched_frames and
-                    (not optix_datasets or (r["dataset_id"], r["frame"]) in optix_keys)]
+            rows = [
+                r for r in q if r["scene_id"] == scene and
+                r["quality_mode"] == mode and r["policy"] == "FullRUN" and
+                r["halo_each_side_pixels"] == "all" and
+                r["frame"] in matched_frames and (not optix_datasets or (r["dataset_id"], r["frame"]) in optix_keys)
+            ]
 
             if not rows:
                 raise ValueError(f"No matched OIDN FullRUN rows: {scene}/{mode}")
@@ -127,18 +121,21 @@ def main(argv: list[str] | None = None):
     qsum = read_csv(qsum_path)
     cut_recovery_detail = []
     cut_datasets = sorted({r["dataset_id"] for r in q if r["sequence_type"] == "camera_cut"})
-
     for dataset in cut_datasets:
         for method, policy in (("AgeMotion", "AgeMotion"), ("FeaturePredictor", "FeaturePredictor")):
             series = {}
 
             for frame in range(33, 40):
-                base = [r for r in q if r["dataset_id"] == dataset and r["frame"] == str(frame) and
-                        r["quality_mode"] == "HIGH" and r["policy"] == "FullRUN" and
-                        r["halo_each_side_pixels"] == "all"]
-                cur = [r for r in q if r["dataset_id"] == dataset and r["frame"] == str(frame) and
-                       r["quality_mode"] == "HIGH" and r["policy"] == policy and
-                       r["budget_regions"] == "4" and r["halo_each_side_pixels"] == "48"]
+                base = [
+                    r for r in q if r["dataset_id"] == dataset and r["frame"] == str(frame) and
+                    r["quality_mode"] == "HIGH" and r["policy"] == "FullRUN" and
+                    r["halo_each_side_pixels"] == "all"
+                ]
+                cur = [
+                    r for r in q if r["dataset_id"] == dataset and r["frame"] == str(frame) and
+                    r["quality_mode"] == "HIGH" and r["policy"] == policy and
+                    r["budget_regions"] == "4" and r["halo_each_side_pixels"] == "48"
+                ]
 
                 if len(base) != 1 or len(cur) != 1:
                     raise ValueError(f"Cut recovery inputs are not unique: {dataset}/{frame}/{policy}")
@@ -194,12 +191,16 @@ def main(argv: list[str] | None = None):
 
         for dataset in cut_datasets:
             for frame in range(33, 40):
-                base = [r for r in q if r["dataset_id"] == dataset and r["frame"] == str(frame) and
-                        r["quality_mode"] == "HIGH" and r["policy"] == "FullRUN" and
-                        r["halo_each_side_pixels"] == "all"]
-                cur = [r for r in q if r["dataset_id"] == dataset and r["frame"] == str(frame) and
-                       r["quality_mode"] == "HIGH" and r["policy"] == "AgeMotion" and
-                       r["budget_regions"] == k and r["halo_each_side_pixels"] == "48"]
+                base = [
+                    r for r in q if r["dataset_id"] == dataset and r["frame"] == str(frame) and
+                    r["quality_mode"] == "HIGH" and r["policy"] == "FullRUN" and
+                    r["halo_each_side_pixels"] == "all"
+                ]
+                cur = [
+                    r for r in q if r["dataset_id"] == dataset and r["frame"] == str(frame) and
+                    r["quality_mode"] == "HIGH" and r["policy"] == "AgeMotion" and
+                    r["budget_regions"] == k and r["halo_each_side_pixels"] == "48"
+                ]
 
                 if len(base) == 1 and len(cur) == 1:
                     candidates.append({
@@ -211,22 +212,23 @@ def main(argv: list[str] | None = None):
 
         cut_peak_rmse[k] = max(candidates, key=lambda x: x["ratio"]) if candidates else None
 
-    primary = [r for r in qsum if r["quality_mode"] == "HIGH" and
-               r["halo_each_side_pixels"] == "48" and r["budget_regions"] == "4" and
-               r["policy"] in ("AgeMotion", "FeaturePredictor") and
-               r["frame_count"] == "15"]
-    by_dataset = {}
+    primary = [
+        r for r in qsum if r["quality_mode"] == "HIGH" and
+        r["halo_each_side_pixels"] == "48" and r["budget_regions"] == "4" and
+        r["policy"] in ("AgeMotion", "FeaturePredictor") and
+        r["frame_count"] == "15"
+    ]
 
+    by_dataset = {}
     for r in primary:
         by_dataset.setdefault(r["dataset_id"], {})[r["policy"]] = r
 
     if len(by_dataset) != 11 or any(set(v) != {"AgeMotion", "FeaturePredictor"} for v in by_dataset.values()):
         raise ValueError("Expected paired FP/AM rows for all eleven short trajectories")
 
+    trajectory_comparisons = []
     rmse_wins = flip_wins = latency_wins = 0
     scene_wins = defaultdict(lambda: {"rmse": 0, "flip": 0, "n": 0})
-    trajectory_comparisons = []
-
     for dataset, pair in sorted(by_dataset.items()):
         am, fpred = pair["AgeMotion"], pair["FeaturePredictor"]
         rw = f(fpred, "mean_frame_rmse") < f(am, "mean_frame_rmse")
@@ -252,13 +254,18 @@ def main(argv: list[str] | None = None):
     decomp = read_csv(decomp_path)
     decomp_scene = []
     max_identity = 0.0
-
     for scene in ("Arcade", "Bunny", "CornellBox"):
         rows = [r for r in decomp if r["scene"] == scene]
-
         if len(rows) != 2:
             raise ValueError(f"Expected two matched saved images for {scene}")
 
+        regional48_mse = mean(rows, "mse_regional48_512")
+        reuse_mse = mean(rows, "mse_reuse_512")
+        regional48_gain = (
+            1 - regional48_mse / reuse_mse
+            if regional48_mse is not None and reuse_mse not in (None, 0)
+            else None
+        )
         max_identity = max(max_identity, *(abs(f(r, "identity_residual_48")) for r in rows))
         decomp_scene.append({
             "scene": scene,
@@ -270,7 +277,7 @@ def main(argv: list[str] | None = None):
             "D_DENOISER_512_mean": mean(rows, "D_DENOISER_512"),
             "D_REGIONAL48_512_signed_mean": mean(rows, "D_REGIONAL48_512"),
             "D_TOTAL48_512_mean": mean(rows, "D_TOTAL48_512"),
-            "regional48_gain_vs_reuse_fraction": 1 - mean(rows, "mse_regional48_512") / mean(rows, "mse_reuse_512"),
+            "regional48_gain_vs_reuse_fraction": regional48_gain,
             "identity_residual_max_abs": max(abs(f(r, "identity_residual_48")) for r in rows),
         })
 
@@ -320,6 +327,7 @@ def main(argv: list[str] | None = None):
         (x["dataset_id"], x["quality_mode"], str(x["halo"]), int(x["K"]), x["method"]): x
         for x in old_latency_points
     }
+
     timing_by_scene = []
     timing_methods = [
         ("FullRUN", "FullRUN", 1),
@@ -332,9 +340,11 @@ def main(argv: list[str] | None = None):
         for halo in ("48", "96"):
             for label, method, kval in timing_methods:
                 method_halo = "all" if label == "FullRUN" else halo
-                rows = [r for r in old_latency_points if r["scene_id"] == scene and
-                        r["quality_mode"] == "HIGH" and r["method"] == method and
-                        str(r["halo"]) == method_halo]
+                rows = [
+                    r for r in old_latency_points if r["scene_id"] == scene and
+                    r["quality_mode"] == "HIGH" and r["method"] == method and
+                    str(r["halo"]) == method_halo
+                ]
 
                 if not rows:
                     continue
@@ -349,37 +359,34 @@ def main(argv: list[str] | None = None):
                 })
 
     fp_timing_deltas = []
-
     for dataset in sorted({x["dataset_id"] for x in old_latency_points}):
         am = latency_lookup.get((dataset, "HIGH", "48", 4, "AgeMotion_K4"))
         fp = latency_lookup.get((dataset, "HIGH", "48", 4, "FeaturePredictor_K4"))
-
         if am and fp:
             fp_timing_deltas.append(float(fp["latency_ms"]) - float(am["latency_ms"]))
 
     fp_median_latency_increment = statistics.median(fp_timing_deltas) if fp_timing_deltas else None
     oidn_speed_summaries = old_final_numbers["results"]["oidn_speed_summaries"]
-    shared_operating_points = []
 
+    shared_operating_points = []
     for scene in scenes:
-        scene_optix = [r for r in optix if r["scene_id"] == scene and
-                       r["frame"] in matched_frames]
+        scene_optix = [r for r in optix if r["scene_id"] == scene and r["frame"] in matched_frames]
         shared_keys = {(r["dataset_id"], r["frame"]) for r in scene_optix}
         shared_datasets = {dataset for dataset, _ in shared_keys}
-
         for dataset in sorted(shared_datasets):
             for policy, kval, halo, timing_method in (
-                    ("FullRUN", 1, "all", "FullRUN"),
-                    ("AgeMotion", 1, "48", "AgeMotion_K1"),
-                    ("AgeMotion", 4, "48", "AgeMotion_K4"),
-                    ("AgeMotion", 8, "48", "AgeMotion_K8"),
-                    ("FeaturePredictor", 4, "48", "FeaturePredictor_K4"),
+                ("FullRUN", 1, "all", "FullRUN"),
+                ("AgeMotion", 1, "48", "AgeMotion_K1"),
+                ("AgeMotion", 4, "48", "AgeMotion_K4"),
+                ("AgeMotion", 8, "48", "AgeMotion_K8"),
+                ("FeaturePredictor", 4, "48", "FeaturePredictor_K4"),
             ):
-                rows = [r for r in q if r["dataset_id"] == dataset and
-                        (r["dataset_id"], r["frame"]) in shared_keys and
-                        r["quality_mode"] == "HIGH" and r["policy"] == policy and
-                        r["budget_regions"] == str(kval) and
-                        r["halo_each_side_pixels"] == halo]
+                rows = [
+                    r for r in q if r["dataset_id"] == dataset and (r["dataset_id"], r["frame"]) in shared_keys and
+                    r["quality_mode"] == "HIGH" and r["policy"] == policy and
+                    r["budget_regions"] == str(kval) and
+                     r["halo_each_side_pixels"] == halo
+                ]
 
                 if not rows:
                     continue
@@ -402,9 +409,7 @@ def main(argv: list[str] | None = None):
                 })
 
             for policy in ("FullRUN", "AgeMotion_K1", "AgeMotion_K4", "AgeMotion_K8"):
-                rows = [r for r in optix if r["dataset_id"] == dataset and
-                        (r["dataset_id"], r["frame"]) in shared_keys and r["policy"] == policy]
-
+                rows = [r for r in optix if r["dataset_id"] == dataset and (r["dataset_id"], r["frame"]) in shared_keys and r["policy"] == policy]
                 if not rows:
                     continue
 
@@ -442,29 +447,27 @@ def main(argv: list[str] | None = None):
             ("FeaturePredictor K=4", "FeaturePredictor", "4", "96", 4, "96")
         ],
     }
+
+    pareto_summary = {}
     # Build the scene map from the validated quality rows (without pooling frames).
     scene_map = {r["dataset_id"]: r["scene_id"] for r in q if r["quality_mode"] == "HIGH"}
-    pareto_summary = {}
-
     for halo, specs in pareto_specs.items():
-        datasets = sorted(scene_map)
         by_dataset = {}
-
+        datasets = sorted(scene_map)
         for dataset in datasets:
             by_dataset[dataset] = {}
-
             for label, policy, kval, qhalo, time_k, time_halo in specs:
-                rows = [r for r in q if r["dataset_id"] == dataset and r["quality_mode"] == "HIGH" and
-                        r["policy"] == policy and r["budget_regions"] == kval and
-                        r["halo_each_side_pixels"] == qhalo and 25 <= int(r["frame"]) <= 39]
+                rows = [
+                    r for r in q if r["dataset_id"] == dataset and r["quality_mode"] == "HIGH" and
+                    r["policy"] == policy and r["budget_regions"] == kval and
+                    r["halo_each_side_pixels"] == qhalo and 25 <= int(r["frame"]) <= 39
+                ]
 
                 if not rows:
                     continue
 
-                method = ("FullRUN" if policy == "FullRUN" else
-                          f"AgeMotion_K{kval}" if policy == "AgeMotion" else "FeaturePredictor_K4")
+                method = ("FullRUN" if policy == "FullRUN" else f"AgeMotion_K{kval}" if policy == "AgeMotion" else "FeaturePredictor_K4")
                 timing_row = latency_lookup.get((dataset, "HIGH", time_halo, time_k, method))
-
                 if timing_row is None:
                     continue
 
@@ -475,6 +478,7 @@ def main(argv: list[str] | None = None):
                     "latency_ms": timing_row["latency_ms"],
                     "timing_status": timing_row["timing_validity"],
                 }
+
                 by_dataset[dataset][label] = point
                 pareto_points.append(point)
 
@@ -483,12 +487,11 @@ def main(argv: list[str] | None = None):
             bv = [float(b[m]) for m in metrics] + [float(b["latency_ms"])]
             return all(x <= y for x, y in zip(av, bv)) and any(x < y for x, y in zip(av, bv))
 
-        counts = {label: {"rmse_nondominated": 0, "hdr_flip_nondominated": 0, "joint_nondominated": 0, "available_trajectories": 0}
-                  for label, *_ in specs}
+        counts = {label: {"rmse_nondominated": 0, "hdr_flip_nondominated": 0, "joint_nondominated": 0, "available_trajectories": 0} for label, *_ in specs}
         am8_dom = {"rmse": {}, "hdr_flip": {}, "joint": {}}
         am8_available = []
-        panels_with_am8_dominated = set()
 
+        panels_with_am8_dominated = set()
         for dataset, pts in by_dataset.items():
             labels = list(pts)
 
@@ -506,17 +509,15 @@ def main(argv: list[str] | None = None):
                     counts[label]["joint_nondominated"] += 1
 
             target = pts.get("Age/Motion K=8")
-
             if target:
                 am8_available.append(dataset)
 
                 for dimension, metrics in (
-                        ("rmse", ["mean_rmse"]),
-                        ("hdr_flip", ["mean_hdr_flip"]),
-                        ("joint", ["mean_rmse", "mean_hdr_flip"])
+                    ("rmse", ["mean_rmse"]),
+                    ("hdr_flip", ["mean_hdr_flip"]),
+                    ("joint", ["mean_rmse", "mean_hdr_flip"])
                 ):
                     names = [label for label in labels if label != "Age/Motion K=8" and dominates(pts[label], target, metrics)]
-
                     for name in names:
                         am8_dom[dimension][name] = am8_dom[dimension].get(name, 0) + 1
 
@@ -536,36 +537,36 @@ def main(argv: list[str] | None = None):
     # Compact same-sequence cross-backend rows on exact shared frames.
     cross_timing = old_final_numbers["results"]["cross_denoiser_corrected_optix_timing"]
     optix_time = {(x["scene"], x["method"], str(x["K"])): x for x in cross_timing}
+
     cross_backend_operating = []
     chosen_datasets = {"GlossyMaterials": "extension_glossy_materials_camera_cut", "HFGeometry": "extension_hf_geometry_lateral_pan"}
-
     for scene, dataset in chosen_datasets.items():
-        optix_keys = {(r["dataset_id"], r["frame"]) for r in optix
-                      if r["dataset_id"] == dataset and r["frame"] in matched_frames}
-
+        optix_keys = {(r["dataset_id"], r["frame"]) for r in optix if r["dataset_id"] == dataset and r["frame"] in matched_frames}
         for label, policy, kval, halo, time_k, time_halo, method in (
-                ("OptiX FullRUN", "FullRUN", None, "native overlap", "all", "all", "FullRUN"),
-                ("OIDN HIGH FullRUN", "FullRUN", "1", "all", 1, "all", "FullRUN"),
-                ("OIDN HIGH K=1 halo48", "AgeMotion", "1", "48", 1, "48", "AgeMotion_K1"),
-                ("OIDN HIGH K=4 halo48", "AgeMotion", "4", "48", 4, "48", "AgeMotion_K4"),
-                ("OIDN HIGH K=8 halo48", "AgeMotion", "8", "48", 8, "48", "AgeMotion_K8"),
+            ("OptiX FullRUN", "FullRUN", None, "native overlap", "all", "all", "FullRUN"),
+            ("OIDN HIGH FullRUN", "FullRUN", "1", "all", 1, "all", "FullRUN"),
+            ("OIDN HIGH K=1 halo48", "AgeMotion", "1", "48", 1, "48", "AgeMotion_K1"),
+            ("OIDN HIGH K=4 halo48", "AgeMotion", "4", "48", 4, "48", "AgeMotion_K4"),
+            ("OIDN HIGH K=8 halo48", "AgeMotion", "8", "48", 8, "48", "AgeMotion_K8"),
         ):
             source = optix if label.startswith("OptiX") else q
-
             if label.startswith("OptiX"):
-                rows = [r for r in source if r["dataset_id"] == dataset and
-                        (r["dataset_id"], r["frame"]) in optix_keys and r["policy"] == "FullRUN"]
+                rows = [r for r in source if r["dataset_id"] == dataset and (r["dataset_id"], r["frame"]) in optix_keys and r["policy"] == "FullRUN"]
                 rmse_col, flip_col = "hdr_rmse", "hdr_flip_mean"
                 time_row = optix_time.get((scene, "FullRUN", "all"))
+
                 latency = time_row["pipeline_wall_ms"] if time_row else None
                 reps = time_row["process_repetitions"] if time_row else None
             else:
-                rows = [r for r in source if r["dataset_id"] == dataset and
-                        (r["dataset_id"], r["frame"]) in optix_keys and
-                        r["quality_mode"] == "HIGH" and r["policy"] == policy and
-                        r["budget_regions"] == kval and r["halo_each_side_pixels"] == halo]
+                rows = [
+                    r for r in source if r["dataset_id"] == dataset and
+                    (r["dataset_id"], r["frame"]) in optix_keys and
+                    r["quality_mode"] == "HIGH" and r["policy"] == policy and
+                    r["budget_regions"] == kval and r["halo_each_side_pixels"] == halo
+                ]
                 rmse_col, flip_col = "rmse", "hdr_flip_mean"
                 lrow = latency_lookup.get((dataset, "HIGH", time_halo, int(time_k), method))
+
                 latency = lrow["latency_ms"] if lrow else None
                 reps = lrow.get("process_repetitions") if lrow else None
 
@@ -587,7 +588,8 @@ def main(argv: list[str] | None = None):
         ROOT / "src/research_pipeline/reference/finalize.py",
         ROOT / "src/research_pipeline/reference/reports.py",
     ]
-    source_hashes = {str(p.relative_to(ROOT)).replace("\\", "/"): sha256(p) for p in source_paths}
+
+    source_hashes = {str(p.relative_to(ROOT)).replace("\\", "/"): sha256_file(p) for p in source_paths}
     action_audit = read_csv(action_audit_path)
     out = {
         "schema": "publication_numbers_reference_revalidation_512spp_final_v1",
@@ -693,7 +695,7 @@ def main(argv: list[str] | None = None):
     out_path.write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     sidecar = REPORTS / "publication_numbers_revalidated_512spp_final.sha256"
 
-    sidecar.write_text(f"{sha256(out_path)}  {out_path.name}\n", encoding="ascii")
+    sidecar.write_text(f"{sha256_file(out_path)}  {out_path.name}\n", encoding="ascii")
     md = [
         "# Final publication values: reference revalidation",
         "",
@@ -740,8 +742,8 @@ def main(argv: list[str] | None = None):
         "\n".join(md) + "\n",
         encoding="utf-8",
     )
-    table_path = ROOT / "runs/reference_512spp/dependent_experiments/tables/cross_backend_fullrun_quality_matched_frames_512spp.csv"
 
+    table_path = ROOT / "runs/reference_512spp/dependent_experiments/tables/cross_backend_fullrun_quality_matched_frames_512spp.csv"
     with table_path.open("w", newline="", encoding="utf-8") as fobj:
         fields = [
             'scene', 'backend_mode', 'frames', 'frame_observations', 'trajectory_datasets',
@@ -758,7 +760,7 @@ def main(argv: list[str] | None = None):
 
     print(json.dumps({
         'json': str(out_path),
-        'sha256': sha256(out_path),
+        'sha256': sha256_file(out_path),
         'table': str(table_path),
         'rmse_wins': rmse_wins,
         'hdr_flip_wins': flip_wins,

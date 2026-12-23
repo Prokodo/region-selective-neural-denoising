@@ -2,6 +2,8 @@ import csv
 import json
 import random
 from pathlib import Path
+from typing import Any
+from ...core.io import canonical_digest, sha256_file, utc_now
 from ...core.hardware import gpu_execution_fingerprint
 from .runner import (
     EXPECTED_FRAMES,
@@ -11,13 +13,10 @@ from .runner import (
     _build_plan,
     _configuration_index,
     _csv_sha256,
-    _digest,
     _experiment_root,
     _load_documents,
     _read_unit_state,
     _rooted,
-    _sha,
-    _utc,
     _write_csv,
     load_configuration,
 )
@@ -32,6 +31,13 @@ def prepare_timing_order(config_path: Path, trajectory_ids: list[str] | None = N
                          report_frames: list[int] | None = None,
                          include_optional_backfill: bool = False,
                          include_optix: bool = False) -> dict:
+    """Create an immutable timing plan with randomized order inside process blocks.
+
+    Configuration order is shuffled independently for each trajectory and process
+    repetition to reduce run-order drift. Frames remain repeated observations within
+    a process; they do not increase the number of independent timing repetitions.
+    The seed and content fingerprint make the prepared order reproducible.
+    """
     config, _ = load_configuration(config_path)
     plan_doc = _build_plan(config, include_optional_backfill, include_optix)
     selected_trajectories = set(
@@ -169,7 +175,7 @@ def prepare_timing_order(config_path: Path, trajectory_ids: list[str] | None = N
     document = {
         "schema": "scene_expansion_12_randomized_timing_order_v1",
         "status": "PREPARED_UNTESTED", "seed": int(config["execution"]["randomized_timing_order_seed"]),
-        "created_utc": _utc(), "report_frames": chosen_frames,
+        "created_utc": utc_now(), "report_frames": chosen_frames,
         "repetitions_per_selected_pair": selected_reps,
         "selection": {
             "trajectories": sorted(selected_trajectories), "configurations": sorted(selected_configs),
@@ -177,13 +183,13 @@ def prepare_timing_order(config_path: Path, trajectory_ids: list[str] | None = N
         },
         "units": ordered
     }
-    digest = _digest({key: value for key, value in document.items() if key != "created_utc"})
+    digest = canonical_digest({key: value for key, value in document.items() if key != "created_utc"})
     document["order_fingerprint"] = digest
     path = _experiment_root(config) / "runner" / "plans" / f"timing_order_{digest[:16]}.json"
 
     if path.exists():
         existing = json.loads(path.read_text(encoding="utf-8"))
-        existing_digest = _digest(
+        existing_digest = canonical_digest(
             {key: value for key, value in existing.items() if key not in {"created_utc", "order_fingerprint"}},
         )
 
@@ -229,6 +235,12 @@ def run_timing_batch(
 
 
 def aggregate(config_path: Path, experiment_kind: str, experiment_id: str | None = None) -> dict:
+    """Aggregate validated process units from one consistent GPU identity.
+
+    Frame rows remain nested within process units. Aggregation rejects missing device
+    selection metadata or mixed GPU fingerprints, then writes a content-addressed
+    snapshot so later reports can verify the exact frame table they consumed.
+    """
     config, _ = load_configuration(config_path)
 
     if experiment_kind not in {"quality", "timing"}:
@@ -247,10 +259,13 @@ def aggregate(config_path: Path, experiment_kind: str, experiment_id: str | None
 
     rows = []
     unit_statuses = []
-    hardware_by_fingerprint: dict[str, list[dict[str, str]]] = {}
+    hardware_by_fingerprint: dict[str, dict[str, Any]] = {}
 
     for state_path in sorted(units_root.glob("*/unit_state.json")):
         state = _read_unit_state(state_path)
+        if not isinstance(state, dict):
+            unit_statuses.append({"unit_key": state_path.parent.name, "status": "INVALID_STATE"})
+            continue
         # LOSO model-fit checkpoints share the 12-scene experiment namespace
         # with quality and timing units, but are not frame-summary workers.
         if (str(state.get("experiment_id")) != experiment_id or
@@ -263,7 +278,7 @@ def aggregate(config_path: Path, experiment_kind: str, experiment_id: str | None
 
         hardware_fingerprint = state.get("hardware_fingerprint")
 
-        if not hardware_fingerprint:
+        if not isinstance(hardware_fingerprint, str) or not hardware_fingerprint:
             raise ValueError(
                 "Validated unit has no recorded GPU inventory; it cannot enter a hardware-aware aggregate. "
                 "Preserve the historical unit and run into a fresh runs/benchmark output root."
@@ -271,7 +286,11 @@ def aggregate(config_path: Path, experiment_kind: str, experiment_id: str | None
 
         identity = state.get("hardware_identity")
 
-        if not isinstance(identity, dict) or "selected_device_ordinal" not in identity or "cuda_visible_devices" not in identity:
+        if (
+            not isinstance(identity, dict)
+            or "selected_device_ordinal" not in identity
+            or "cuda_visible_devices" not in identity
+        ):
             raise ValueError(
                 "Validated unit omits the selected CUDA device; it cannot enter a hardware-aware aggregate. "
                 "Preserve the historical unit and run into a fresh output root."
@@ -310,13 +329,20 @@ def aggregate(config_path: Path, experiment_kind: str, experiment_id: str | None
     result = {
         "schema": "scene_expansion_12_aggregate_v1", "status": "COMPLETE" if rows and not unit_statuses else "PARTIAL",
         "experiment_kind": experiment_kind, "experiment_id": experiment_id,
-        "validated_unit_count": len({(row["trajectory_id"], row["configuration_id"], row["process_repetition"]) for row in rows}),
+        "validated_unit_count": len({
+            (
+                row["trajectory_id"],
+                row["configuration_id"],
+                row["process_repetition"],
+            )
+            for row in rows
+        }),
         "hardware_fingerprint": next(iter(hardware_by_fingerprint), None),
         "hardware_identity": next(iter(hardware_by_fingerprint.values()), []),
-        "frame_row_count": len(rows), "unvalidated_units": unit_statuses, "created_utc": _utc(),
+        "frame_row_count": len(rows), "unvalidated_units": unit_statuses, "created_utc": utc_now(),
         "frame_rows_sha256": candidate_csv_sha,
     }
-    snapshot_fingerprint = _digest({
+    snapshot_fingerprint = canonical_digest({
         "experiment_kind": experiment_kind, "experiment_id": experiment_id,
         "frame_rows_sha256": candidate_csv_sha, "status": result["status"],
         "validated_unit_count": result["validated_unit_count"], "unvalidated_units": unit_statuses
@@ -325,18 +351,18 @@ def aggregate(config_path: Path, experiment_kind: str, experiment_id: str | None
     output_csv = output_dir / f"{experiment_kind}_frame_rows.csv"
 
     if output_csv.exists():
-        if _sha(output_csv) != candidate_csv_sha:
+        if sha256_file(output_csv) != candidate_csv_sha:
             raise FileExistsError(
                 "Content-addressed aggregate snapshot differs; preserve it and inspect the hash collision",
             )
     else:
         _write_csv(output_csv, rows)
 
-    if _sha(output_csv) != candidate_csv_sha:
+    if sha256_file(output_csv) != candidate_csv_sha:
         raise ValueError("Aggregate CSV failed deterministic content verification")
 
     result["frame_rows_csv"] = str(output_csv.resolve())
-    result["frame_rows_sha256"] = _sha(output_csv)
+    result["frame_rows_sha256"] = sha256_file(output_csv)
     result["snapshot_fingerprint"] = snapshot_fingerprint
     manifest_path = output_dir / "aggregate_manifest.json"
 

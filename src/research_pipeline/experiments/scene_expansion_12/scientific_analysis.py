@@ -9,7 +9,7 @@ from typing import Any
 
 
 from ...publication.paths import resolve_packet_path
-from ...core.io import sha256_file as _shared_sha, read_csv_dicts as _shared_csv
+from ...core.io import sha256_file, read_csv_dicts as _csv
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -26,12 +26,6 @@ NEW_SCENES = {
 HALOS = (48, 96)
 
 
-def _sha(path: Path) -> str:
-    return _shared_sha(Path(path))
-
-
-def _csv(path: Path) -> list[dict[str, str]]:
-    return _shared_csv(path)
 
 
 def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
@@ -76,7 +70,7 @@ def _latest_aggregate(experiment_id: str) -> Path:
 
     if (manifest.get("status") != "COMPLETE"
         or manifest.get("experiment_id") != experiment_id
-        or manifest.get("frame_rows_sha256") != _sha(path)):
+        or manifest.get("frame_rows_sha256") != sha256_file(path)):
         raise ValueError(f"Aggregate is not a complete hash-validated quality snapshot: {path}")
 
     return path
@@ -100,7 +94,7 @@ def _mean(rows: list[dict[str, str]], column: str) -> float | None:
 
 
 def _load_old_quality() -> tuple[dict[tuple[str, str], list[dict]], dict[str, Any]]:
-    actual_sha = _sha(OLD_QUALITY)
+    actual_sha = sha256_file(OLD_QUALITY)
 
     if actual_sha != OLD_QUALITY_SHA:
         raise ValueError("The pinned original six-scene quality table changed")
@@ -185,7 +179,7 @@ def _load_new_quality() -> tuple[dict[tuple[str, str, str], list[dict]], list[di
 
     return grouped, [
         {
-            "path": str(path.relative_to(ROOT)), "sha256": _sha(path), "row_count": len(_csv(path)),
+            "path": str(path.relative_to(ROOT)), "sha256": sha256_file(path), "row_count": len(_csv(path)),
             "status": "COMPLETE_HASH_VALIDATED"
         }
         for path in (base_path, transfer_path, loso_path)]
@@ -222,6 +216,9 @@ def _quality_comparisons(old: dict, new: dict, metric: str) -> list[dict]:
                     age_rows = (new.get((base_id, trajectory, age_config)) or
                                 old.get((trajectory, age_config)))
                     fp_rows = new.get((fp_experiment, trajectory, fp_config))
+
+                age_rows = list(age_rows or [])
+                fp_rows = list(fp_rows or [])
 
                 if not age_rows or not fp_rows:
                     continue
@@ -264,17 +261,20 @@ def _recovery(old: dict, new: dict, mode: str, halo: int) -> list[dict]:
     output = []
 
     if mode == "transfer":
-        trajectory_ids = sorted({trajectory for experiment, trajectory, configuration in new
+        trajectory_ids = sorted({str(trajectory) for experiment, trajectory, configuration in new
                                  if experiment == expected_experiment and
                                  configuration == f"FeaturePredictor_K4_H{halo}_HIGH" and
                                  new[(experiment, trajectory, configuration)] and
                                  new[(experiment, trajectory, configuration)][0].get("sequence_type") == "camera_cut"})
-        candidates = [(base_experiment, trajectory, f"AgeMotion_K{k}_H{halo}_HIGH")
-                      for trajectory in trajectory_ids for k in (1, 4, 8)]
-        candidates.extend(
+        candidates: list[tuple[str, str, str]] = [
+            (base_experiment, trajectory, f"AgeMotion_K{k}_H{halo}_HIGH")
+            for trajectory in trajectory_ids
+            for k in (1, 4, 8)
+        ]
+        candidates.extend([
             (expected_experiment, trajectory, f"FeaturePredictor_K4_H{halo}_HIGH")
             for trajectory in trajectory_ids
-        )
+        ])
     else:
         trajectory_ids = sorted(
             {
@@ -392,7 +392,7 @@ def analyze() -> dict:
     for filename, rows in paths.items():
         path = out_root / filename
         _write_csv(path, rows)
-        outputs.append({"path": str(path.relative_to(ROOT)), "sha256": _sha(path), "row_count": len(rows)})
+        outputs.append({"path": str(path.relative_to(ROOT)), "sha256": sha256_file(path), "row_count": len(rows)})
 
     manifest = {
         "schema": "scene_expansion_12_quality_analysis_v6", "status": "COMPLETE_VALIDATED_SOURCES",

@@ -9,13 +9,10 @@ from ..denoising.hdr_flip import evaluate_hdr_flip
 from ..denoising.native_runtime import read_exr, read_pfm
 
 
-from ..core.io import sha256_file as _shared_sha
+from ..core.io import sha256_file
 
 ROOT = Path(__file__).resolve().parents[3]
 
-
-def _sha(path: Path) -> str:
-    return _shared_sha(Path(path))
 
 
 def _read_rgb(path: Path) -> np.ndarray:
@@ -75,10 +72,10 @@ def rescore(manifest_path: Path, output_dir: Path) -> dict[str, Any]:
         test_path = test_path if test_path.is_absolute() else manifest_path.parent / test_path
         reference_path, test_path = reference_path.resolve(), test_path.resolve()
 
-        if _sha(reference_path) != reference_record.get("sha256"):
+        if sha256_file(reference_path) != reference_record.get("sha256"):
             raise RuntimeError(f"Reference image hash mismatch for comparison {row['id']}")
 
-        if _sha(test_path) != test_record.get("sha256"):
+        if sha256_file(test_path) != test_record.get("sha256"):
             raise RuntimeError(f"Test image hash mismatch for comparison {row['id']}")
 
         reference = _read_rgb(reference_path)
@@ -128,7 +125,7 @@ def rescore(manifest_path: Path, output_dir: Path) -> dict[str, Any]:
         "status": "ALL_MATCH" if not mismatches else "VALUE_MISMATCH",
         "metric": "official NVIDIA HDR-FLIP 1.7",
         "comparison_count": len(records),
-        "manifest_sha256": _sha(manifest_path),
+        "manifest_sha256": sha256_file(manifest_path),
         "source_paths_recorded": False,
         "results": records,
         "mismatches": mismatches,

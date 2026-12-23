@@ -13,16 +13,13 @@ os.environ.setdefault("OPENCV_IO_ENABLE_OPENEXR", "1")
 import numpy as np
 
 from ..analysis.metrics import image_metrics
-from ..core.io import sha256_file as _hash_file
+from ..core.io import sha256_file
 from ..data.geometry import Rect, Region
 from ..denoising.backends import BackendConfig, OptixDirectBackend
 from ..denoising.hdr_flip import evaluate_hdr_flip
 from ..denoising.native_runtime import classify_environment, nvidia_snapshot, read_exr, read_pfm
 from ..scheduling.region_selection import RegionObservation, select_regions
 
-
-def _sha256(path: Path) -> str:
-    return _hash_file(Path(path))
 
 
 def _atomic_json(path: Path, payload: dict) -> None:
@@ -51,7 +48,7 @@ def _write_csv(path: Path, rows: list[dict]) -> None:
 def _load_manifest(job: dict) -> tuple[dict, dict]:
     path = Path(job["input_manifest"])
 
-    if not path.is_file() or _sha256(path) != job["input_manifest_sha256"]:
+    if not path.is_file() or sha256_file(path) != job["input_manifest_sha256"]:
         raise ValueError(f"Registered dataset manifest hash mismatch: {path}")
 
     manifest = json.loads(path.read_text(encoding="utf-8"))
@@ -62,7 +59,7 @@ def _load_manifest(job: dict) -> tuple[dict, dict]:
     ):
         raise ValueError("OptiX confirmatory units require an independent PathTracer reference")
 
-    return manifest, {"path": str(path.resolve()), "sha256": _sha256(path)}
+    return manifest, {"path": str(path.resolve()), "sha256": sha256_file(path)}
 
 
 def _load_frame(
@@ -91,7 +88,7 @@ def _load_frame(
             raise FileNotFoundError(path)
 
         expected_hash = item.get("sha256")
-        if not expected_hash or _sha256(path) != expected_hash:
+        if not expected_hash or sha256_file(path) != expected_hash:
             raise ValueError(f"Registered {channel} input hash mismatch for frame {frame}: {path}")
 
         image = read_pfm(path)
@@ -103,7 +100,7 @@ def _load_frame(
     motion_path = Path(frame_record.get("source_file_paths", {}).get("motion", ""))
     expected_motion_hash = frame_record.get("source_files_sha256", {}).get("motion")
 
-    if not motion_path.is_file() or not expected_motion_hash or _sha256(motion_path) != expected_motion_hash:
+    if not motion_path.is_file() or not expected_motion_hash or sha256_file(motion_path) != expected_motion_hash:
         raise ValueError(
             f"Registered motion-vector source is missing or changed for frame {frame}: {motion_path}",
         )
@@ -131,7 +128,7 @@ def _load_frame(
         if not reference_path.is_file():
             raise FileNotFoundError(reference_path)
 
-        if not item.get("sha256") or _sha256(reference_path) != item["sha256"]:
+        if not item.get("sha256") or sha256_file(reference_path) != item["sha256"]:
             raise ValueError(f"Registered independent reference hash mismatch for frame {frame}: {reference_path}")
 
         reference = read_pfm(reference_path)
@@ -423,7 +420,7 @@ def run_job(job_path: Path) -> int:
     for path in sorted(out.rglob("*")):
         if path.is_file() and path.name not in {"summary.json", "summary.metadata.json"}:
             artifacts.append(
-                {"path": str(path.resolve()), "sha256": _sha256(path), "bytes": path.stat().st_size},
+                {"path": str(path.resolve()), "sha256": sha256_file(path), "bytes": path.stat().st_size},
             )
 
     status = "COMPLETE" if error is None and len(timing_rows) == 60 else "BLOCKED"
@@ -460,7 +457,7 @@ def run_job(job_path: Path) -> int:
     summary = {
         "schema": "optix_cross_denoiser_process_v1", "status": status,
         "experiment_id": job["experiment_id"], "design_fingerprint": job["design_fingerprint"],
-        "unit_fingerprint": job["unit_fingerprint"], "job_sha256": _sha256(job_path),
+        "unit_fingerprint": job["unit_fingerprint"], "job_sha256": sha256_file(job_path),
         "unit_key": job["unit_key"], "dataset_id": job["dataset_id"], "scene_id": job["scene_id"],
         "sequence_id": job["sequence_id"], "sequence_type": job["sequence_type"],
         "replicate": job["replicate"], "input_manifest": manifest_meta,
@@ -475,7 +472,7 @@ def run_job(job_path: Path) -> int:
     _atomic_json(out / "summary.json", summary)
     _atomic_json(
         out / "summary.metadata.json",
-        {"summary_sha256": _sha256(out / "summary.json"), "artifacts": artifacts, "status": status},
+        {"summary_sha256": sha256_file(out / "summary.json"), "artifacts": artifacts, "status": status},
     )
     return 0 if status == "COMPLETE" else 2
 

@@ -3,7 +3,7 @@ import csv
 import json
 from collections import defaultdict
 from pathlib import Path
-from ..core.io import read_csv_dicts as _shared_read_csv, sha256_file as _hash_file
+from ..core.io import read_csv_dicts as read_csv, sha256_file
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -21,12 +21,6 @@ SOURCE_ATTEMPTS = (
 )
 
 
-def sha256(path: Path) -> str:
-    return _hash_file(Path(path))
-
-
-def read_csv(path: Path) -> list[dict[str, str]]:
-    return _shared_read_csv(path)
 
 
 def import_archive(archive_root: Path) -> dict:
@@ -38,7 +32,7 @@ def import_archive(archive_root: Path) -> dict:
     if not worker_path.is_file():
         raise FileNotFoundError(worker_path)
 
-    worker_hash = sha256(worker_path)
+    worker_hash = sha256_file(worker_path)
 
     for relative_attempt in SOURCE_ATTEMPTS:
         path = source_root / relative_attempt / "quality_limit_halo_region_comparison.csv"
@@ -46,7 +40,7 @@ def import_archive(archive_root: Path) -> dict:
         if not path.is_file():
             raise FileNotFoundError(path)
 
-        source_hash = sha256(path)
+        source_hash = sha256_file(path)
         summary = json.loads((path.parent / "summary.json").read_text(encoding="utf-8"))
         recorded_hash = summary.get("artifact_sha256", {}).get(str(path.resolve()))
 
@@ -69,7 +63,7 @@ def import_archive(archive_root: Path) -> dict:
         sources.append({
             "path": f"results/denoising_independent_pilot_79f6192b19f8/{relative_attempt}/quality_limit_halo_region_comparison.csv",
             "rows": len(source_rows), "bytes": path.stat().st_size, "sha256": source_hash,
-            "summary_sha256": sha256(path.parent / "summary.json"),
+            "summary_sha256": sha256_file(path.parent / "summary.json"),
             "worker_sha256": worker_hash
         })
 
@@ -86,7 +80,7 @@ def import_archive(archive_root: Path) -> dict:
         writer.writeheader()
         writer.writerows(rows)
 
-    return {"sources": sources, "rows": len(rows), "sha256": sha256(destination), "bytes": destination.stat().st_size}
+    return {"sources": sources, "rows": len(rows), "sha256": sha256_file(destination), "bytes": destination.stat().st_size}
 
 
 def analyze() -> tuple[list[dict], dict]:
@@ -215,8 +209,8 @@ def main() -> int:
             "explicit_pixelwise_or_bytewise_equality_test": False,
         },
         "verification": details,
-        "comparison_table": {"path": "halo_region_comparisons.csv", "rows": 6480, "bytes": COMPARISONS.stat().st_size, "sha256": sha256(COMPARISONS)},
-        "summary_table": {"path": "halo_validation_scene_summary.csv", "rows": len(summaries), "bytes": summary_path.stat().st_size, "sha256": sha256(summary_path)},
+        "comparison_table": {"path": "halo_region_comparisons.csv", "rows": 6480, "bytes": COMPARISONS.stat().st_size, "sha256": sha256_file(COMPARISONS)},
+        "summary_table": {"path": "halo_validation_scene_summary.csv", "rows": len(summaries), "bytes": summary_path.stat().st_size, "sha256": sha256_file(summary_path)},
     }
 
     if imported:
@@ -231,7 +225,7 @@ def main() -> int:
 
     print(json.dumps({
         "verification": details, "scene_summaries": summaries,
-        "comparison_csv_sha256": sha256(COMPARISONS), "provenance": provenance_path.as_posix()
+        "comparison_csv_sha256": sha256_file(COMPARISONS), "provenance": provenance_path.as_posix()
     },
         indent=2, ensure_ascii=False))
     return 0

@@ -8,7 +8,7 @@ from typing import Any
 
 import yaml
 
-from ...core.io import utc_now as _shared_utc
+from ...core.io import utc_now
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -22,9 +22,6 @@ NEW_TRAJECTORIES = (
     "moving_gallery_cut", "moving_gallery_pan",
 )
 
-
-def _utc() -> str:
-    return _shared_utc()
 
 
 def _atomic_json(path: Path, payload: dict) -> None:
@@ -49,7 +46,7 @@ def run(config_path: Path, python_exe: Path | None = None) -> dict:
     status_path = batch_root / "batch_status.json"
     batch: dict[str, Any] = {
         "schema": "scene_expansion_12_quality_batch_v1",
-        "started_utc": _utc(), "config_path": str(config_path),
+        "started_utc": utc_now(), "config_path": str(config_path),
         "trajectories": list(NEW_TRAJECTORIES), "results": []
     }
     _atomic_json(status_path, batch)
@@ -98,10 +95,14 @@ def run(config_path: Path, python_exe: Path | None = None) -> dict:
 
                     if validated.returncode != 0:
                         row.update(
-                            {"status": "FAILED_VALIDATION", "returncode": validated.returncode, "log": str(validate_log)},
+                            {
+                                "status": "FAILED_VALIDATION",
+                                "returncode": validated.returncode,
+                                "log": str(validate_log),
+                            },
                         )
                         batch["results"].append(row)
-                        batch["finished_utc"] = _utc()
+                        batch["finished_utc"] = utc_now()
                         _atomic_json(status_path, batch)
                         return batch
 
@@ -113,7 +114,7 @@ def run(config_path: Path, python_exe: Path | None = None) -> dict:
                 if prior.get("status") in {"FAILED", "RUNNING"}:
                     row.update({"status": f"BLOCKED_BY_PRIOR_{prior.get('status')}", "checkpoint": str(state_path)})
                     batch["results"].append(row)
-                    batch["finished_utc"] = _utc()
+                    batch["finished_utc"] = utc_now()
                     _atomic_json(status_path, batch)
                     return batch
 
@@ -136,7 +137,7 @@ def run(config_path: Path, python_exe: Path | None = None) -> dict:
             if completed.returncode != 0:
                 row.update({"status": "FAILED_EXECUTION", "returncode": completed.returncode, "log": str(run_log)})
                 batch["results"].append(row)
-                batch["finished_utc"] = _utc()
+                batch["finished_utc"] = utc_now()
                 _atomic_json(status_path, batch)
                 return batch
 
@@ -151,23 +152,36 @@ def run(config_path: Path, python_exe: Path | None = None) -> dict:
                 validated = subprocess.run(validate_cmd, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT, check=False)
 
             if validated.returncode != 0:
-                row.update(
-                    {"status": "FAILED_VALIDATION", "returncode": validated.returncode, "run_log": str(run_log), "validate_log": str(validate_log)},
-                )
+                row.update({
+                    "status": "FAILED_VALIDATION",
+                    "returncode": validated.returncode,
+                    "run_log": str(run_log),
+                    "validate_log": str(validate_log),
+                })
                 batch["results"].append(row)
-                batch["finished_utc"] = _utc()
+                batch["finished_utc"] = utc_now()
                 _atomic_json(status_path, batch)
                 return batch
 
-            row.update(
-                {"status": "VALIDATED", "run_log": str(run_log), "validate_log": str(validate_log), "checkpoint": str(state_path)},
-            )
+            row.update({
+                "status": "VALIDATED",
+                "run_log": str(run_log),
+                "validate_log": str(validate_log),
+                "checkpoint": str(state_path),
+            })
             batch["results"].append(row)
             _atomic_json(status_path, batch)
 
-    batch["finished_utc"] = _utc()
+    batch["finished_utc"] = utc_now()
     batch["status"] = "QUALITY_MATRIX_COMPLETE"
-    batch["validated_unit_count"] = sum(item["status"] in {"VALIDATED", "REUSED_VALIDATED", "VALIDATED_EXISTING_COMPLETED"} for item in batch["results"])
+    validated_statuses = {
+        "VALIDATED",
+        "REUSED_VALIDATED",
+        "VALIDATED_EXISTING_COMPLETED",
+    }
+    batch["validated_unit_count"] = sum(
+        item["status"] in validated_statuses for item in batch["results"]
+    )
     _atomic_json(status_path, batch)
     return batch
 

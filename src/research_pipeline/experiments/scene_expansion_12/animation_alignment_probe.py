@@ -2,13 +2,14 @@ import argparse
 import json
 from pathlib import Path
 
-from .runner import _rooted, _sha, load_configuration
+from .runner import rooted as _rooted, load_configuration
+from ...core.io import sha256_file
 from ...data.scene_expansion_protocol import capture_file_to_callback_frame
 
-from .runner import _load_documents
+from .runner import load_documents as _load_documents
 from ...data.animation import prepare
 from ...data.generation import capture_one_seed, read_exr_raw
-from ..six_scene.confirmatory import _runtime_paths
+from ..six_scene.confirmatory import runtime_paths as _runtime_paths
 from ...core.io import atomic_write_json
 
 
@@ -81,11 +82,7 @@ def run_probe(
         source = read_exr_raw(source_rows[(int(capture_file_frame), "GBufferRT", output)], 960, 540)
         candidate = read_exr_raw(mapping[(int(capture_file_frame), "GBufferRT", output)], 960, 540)
         checks[role] = {
-            "exact": bool(
-                (source.shape == candidate.shape).all()
-                if hasattr(source.shape == candidate.shape, "all")
-                else source.shape == candidate.shape
-            ) and bool((source == candidate).all()),
+            "exact": source.shape == candidate.shape and bool((source == candidate).all()),
             "different_pixels": int(((source != candidate).any(axis=2)).sum()),
             "max_abs": float(abs(source.astype("float64") - candidate.astype("float64")).max())
         }
@@ -99,11 +96,11 @@ def run_probe(
         "candidate_animation_frame": int(candidate_animation_frame),
         "candidate_animation_values": animation_manifest["moving_prims"],
         "camera_motion": job["input_motion"], "aov_checks": checks,
-        "input_capture_validation_sha256": _sha(input_validation_path),
+        "input_capture_validation_sha256": sha256_file(input_validation_path),
         "probe_capture_validation": result["capture_validation"],
-        "probe_capture_validation_sha256": _sha(Path(result["capture_validation"])),
-        "animation_asset_sha256": _sha(animation_asset),
-        "animation_manifest_sha256": _sha(Path(animation_manifest["manifest_path"])),
+        "probe_capture_validation_sha256": sha256_file(Path(result["capture_validation"])),
+        "animation_asset_sha256": sha256_file(animation_asset),
+        "animation_manifest_sha256": sha256_file(Path(animation_manifest["manifest_path"])),
         "probe_run_directory": str(Path(result["run_dir"]).resolve()),
         "runtime_returncode": probe_validation["returncode"],
     }

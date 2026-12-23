@@ -9,9 +9,9 @@ from ...data.catalog import load_yaml
 from ...core.io import atomic_write_json, sha256_file
 from ...denoising.oidn_capi import oidn_implementation_record, resolve_oidn_binary_dir
 
-from ...core.checkpoints import _phase, _valid_attempt, _write_state
-from ...core.provenance import _fingerprint, utc_now
-from ...core.worker_execution import _launch_unit
+from ...core.checkpoints import phase as _phase, valid_attempt as _valid_attempt, write_state as _write_state
+from ...core.provenance import fingerprint as _fingerprint, utc_now
+from ...core.worker_execution import launch_unit as _launch_unit
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -102,8 +102,10 @@ def _load_source_design(
     valid_attempt,
 ) -> tuple[list[dict], dict]:
     source_entries = quality_design.get("scene_trajectory_geometry_and_shared_states", [])
-    source_by_pair = {(str(item.get("dataset_id")), str(item.get("sequence_id"))): item
-                      for item in source_entries}
+    source_by_pair = {
+        (str(item.get("dataset_id")), str(item.get("sequence_id"))): item
+        for item in source_entries
+    }
     manifest = load_yaml(MANIFEST_PATH).get("datasets", {})
     all_trajectories = []
     source_paths: list[Path] = [
@@ -121,16 +123,34 @@ def _load_source_design(
                 f"The quality checkpoint is not registered in the dataset manifest: {dataset_id}/{sequence_id}",
             )
 
-        q_record, q_job, q_attempt, q_dir = _latest_valid_source(state, "quality_limit_validation", dataset_id, sequence_id, valid_attempt)
+        q_record, q_job, q_attempt, q_dir = _latest_valid_source(
+            state,
+            "quality_limit_validation",
+            dataset_id,
+            sequence_id,
+            valid_attempt,
+        )
 
-        if (q_record.get("cache_state_hashes_valid") is not True
-            or q_record.get("reference_integrity_status") != "VALIDATED_MEAN_EQUALS_SEED_AVERAGE"):
+        if (
+            q_record.get("cache_state_hashes_valid") is not True
+            or q_record.get("reference_integrity_status")
+            != "VALIDATED_MEAN_EQUALS_SEED_AVERAGE"
+        ):
             raise ValueError(f"Quality source failed reference/cache validation for {dataset_id}/{sequence_id}")
 
-        d_record, d_job, d_attempt, d_dir = _latest_valid_source(state, "denoiser_error_decomposition", dataset_id, sequence_id, valid_attempt)
+        d_record, d_job, d_attempt, d_dir = _latest_valid_source(
+            state,
+            "denoiser_error_decomposition",
+            dataset_id,
+            sequence_id,
+            valid_attempt,
+        )
 
-        if (d_record.get("anchor_validation", {}).get("status") != "MATCHED"
-            or d_record.get("quality_design_fingerprint") != q_record.get("design_fingerprint")):
+        if (
+            d_record.get("anchor_validation", {}).get("status") != "MATCHED"
+            or d_record.get("quality_design_fingerprint")
+            != q_record.get("design_fingerprint")
+        ):
             raise ValueError(
                 "Denoiser decomposition source is not anchored to the quality checkpoint "
                 f"for {dataset_id}/{sequence_id}",
@@ -144,7 +164,11 @@ def _load_source_design(
             decomposition_outputs = [decomposition_outputs]
 
         fullpatch_path = next(
-            (Path(path) for path in decomposition_outputs if Path(path).name == "denoiser_fullpatch_region_metrics.csv"),
+            (
+                Path(path)
+                for path in decomposition_outputs
+                if Path(path).name == "denoiser_fullpatch_region_metrics.csv"
+            ),
             None,
         )
 
@@ -285,13 +309,17 @@ def _load_source_design(
                 input_context = 0
 
                 for region_id in ids:
-                    region_rows = [row for row in q_regions if row.get("frame") == str(frame)
-                                   and row.get("state_schedule") == schedule
-                                   and row.get("state_sha256") == state_row_hash
-                                   and row.get("reference_variant") == reference_variant
-                                   and row.get("halo_each_side_pixels") == str(halo)
-                                   and row.get("coverage_set") == coverage_set
-                                   and row.get("region_id") == str(region_id)]
+                    region_rows = [
+                        row
+                        for row in q_regions
+                        if row.get("frame") == str(frame)
+                        and row.get("state_schedule") == schedule
+                        and row.get("state_sha256") == state_row_hash
+                        and row.get("reference_variant") == reference_variant
+                        and row.get("halo_each_side_pixels") == str(halo)
+                        and row.get("coverage_set") == coverage_set
+                        and row.get("region_id") == str(region_id)
+                    ]
 
                     if len(region_rows) != 1:
                         raise ValueError(f"Missing paired regional quality metric for h={halo}, region={region_id}")
@@ -299,13 +327,23 @@ def _load_source_design(
                     region_row = region_rows[0]
                     core_pixels = int(region_row["core_width"]) * int(region_row["core_height"])
                     reuse_region = float(region_row["reuse_region_MSE"])
-                    regional_delta += core_pixels * (float(region_row["run_region_MSE"]) - reuse_region) / total_pixels
+                    # Weight each core's change by its area before combining it
+                    # with the full-frame reuse baseline.
+                    regional_delta += (
+                        core_pixels
+                        * (float(region_row["run_region_MSE"]) - reuse_region)
+                        / total_pixels
+                    )
                     fullpatch_row = fullpatch_lookup.get(region_id)
 
                     if not fullpatch_row:
                         raise ValueError(f"Missing validated FullRUN core metric for region {region_id}")
 
-                    fullpatch_delta += core_pixels * (float(fullpatch_row["fullpatch_core_MSE"]) - reuse_region) / total_pixels
+                    fullpatch_delta += (
+                        core_pixels
+                        * (float(fullpatch_row["fullpatch_core_MSE"]) - reuse_region)
+                        / total_pixels
+                    )
                     input_context += int(region_row["input_width"]) * int(region_row["input_height"])
 
                 e_regional = reuse_mse + regional_delta
@@ -317,7 +355,13 @@ def _load_source_design(
                     "E_REGIONAL_MSE": e_regional,
                     "D_REGIONAL_MSE": e_regional - e_fullpatch,
                     "regional_minus_fullrun_MSE": e_regional - float(reuse_row["E_FULLRUN_MSE"]),
-                    "updated_core_pixel_fraction": sum(geometry_by_halo[halo][i]["core_pixels"] for i in ids) / total_pixels,
+                    "updated_core_pixel_fraction": (
+                        sum(
+                            geometry_by_halo[halo][region_id]["core_pixels"]
+                            for region_id in ids
+                        )
+                        / total_pixels
+                    ),
                     "input_context_pixels": input_context,
                     "context_input_pixel_ratio_to_full_frame": input_context / total_pixels,
                     "quality_source": "hash-validated independent PathTracer reference; paired existing quality and FullRUN core metrics",
@@ -454,9 +498,12 @@ def run_gpu_cost_validation(
             "nsys": shutil.which("nsys"), "ncu": shutil.which("ncu"), "nvcc": shutil.which("nvcc")
         },
     }
-    design["design_fingerprint"] = _fingerprint(
-        {key: value for key, value in design.items() if key not in {"frozen_utc", "source_artifact_sha256"}},
-    )
+    fingerprint_payload = {
+        key: value
+        for key, value in design.items()
+        if key not in {"frozen_utc", "source_artifact_sha256"}
+    }
+    design["design_fingerprint"] = _fingerprint(fingerprint_payload)
     design_path = exp_dir / "checkpoints" / "gpu_cost_validation_design.json"
     persist_design = True
 
@@ -464,9 +511,14 @@ def run_gpu_cost_validation(
         existing = json.loads(design_path.read_text(encoding="utf-8"))
 
         if existing.get("design_fingerprint") != design["design_fingerprint"]:
-            has_valid = any(key.startswith("gpu_cost_validation:")
-                            and any(_valid_attempt(attempt, attempt.get("fingerprint", "")) for attempt in unit.get("attempts", []))
-                            for key, unit in state.get("units", {}).items())
+            has_valid = any(
+                key.startswith("gpu_cost_validation:")
+                and any(
+                    _valid_attempt(attempt, attempt.get("fingerprint", ""))
+                    for attempt in unit.get("attempts", [])
+                )
+                for key, unit in state.get("units", {}).items()
+            )
 
             if has_valid:
                 measurement_contract_keys = (
@@ -475,14 +527,22 @@ def run_gpu_cost_validation(
                     "cuda_stream_event_method", "timing_scope", "trajectories", "gpu_tools"
                 )
 
-                if not all(existing.get(key) == design.get(key) for key in measurement_contract_keys):
+                if not all(
+                    existing.get(key) == design.get(key)
+                    for key in measurement_contract_keys
+                ):
                     raise ValueError("Frozen GPU measurement contract changed after a valid worker; use a new experiment ID")
                 # Reporting/orchestration source edits do not change the already frozen inputs,
                 # geometry, selections, or measurement worker. Keep the original design byte-for-byte.
                 design = existing
                 persist_design = False
             else:
-                archive = exp_dir / "checkpoints" / f"gpu_cost_validation_design_{existing.get('design_fingerprint', 'unknown')[:12]}.json"
+                old_fingerprint = existing.get("design_fingerprint", "unknown")
+                archive = (
+                    exp_dir
+                    / "checkpoints"
+                    / f"gpu_cost_validation_design_{old_fingerprint[:12]}.json"
+                )
 
                 if not archive.exists():
                     atomic_write_json(archive, existing)
@@ -496,15 +556,23 @@ def run_gpu_cost_validation(
         "binary_dir": str(binary_dir.resolve()),
         "cudart_path": str(cudart_path.resolve()),
         "cudart_sha256": runtime_hashes[cudart_path.name],
-        "oidn_runtime_sha256": {name: runtime_hashes[name] for name in
-                                ("OpenImageDenoise.dll", "OpenImageDenoise_device_cuda.dll")},
+        "oidn_runtime_sha256": {
+            name: runtime_hashes[name]
+            for name in (
+                "OpenImageDenoise.dll",
+                "OpenImageDenoise_device_cuda.dll",
+            )
+        },
         "quality": int(base_config["oidn"].get("quality_enum", 6)),
         "input_scale": float(base_config["oidn"].get("input_scale", 1.0)),
-        "cuda_device_id": 0, "cuda_stream_flags": 1,
+        "cuda_device_id": 0,
+        "cuda_stream_flags": 1,
         "warmup_groups_after_cold": int(study_config["execution"]["warmup_groups_after_cold"]),
         "measured_groups_per_timing_mode": int(study_config["execution"]["measured_groups_per_timing_mode"]),
         "require_default_stream_output_match": bool(study_config["execution"]["require_default_stream_output_match"]),
-        "exploratory_utilization_threshold_percent": int(study_config["environment"]["gpu_utilization_exploratory_threshold_percent"]),
+        "exploratory_utilization_threshold_percent": int(
+            study_config["environment"]["gpu_utilization_exploratory_threshold_percent"]
+        ),
         "reference_variant": study_config["sampling"]["reference_variant"],
         "state_schedule": study_config["sampling"]["state_schedule"],
         "quality_by_budget": {},
@@ -514,21 +582,33 @@ def run_gpu_cost_validation(
 
     for trajectory in trajectories:
         for replicate in range(1, int(study_config["execution"]["process_repetitions_per_case"]) + 1):
-            choices = [{"variant": "FullRUN", "halo": None, "budget": 0, "regions": []}]
+            choices = [{
+                "variant": "FullRUN",
+                "halo": None,
+                "budget": 0,
+                "regions": [],
+            }]
 
             for budget in map(int, study_config["geometry"]["budgets_regions"]):
                 selected_ids = trajectory["quality_by_budget"][str(budget)]["selected_region_ids"]
 
                 for halo in map(int, study_config["geometry"]["halo_each_side_pixels"]):
-                    geo = {int(r["region_id"]): r for r in trajectory["geometry_by_halo"][str(halo)]}
+                    geo = {
+                        int(region["region_id"]): region
+                        for region in trajectory["geometry_by_halo"][str(halo)]
+                    }
                     choices.append({
-                        "variant": f"RegionalOIDN_h{halo}_k{budget}", "halo": halo, "budget": budget,
+                        "variant": f"RegionalOIDN_h{halo}_k{budget}",
+                        "halo": halo,
+                        "budget": budget,
                         "regions": [geo[region_id] for region_id in selected_ids],
                         "fixed_selection_source": trajectory["quality_by_budget"][str(budget)]["selection_source"]
                     })
             # One FullRUN and each regional alternative form a paired process block.
             random.Random(
-                int(study_config["execution"]["random_order_seed"]) + replicate + sum(map(ord, trajectory["sequence_id"])),
+                int(study_config["execution"]["random_order_seed"])
+                + replicate
+                + sum(map(ord, trajectory["sequence_id"])),
             ).shuffle(
                 choices,
             )
@@ -541,18 +621,29 @@ def run_gpu_cost_validation(
     for trajectory, replicate, choices in all_blocks:
         for choice in choices:
             job = {
-                **base_job, "dataset_id": trajectory["dataset_id"], "scene_id": trajectory["scene_id"],
-                "sequence_id": trajectory["sequence_id"], "frame": int(trajectory["frame"]),
-                "resolution": trajectory["resolution"], "state_sha256": trajectory["state_sha256"],
-                "input_paths": trajectory["input_paths"], "input_sha256": trajectory["input_sha256"],
-                "reference_path": trajectory["reference_path"], "reference_sha256": trajectory["reference_sha256"],
-                "variant": choice["variant"], "halo_each_side_pixels": choice["halo"],
-                "budget_regions": choice["budget"], "regions": choice["regions"],
+                **base_job,
+                "dataset_id": trajectory["dataset_id"],
+                "scene_id": trajectory["scene_id"],
+                "sequence_id": trajectory["sequence_id"],
+                "frame": int(trajectory["frame"]),
+                "resolution": trajectory["resolution"],
+                "state_sha256": trajectory["state_sha256"],
+                "input_paths": trajectory["input_paths"],
+                "input_sha256": trajectory["input_sha256"],
+                "reference_path": trajectory["reference_path"],
+                "reference_sha256": trajectory["reference_sha256"],
+                "variant": choice["variant"],
+                "halo_each_side_pixels": choice["halo"],
+                "budget_regions": choice["budget"],
+                "regions": choice["regions"],
                 "fixed_selection_source": choice.get("fixed_selection_source"),
                 "quality_by_budget": trajectory["quality_by_budget"],
                 "replicate": replicate, "execution_order_index": order_index,
-                "measurement_order_seed": int(study_config["execution"]["random_order_seed"])
-                                          + replicate + order_index,
+                "measurement_order_seed": (
+                    int(study_config["execution"]["random_order_seed"])
+                    + replicate
+                    + order_index
+                ),
                 "design_fingerprint": design["design_fingerprint"],
             }
             fingerprint_payload = {
@@ -569,9 +660,16 @@ def run_gpu_cost_validation(
         smoke_scenes = set(map(str, study_config["sampling"]["scene_ids"]))
         smoke_sequences = {str(trajectory["sequence_id"]) for trajectory in trajectories
                            if "cut" in str(trajectory["sequence_id"]).lower()}
-        scheduled = [item for item in scheduled if item[3]["sequence_id"] in smoke_sequences
-                     and item[5] == 1 and (item[4]["variant"] == "FullRUN"
-                                           or (item[4]["budget"] == 1 and item[4]["halo"] in (48, 96)))]
+        scheduled = [
+            item
+            for item in scheduled
+            if item[3]["sequence_id"] in smoke_sequences
+            and item[5] == 1
+            and (
+                item[4]["variant"] == "FullRUN"
+                or (item[4]["budget"] == 1 and item[4]["halo"] in (48, 96))
+            )
+        ]
 
         if len({item[3]["scene_id"] for item in scheduled}) != len(smoke_scenes):
             raise ValueError("Smoke run requires a camera-cut trajectory in every configured scene")
@@ -655,9 +753,19 @@ def run_gpu_cost_validation(
             _write_state(state_path, state)
 
     if not failures and len(completed) == len(scheduled):
-        classifications = sorted({str(row.get("environment_classification", "UNKNOWN")) for row in completed})
+        classifications = sorted(
+            str(row.get("environment_classification", "UNKNOWN"))
+            for row in completed
+        )
         wddm = any("WDDM" in value for value in classifications)
-        phase_status = "EXPLORATORY" if wddm or classifications != ["NO_EXTERNAL_ACTIVITY_OBSERVED_NOT_EXCLUSIVITY_PROOF"] else "MEASURED_NONEXCLUSIVE"
+        has_observed_external_activity = (
+            classifications != ["NO_EXTERNAL_ACTIVITY_OBSERVED_NOT_EXCLUSIVITY_PROOF"]
+        )
+        phase_status = (
+            "EXPLORATORY"
+            if wddm or has_observed_external_activity
+            else "MEASURED_NONEXCLUSIVE"
+        )
         detail = ""
     else:
         phase_status = state.get("phases", {}).get("gpu_cost_validation", {}).get("status", "INCOMPLETE")
@@ -692,3 +800,6 @@ def run_gpu_cost_validation(
 
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return (0 if len(completed) == len(scheduled) and not failures and report_code == 0 else 2), result
+
+
+cuda_runtime_path = _cuda_runtime_path

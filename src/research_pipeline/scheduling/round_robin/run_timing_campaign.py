@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from ...core.io import sha256_file as _hash_file
+from ...core.io import sha256_file
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -28,9 +28,6 @@ STATE = OUT / "manifests/timing_run_state_python311.json"
 REPORT_FRAMES = [33, 34, 37, 39]
 SEQUENCE_FRAMES = list(range(24, 40))
 
-
-def sha(path: Path) -> str:
-    return _hash_file(Path(path))
 
 
 def atomic_json(path: Path, data: dict) -> None:
@@ -160,14 +157,14 @@ def validate_job(record: dict, job: dict, out_dir: Path) -> dict:
     for artifact, expected_hash in summary.get("artifact_sha256", {}).items():
         path = Path(artifact)
 
-        if not path.is_file() or sha(path) != expected_hash:
+        if not path.is_file() or sha256_file(path) != expected_hash:
             raise ValueError(f"Worker output hash mismatch: {path}")
 
     return {
-        "summary_sha256": sha(expected_outputs["summary"]),
-        "timings_sha256": sha(expected_outputs["timings"]),
-        "actions_sha256": sha(expected_outputs["actions"]),
-        "quality_sha256": sha(expected_outputs["quality"]),
+        "summary_sha256": sha256_file(expected_outputs["summary"]),
+        "timings_sha256": sha256_file(expected_outputs["timings"]),
+        "actions_sha256": sha256_file(expected_outputs["actions"]),
+        "quality_sha256": sha256_file(expected_outputs["quality"]),
         "timing_frames": REPORT_FRAMES,
         "reported_action_frames": REPORT_FRAMES,
         "reported_frame_latency_ms": {
@@ -195,18 +192,18 @@ def preflight(plan: dict) -> None:
     if plan.get("report_frames") != REPORT_FRAMES:
         raise ValueError("Unexpected timing report frames")
 
-    if sha(OUT / "manifests/quality_run_state.json") != plan["quality_run_state_sha256"]:
+    if sha256_file(OUT / "manifests/quality_run_state.json") != plan["quality_run_state_sha256"]:
         raise ValueError("Validated quality-run state changed since timing plan creation")
 
     seen = set()
 
     for record in plan["jobs"]:
         job_path = Path(record["job_path"])
-        if not job_path.is_file() or sha(job_path) != record["job_sha256"]:
+        if not job_path.is_file() or sha256_file(job_path) != record["job_sha256"]:
             raise ValueError(f"Prepared Round-Robin timing job changed: {job_path}")
 
         source_path = Path(record["source_timing_job"])
-        if not source_path.is_file() or sha(source_path) != record["source_timing_job_sha256"]:
+        if not source_path.is_file() or sha256_file(source_path) != record["source_timing_job_sha256"]:
             raise ValueError(f"Validated source timing template changed: {source_path}")
 
         if record["source_timing_unit_status"] != "VALIDATED":
@@ -329,7 +326,7 @@ def main() -> int:
         prepared_job_path = Path(record["job_path"])
         job = json.loads(prepared_job_path.read_text(encoding="utf-8-sig"))
 
-        if sha(prepared_job_path) != record["job_sha256"]:
+        if sha256_file(prepared_job_path) != record["job_sha256"]:
             raise ValueError(f"Prepared job changed before launch: {prepared_job_path}")
 
         job_path = prepared_job_path
@@ -395,7 +392,7 @@ def main() -> int:
             "replicate": int(record["replicate"]),
             "job_path": str(job_path.resolve()),
             "job_sha256": record["job_sha256"],
-            "executed_job_sha256": sha(job_path),
+            "executed_job_sha256": sha256_file(job_path),
             "attempt": retry_number,
             "source_timing_job_sha256": record["source_timing_job_sha256"],
             "output_dir": str(out_dir),

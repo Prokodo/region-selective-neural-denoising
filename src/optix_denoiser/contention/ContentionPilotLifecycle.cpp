@@ -453,18 +453,13 @@ void Session::openCsv() {
 }
 
 void Session::writeRunMetadata() {
-    // Record the configuration and measurement definitions alongside the raw results.
+    // Record run configuration and identifiers alongside the raw results.
     json metadata = {
         {"record_type", "gpu_run_metadata"},
         {"csv_schema_version", mSchemaVersion},
         {"run_id", mRunId},
         {"run_name", mRunName},
         {"action_log_path", mActionLogPath},
-        {
-            "action_log_definition",
-            "one scheduler action per rendered frame including warm-up, "
-            "measured, and post-measurement drain frames"
-        },
         {"config_path", mConfigPath},
         {"config_sha256", mConfigHash},
 
@@ -489,116 +484,9 @@ void Session::writeRunMetadata() {
         // Asynchronous GPU probe
         {"async_gpu_probe_enabled", mProbeEnabled},
         {"async_gpu_probe_log", mProbeCsvPath},
-        {
-            "async_gpu_probe_definition",
-            "fixed cudaMemsetAsync on a dedicated cudaStreamNonBlocking stream; "
-            "event duration reports only device-memory-fill execution, while host "
-            "submit-to-observed latency ends at the first nonblocking event query "
-            "that reports completion"
-        },
 
-        // Measurement boundaries and duration definitions
-        {
-            "clock_domain_policy",
-            "derive each duration only from timestamp pairs in the same D3D12 queue "
-            "or CUDA event domain; never subtract main-queue, auxiliary-queue, "
-            "and CUDA timestamps from one another"
-        },
-        {
-            "decision_definition",
-            "main D3D12 timestamp before denoiser setup and all RUN-only input conversions; "
-            "requested and actual actions are recorded per measured frame"
-        },
-        {
-            "neural_input_conversion_definition",
-            "main-queue timestamp interval after the decision marker through completion "
-            "of all OptiX input conversions"
-        },
-        {
-            "neural_cuda_branch_duration_definition",
-            "CUDA default-stream events around HDR intensity/average preprocessing "
-            "and optixDenoiserInvoke; reported independently from other intervals"
-        },
-        {
-            "cuda_hdr_preprocess_duration_definition",
-            "CUDA default-stream events around HDR intensity/average preprocessing only"
-        },
-        {
-            "neural_invoke_duration_definition",
-            "CUDA default-stream events immediately around optixDenoiserInvoke"
-        },
-        {
-            "decision_to_output_ready_us_definition",
-            "output_ready_main_gpu_ticks minus decision_gpu_ticks on the main D3D12 queue; "
-            "waits only for dependencies needed by the selected action"
-        },
-        {
-            "run_output_gpu_us_definition",
-            "RUN-only main-queue output conversion plus history update after CUDA inference completed"
-        },
-        {
-            "reuse_gpu_us_definition",
-            "REUSE-only main-queue history copy or motion/depth validated reprojection plus history refresh"
-        },
-        {
-            "full_frame_gpu_us_definition",
-            "frame_complete_gpu_ticks minus frame_start_gpu_ticks on the main D3D12 queue; "
-            "this is distinct from output readiness and presentation"
-        },
-        {
-            "deadline_definition",
-            "optional miss_indicator is decision_to_output_ready_us > configured deadline_budget_us; "
-            "no actual presentation deadline is measured"
-        },
-        {
-            "output_ready_definition",
-            "GPU timestamp is ordered before downstream graph consumers after output "
-            "and reusable history are valid"
-        },
-        {
-          "frame_start_definition",
-          "after GBufferRT and before PathTracer"
-        },
-
-        // Queue dependencies
-        {
-            "decision_release_definition",
-            "auxiliary queue waits on a dedicated main-to-auxiliary GPU fence after the frame's "
-            "decision marker; there is no auxiliary-to-neural-output wait"
-        },
-        {
-            "dependency_graph_before",
-            "PathTracer -> OptixDenoiser RUN -> CUDA wait; OptixDenoiser also unconditionally "
-            "waited on the independent auxiliary graphics fence before output conversion"
-        },
-        {
-            "dependency_graph_after",
-            "RUN: conversions -> CUDA preprocessing/invoke -> main-queue CUDA wait -> "
-            "output conversion/history update. REUSE: completed history -> copy or reproject -> "
-            "output/history update. Auxiliary graphics waits only for its release fence; "
-            "its completion is harvested for instrumentation but does not gate output-ready"
-        },
-
-        // Query ownership and validation
+        // Query and workload metadata
         {"query_ring_slots", mRingSize},
-        {
-            "query_readback_policy",
-            "transition reused resolve buffers to CopyDest before resolving; read back after "
-            "main and auxiliary D3D12 fences and, for RUN only, recorded CUDA events complete; "
-            "do not reuse occupied slots; skip samples on ring overrun without touching their query indices"
-        },
-        {
-            "critical_path_validation",
-            "validate main-queue timestamp ordering and RUN CUDA event status; auxiliary duration "
-            "is measured independently and is not required to fit inside decision-to-output-ready"
-        },
-        {
-            "duration_clock_policy",
-            "timestamps are subtracted only within their own main D3D12, auxiliary D3D12, "
-            "or CUDA event domain; no cross-domain raw tick subtraction is performed"
-        },
-
-        // Synthetic graphics workload
         {
             "workload",
             {
@@ -609,86 +497,23 @@ void Session::writeRunMetadata() {
                 {"height", mWorkloadHeight}
             }
         },
-        {
-            "auxiliary_transient_resource_policy",
-            "use one transient resource heap/context per rotating auxiliary slot; "
-            "wait for its fence before finish/reset/reopen so descriptor and command "
-            "allocator lifetime does not overlap GPU execution"
-        },
         {"nsight_overlap_verified", false}
     };
 
     if (mDecisionSignalsEnabled) {
         metadata["decision_time_signal_log"] = mSignalsCsvPath;
-
-        metadata["decision_time_signal_definition"] =
-            "At the denoiser action boundary before the main-queue decision timestamp, "
-            "record raw CPU steady-clock time since beginFrame and a derived time subtracting "
-            "measured schedule-selection and signal-sampling durations, the duration of "
-            "auxiliary-context preparation, any blocking wait needed to recycle the application's "
-            "auxiliary context, its prior submission fence pending state/age before that wait, "
-            "time spent selecting the synthetic schedule, and nonblocking current/completed "
-            "submitted fence values for this application. frame_begin_steady_ns is sampled after "
-            "frame-start completion polling. Schedule-select duration is diagnostic only and "
-            "excluded from the adjusted CPU feature. No load scale, segment, transition, "
-            "or future measurement is included in this sidecar. Fence counts describe only "
-            "this application's queue work, not total GPU utilization or external-process work.";
     }
 
     if (mShadowEnabled) {
         metadata["online_shadow_log"] = mShadowCsvPath;
 
-        metadata["online_shadow_mode"] = mOnlineSchedulerMode == "active"
-            ? "active_experimental; predictor requests an action and history/T_max/reuse-input guards can only force RUN"
-            : "shadow; recommendations are logged while the configured deterministic or Always-RUN policy selects the actual action";
-
         metadata["online_scheduler_mode"] = mOnlineSchedulerMode;
         metadata["online_scheduler_strategy"] = mOnlineSchedulerStrategy;
-
-        metadata["online_scheduler_strategy_definition"] =
-            "baseline uses the existing unconditional rolling q95 decision; "
-            "anticipatory refreshes at T_max-1 only when the latest two visible RUN costs are falling "
-            "and the latest is below 0.95B; age_aware scales the q95 RUN threshold from 0.95B "
-            "at age 0 to 1.05B at age T_max-1; hysteresis enters elevated state after a visible "
-            "RUN cost exceeds B and exits after two visible RUN costs below 0.90B; "
-            "short_horizon compares q95 now with a two-point linear estimate of the next forced RUN "
-            "and refreshes early when forecast cost exceeds q95 by 0.05B. "
-            "All inputs are query-visible and no current/future workload labels are used.";
-
         metadata["online_shadow_predictor_name"] = mShadowPredictor.name();
-
-        metadata["online_shadow_predictor_definition"] =
-            "The selected predictor uses the last eight causally query-visible RUN costs: "
-            "rolling_risk uses their empirical budget exceedance frequency; ewma uses alpha=0.25 "
-            "and compares its cost estimate with B; unconditional_q95 compares their empirical "
-            "linear q95 with B. Budget E_hat is the mean predecision main-queue interval over "
-            "the last eight visible completed frames; R_hat is max(1000 us, linear p95 of their "
-            "post-output tails); B = 16667 - E_hat - R_hat - 1000 us; rho=0.10. "
-            "In shadow mode recommendations do not change actual actions; active mode is "
-            "separately opt-in and cannot override history/T_max/reuse-input guards.";
-
-        metadata["online_shadow_causality"] =
-            "An observation is usable only if its readback was already harvested, its source frame "
-            "precedes the decision frame, and source_frame_index + query_harvest_delay_frames "
-            "<= decision_frame_index. Current/future load scale, sequence segment/order, "
-            "transition labels, and future GPU timestamps are never placed in the feature snapshot.";
-
-        metadata["online_shadow_feature_sources"] =
-            "historical RUN main-queue GPU timings and query-lag age; optional predecision CPU time "
-            "excluding schedule-selection and signal-sampling durations; application-owned D3D12 "
-            "fence progress; auxiliary-context fence wait state; current reuse history validity/age "
-            "and input validity. No external GPU utilization is inferred from application fences.";
     }
 
     if (mQueueCompletionAuditEnabled) {
         metadata["queue_completion_audit_log"] = mQueueAuditCsvPath;
-
-        metadata["queue_completion_audit_definition"] =
-            "At frame-start polls, independently record when main and auxiliary application fences "
-            "are first observed complete for each measured frame and whether auxiliary work is still "
-            "outstanding when main completion is observed. Poll frame/time are upper bounds on "
-            "actual completion time. Auxiliary and main GPU timestamps remain in separate clock "
-            "domains; no cross-domain subtraction is performed.";
     }
 
     const std::filesystem::path metadataPath = std::filesystem::path(mCsvPath).replace_extension(".run.json");

@@ -8,15 +8,12 @@ from datetime import datetime
 from typing import Any
 
 
-from ..core.io import sha256_file as _shared_sha
+from ..core.io import sha256_file
 
 ROOT = Path(__file__).resolve().parents[3]
 PACKET = ROOT / "results"
 from .paths import resolve_packet_path
 
-
-def _sha(path: Path) -> str:
-    return _shared_sha(Path(path))
 
 
 def _rows(path: Path) -> int:
@@ -25,6 +22,12 @@ def _rows(path: Path) -> int:
 
 
 def verify_packet() -> dict[str, Any]:
+    """Verify release-packet paths, sizes, hashes, cohort identity, and table counts.
+
+    Packet paths are resolved beneath the packaged results root, while configuration
+    records are restricted to repository ``configs``. Every mismatch is accumulated
+    so a single run reports the full set of release-integrity failures.
+    """
     manifest_path = PACKET / "manifest.json"
 
     if not manifest_path.is_file():
@@ -49,7 +52,7 @@ def verify_packet() -> dict[str, Any]:
 
         if not path.is_file():
             errors.append(f"Packet file missing: {record.get('path')}")
-        elif path.stat().st_size != record.get("bytes") or _sha(path) != record.get("sha256"):
+        elif path.stat().st_size != record.get("bytes") or sha256_file(path) != record.get("sha256"):
             errors.append(f"Packet file hash/size mismatch: {record.get('path')}")
         else:
             checked += 1
@@ -65,7 +68,7 @@ def verify_packet() -> dict[str, Any]:
 
         if not path.is_relative_to(ROOT) or not path.is_file():
             errors.append(f"Configuration file missing: {record.get('path')}")
-        elif path.stat().st_size != record.get("bytes") or _sha(path) != record.get("sha256"):
+        elif path.stat().st_size != record.get("bytes") or sha256_file(path) != record.get("sha256"):
             errors.append(f"Configuration file hash/size mismatch: {record.get('path')}")
         else:
             checked += 1
@@ -296,7 +299,7 @@ def reproduce(output_dir: Path, build_figures: bool = True) -> dict[str, Any]:
         destination = table_root / rel
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, destination)
-        copied_hash = _sha(destination)
+        copied_hash = sha256_file(destination)
 
         if copied_hash != record.get("sha256") or destination.stat().st_size != record.get("bytes"):
             raise RuntimeError(f"Copied table failed packet integrity check: {rel.as_posix()}")
@@ -312,7 +315,7 @@ def reproduce(output_dir: Path, build_figures: bool = True) -> dict[str, Any]:
         "validation": validation,
         "output_dir": output_dir.relative_to(ROOT).as_posix(),
         "reproduction_level": "published aggregate validation; not full image/GPU reproduction",
-        "packet_manifest_sha256": _sha(PACKET / "manifest.json"),
+        "packet_manifest_sha256": sha256_file(PACKET / "manifest.json"),
         "tables_exported": len(table_exports),
         "table_exports": table_exports,
         "gpu_work_started": False,

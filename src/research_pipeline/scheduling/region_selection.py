@@ -28,6 +28,12 @@ def select_regions(
     predictor: "RidgeFeaturePredictor | None" = None,
     details_out: list[dict] | None = None,
 ) -> list[int]:
+    """Select a fixed budget using the named policy and current observations.
+
+    Composite heuristic policies rank-normalize their inputs before summing them;
+    ties are resolved by region ID. Random selection uses the supplied generator,
+    while detailed score rows are emitted only for ``AgeMotionChange``.
+    """
     if budget < 0 or budget > len(observations):
         raise ValueError("budget must be between zero and the number of candidate regions")
 
@@ -126,6 +132,11 @@ class RidgeFeaturePredictor:
 
     @classmethod
     def fit(cls, x: np.ndarray, y: np.ndarray, alpha: float | int = 1.0, feature_names: tuple[str, ...] = ("age", "motion", "input_change")) -> "RidgeFeaturePredictor":
+        """Fit ridge regression after per-feature standardization.
+
+        Constant columns use unit scale so inference keeps the same feature shape;
+        ``alpha`` controls the L2 penalty and the fitted intercept is the target mean.
+        """
         x = np.asarray(x, dtype=float)
         y = np.asarray(y, dtype=float).reshape(-1)
         if x.ndim != 2 or x.shape[0] != y.size or x.shape[1] != len(feature_names):

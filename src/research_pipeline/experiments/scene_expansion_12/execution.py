@@ -7,7 +7,7 @@ from typing import Any
 import numpy as np
 import yaml
 
-from ...core.io import atomic_write_json, sha256_file as _shared_sha
+from ...core.io import atomic_write_json, sha256_file
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -20,14 +20,11 @@ from ...data.scene_expansion_protocol import (
 
 from ...data.generation import write_pfm_atomic
 from ...data.animation import prepare
-from ..diagnostics.targeted import _capture_accumulated_reference_poses
+from ..diagnostics.targeted import capture_accumulated_reference_poses
 from ...data.generation import capture_one_seed, read_exr_raw, read_exr_rgb
-from ..six_scene.confirmatory import _runtime_paths
-from ..diagnostics.targeted_reference import _load_valid_accumulated_capture
+from ..six_scene.confirmatory import runtime_paths as _runtime_paths
+from ..diagnostics.targeted_reference import load_valid_accumulated_capture
 
-
-def _sha(path: Path) -> str:
-    return _shared_sha(Path(path))
 
 
 def _load_jobs(
@@ -72,19 +69,19 @@ def _valid_complete(dataset_dir: Path, expected_fingerprint: str) -> dict | None
 
         if (complete.get("status") != "COMPLETE"
             or complete.get("generation_fingerprint") != expected_fingerprint
-            or complete.get("input_manifest_sha256") != _sha(manifest_path)):
+            or complete.get("input_manifest_sha256") != sha256_file(manifest_path)):
             return None
 
         for filename, expected in complete.get("artifact_sha256", {}).items():
             path = Path(filename)
 
-            if not path.is_file() or _sha(path) != expected:
+            if not path.is_file() or sha256_file(path) != expected:
                 return None
 
         return {
             "status": "REUSED", "dataset_id": manifest.get("dataset_id"),
             "input_manifest": str(manifest_path.resolve()),
-            "input_manifest_sha256": _sha(manifest_path),
+            "input_manifest_sha256": sha256_file(manifest_path),
             "frame_count": len(manifest.get("frames", {}))
         }
     except (OSError, TypeError, ValueError, json.JSONDecodeError):
@@ -112,7 +109,7 @@ def _reuse_source_capture(dataset_dir: Path, input_seed: int,
             or validation.get("camera_motion") != motion
             or validation.get("lighting_change") != lighting
             or validation.get("callback_frame_mapping", {}).get("status") != "PASS"
-            or validation.get("source_scene_sha256") != _sha(scene_path)
+            or validation.get("source_scene_sha256") != sha256_file(scene_path)
             or cfg.get("scene_path") != str(scene_path.resolve())
             or cfg.get("fixed_seed") != input_seed
             or bool(cfg.get("scene_animation_enabled")) != bool(animation_config.get("scene_animation_enabled"))
@@ -125,12 +122,12 @@ def _reuse_source_capture(dataset_dir: Path, input_seed: int,
         trace_path = Path(callback_mapping.get("trace_path", ""))
 
         if (not trace_path.is_file() or callback_mapping.get("status") != "PASS"
-            or _sha(trace_path) != callback_mapping.get("trace_sha256")):
+            or sha256_file(trace_path) != callback_mapping.get("trace_sha256")):
             return None
 
         if animation_config.get("scene_animation_usda"):
             asset_path = Path(cfg["scene_animation_usda"])
-            if not asset_path.is_file() or _sha(asset_path) != animation_config.get("scene_animation_usda_sha256"):
+            if not asset_path.is_file() or sha256_file(asset_path) != animation_config.get("scene_animation_usda_sha256"):
                 return None
 
         rows = validation.get("files", [])
@@ -140,7 +137,7 @@ def _reuse_source_capture(dataset_dir: Path, input_seed: int,
         for row in rows:
             path = Path(row["path"])
 
-            if not path.is_file() or _sha(path) != row.get("sha256"):
+            if not path.is_file() or sha256_file(path) != row.get("sha256"):
                 return None
 
         return {
@@ -149,7 +146,7 @@ def _reuse_source_capture(dataset_dir: Path, input_seed: int,
             "seed": input_seed, "samples_per_pixel": 1, "capture_role": "denoiser_input",
             "capture_guides": True, "optix_capture": False,
             "capture_validation": str(validation_path.resolve()),
-            "capture_validation_sha256": _sha(validation_path), "files": rows,
+            "capture_validation_sha256": sha256_file(validation_path), "files": rows,
             "reused": True
         }
     except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError):
@@ -201,7 +198,7 @@ def _capture_animated_reference_poses_isolated(*, unit_id: str, scene_path: Path
         per_pose_config["reference_animation_usda"] = str(asset_path.resolve())
         per_pose_config["animated_reference_warmup_frames"] = warmup_frames
         per_pose_dir = pose_root / f"frame_{frame:04d}"
-        capture_result = _capture_accumulated_reference_poses(
+        capture_result = capture_accumulated_reference_poses(
             unit_id=f"{unit_id}_frame{frame:04d}", scene_path=scene_path,
             source_capture_config=per_pose_config,
             poses=[{"frame": frame, "schedule_frame": schedule_frame}],
@@ -230,12 +227,12 @@ def _capture_animated_reference_poses_isolated(*, unit_id: str, scene_path: Path
 
         captures[str(frame)] = row
         pose_assets[str(frame)] = {
-            "path": str(asset_path.resolve()), "sha256": _sha(asset_path),
+            "path": str(asset_path.resolve()), "sha256": sha256_file(asset_path),
             "manifest_path": str(Path(asset_manifest["manifest_path"]).resolve()),
             "manifest_sha256": asset_manifest["manifest_sha256"],
             "animation_time_code": capture_file_to_animation_time_code(frame),
             "reference_capture_validation": str(per_pose_validation_path.resolve()),
-            "reference_capture_validation_sha256": _sha(per_pose_validation_path),
+            "reference_capture_validation_sha256": sha256_file(per_pose_validation_path),
         }
         elapsed += float(capture_result["elapsed_seconds"])
         warning = warning or bool(per_pose_validation.get("log_spp_clamp_warning"))
@@ -260,13 +257,13 @@ def _capture_animated_reference_poses_isolated(*, unit_id: str, scene_path: Path
     outputs = {}
 
     for image in output_dir.rglob("*.exr"):
-        outputs[str(image.resolve())] = _sha(image)
+        outputs[str(image.resolve())] = sha256_file(image)
 
     validation = {
         "schema": "targeted_accumulated_reference_validation_v1",
         "status": "COMPLETE", "run_id": aggregate_config["run_id"],
-        "config_path": str(config_path.resolve()), "config_sha256": _sha(config_path),
-        "scene_path": str(scene_path.resolve()), "scene_sha256": _sha(scene_path),
+        "config_path": str(config_path.resolve()), "config_sha256": sha256_file(config_path),
+        "scene_path": str(scene_path.resolve()), "scene_sha256": sha256_file(scene_path),
         "pathtracer_spp_per_frame": 16,
         "accumulation_pass": "Falcor AccumulatePass, SingleCompensated, fixed pose per batch",
         "animated_scene_pose_freeze": True,
@@ -283,8 +280,8 @@ def _capture_animated_reference_poses_isolated(*, unit_id: str, scene_path: Path
     return {
         "status": "COMPLETE", "run_id": validation["run_id"],
         "capture_validation": str(validation_path.resolve()),
-        "capture_validation_sha256": _sha(validation_path), "captures": captures,
-        "elapsed_seconds": elapsed, "config_sha256": _sha(config_path)
+        "capture_validation_sha256": sha256_file(validation_path), "captures": captures,
+        "elapsed_seconds": elapsed, "config_sha256": sha256_file(config_path)
     }
 
 
@@ -344,9 +341,9 @@ def execute_trajectory(
     fingerprint_payload = {
         "experiment_id": config["experiment"]["id"], "job": job_row,
         "frames": job_spec["defaults"]["frames"], "resolution": job_spec["renderer"]["resolution_default"],
-        "scene_sha256": _sha(ROOT / job_row["scene_path"]),
+        "scene_sha256": sha256_file(ROOT / job_row["scene_path"]),
         "reference_protocol": job_spec["defaults"]["reference"],
-        "capture_script_sha256": _sha(ROOT / "src/research_pipeline/data/falcor_capture.py")
+        "capture_script_sha256": sha256_file(ROOT / "src/research_pipeline/data/falcor_capture.py")
     }
     fingerprint = hashlib.sha256(json.dumps(fingerprint_payload, sort_keys=True).encode()).hexdigest()
     reusable = _valid_complete(dataset_dir, fingerprint)
@@ -397,7 +394,13 @@ def execute_trajectory(
         animation_source = (ROOT / animation["source_animation_usda"]).resolve()
 
         if not animation_source.is_file() and os.environ.get("RESEARCH_SCENE_ASSET_ROOT"):
-            animation_source = (Path(os.environ["RESEARCH_SCENE_ASSET_ROOT"]).expanduser() / str(animation["source_animation_usda"]).replace("\\", "/")).resolve()
+            asset_root = Path(
+                os.environ["RESEARCH_SCENE_ASSET_ROOT"],
+            ).expanduser()
+            animation_relative_path = str(
+                animation["source_animation_usda"],
+            ).replace("\\", "/")
+            animation_source = (asset_root / animation_relative_path).resolve()
 
         if not animation_source.is_file():
             raise FileNotFoundError(
@@ -445,7 +448,7 @@ def execute_trajectory(
         {
             "scene_animation_enabled": input_spec["scene_animation_enabled"],
             "scene_animation_usda": input_spec["scene_animation_usda"],
-            "scene_animation_usda_sha256": _sha(animation_source) if animation_source else None,
+            "scene_animation_usda_sha256": sha256_file(animation_source) if animation_source else None,
             "reference_animation_usda": input_spec["reference_animation_usda"],
             "clock": input_spec["clock"]
         }, width, height)
@@ -473,7 +476,7 @@ def execute_trajectory(
 
     reference_dir = dataset_dir / "reference_capture"
     poses = [{"frame": frame, "schedule_frame": capture_file_to_callback_frame(frame)} for frame in frames]
-    existing_capture = _load_valid_accumulated_capture(reference_dir, scene_path, 16, poses)
+    existing_capture = load_valid_accumulated_capture(reference_dir, scene_path, 16, poses)
 
     if existing_capture is None:
         if reference_dir.exists():
@@ -487,7 +490,7 @@ def execute_trajectory(
                 experiment_id=config["experiment"]["id"],
                 animation_source=animation_source)
         else:
-            capture_record = _capture_accumulated_reference_poses(
+            capture_record = capture_accumulated_reference_poses(
                 unit_id=trajectory_id, scene_path=scene_path, source_capture_config=source_config,
                 poses=poses, frames_per_batch=16, output_dir=reference_dir,
                 experiment_id=config["experiment"]["id"])
@@ -520,10 +523,10 @@ def execute_trajectory(
                 asset = per_pose_assets[str(frame)]
                 path = Path(asset.get("path", ""))
 
-                if (not path.is_file() or _sha(path) != asset.get("sha256")
+                if (not path.is_file() or sha256_file(path) != asset.get("sha256")
                     or int(asset.get("animation_time_code", -1)) != capture_file_to_animation_time_code(frame)):
                     raise ValueError(f"Isolated animated reference pose asset failed validation at frame {frame}")
-        elif capture.get("scene_animation_usda_sha256") != _sha(animation_reference):
+        elif capture.get("scene_animation_usda_sha256") != sha256_file(animation_reference):
             raise ValueError("Reference capture did not use the prepared reference-only held-pose USD asset")
     elif capture.get("animated_scene_pose_freeze"):
         raise ValueError("Reference capture unexpectedly used animated-pose freezing for a static scene")
@@ -539,7 +542,7 @@ def execute_trajectory(
             raise ValueError(f"Reference A/B pass count or frameCount range is invalid at {trajectory_id}/f{frame}")
 
     progress["completed_stages"] = ["one_spp_input_capture", "two_256spp_reference_realizations"]
-    progress["reference_capture_validation_sha256"] = _sha(capture_validation_path)
+    progress["reference_capture_validation_sha256"] = sha256_file(capture_validation_path)
 
     atomic_write_json(progress_path, progress)
 
@@ -595,9 +598,9 @@ def execute_trajectory(
 
                 alignment_rows.append({
                     "frame": frame, "aov": role, "batch": batch,
-                    "exact_pixel_match": True, "input_sha256": _sha(source[role]),
+                    "exact_pixel_match": True, "input_sha256": sha256_file(source[role]),
                     "reference_guide_path": str(guide_path.resolve()),
-                    "reference_guide_sha256": _sha(guide_path)
+                    "reference_guide_sha256": sha256_file(guide_path)
                 })
 
         output_info = {}
@@ -608,19 +611,19 @@ def execute_trajectory(
             if not np.isfinite(image).all():
                 raise ValueError(f"Non-finite input AOV: {trajectory_id}/f{frame}/{role}")
 
-            output = inputs_dir / f"frame{frame:04d}_{role}.pfm"
+            output = inputs_dir / f"frame{int(frame):04d}_{role}.pfm"
             _write_pfm(output, image)
-            artifact_hashes[str(output.resolve())] = _sha(output)
+            artifact_hashes[str(output.resolve())] = sha256_file(output)
             output_info[role] = {
-                "path": str(output.resolve()), "sha256": _sha(output),
+                "path": str(output.resolve()), "sha256": sha256_file(output),
                 "resolution": [width, height], "channels": 3, "dtype": "float32", "finite": True
             }
 
         refs = []
 
         for batch, destination in (
-                ("batch_a", refs_a_dir / f"frame{frame:04d}.pfm"),
-                ("batch_b", refs_b_dir / f"frame{frame:04d}.pfm")
+                ("batch_a", refs_a_dir / f"frame{int(frame):04d}.pfm"),
+                ("batch_b", refs_b_dir / f"frame{int(frame):04d}.pfm")
         ):
             exr = Path(ref[batch]["path"])
             values = read_exr_rgb(exr, width, height).astype(np.float32, copy=False)
@@ -629,44 +632,44 @@ def execute_trajectory(
                 raise ValueError(f"Non-finite PathTracer reference: {trajectory_id}/f{frame}/{batch}")
 
             _write_pfm(destination, values)
-            artifact_hashes[str(destination.resolve())] = _sha(destination)
+            artifact_hashes[str(destination.resolve())] = sha256_file(destination)
             refs.append(values)
 
         if np.array_equal(refs[0], refs[1]):
             raise ValueError(f"Two reference batches are exactly identical: {trajectory_id}/f{frame}")
 
         reference = ((refs[0].astype(np.float64) + refs[1].astype(np.float64)) * 0.5).astype(np.float32)
-        combined_path = inputs_dir / f"frame{frame:04d}_reference.pfm"
+        combined_path = inputs_dir / f"frame{int(frame):04d}_reference.pfm"
         _write_pfm(combined_path, reference)
-        artifact_hashes[str(combined_path.resolve())] = _sha(combined_path)
+        artifact_hashes[str(combined_path.resolve())] = sha256_file(combined_path)
         delta = refs[0].astype(np.float64) - refs[1].astype(np.float64)
         split_rmse.append(float(np.sqrt(np.mean(delta * delta))))
         output_info["reference"] = {
             "path": str(combined_path.resolve()),
-            "sha256": _sha(combined_path), "resolution": [width, height],
+            "sha256": sha256_file(combined_path), "resolution": [width, height],
             "channels": 3, "dtype": "float32", "finite": True
         }
 
         for role, path in source.items():
-            artifact_hashes[str(path.resolve())] = _sha(path)
+            artifact_hashes[str(path.resolve())] = sha256_file(path)
 
         for batch in ("batch_a", "batch_b"):
             reference_path = Path(ref[batch]["path"])
-            artifact_hashes[str(reference_path.resolve())] = _sha(reference_path)
+            artifact_hashes[str(reference_path.resolve())] = sha256_file(reference_path)
 
             for guide in ref["guides"].values():
                 guide_path = Path(guide[batch]["path"])
-                artifact_hashes[str(guide_path.resolve())] = _sha(guide_path)
+                artifact_hashes[str(guide_path.resolve())] = sha256_file(guide_path)
 
         identity = frame_state(str(job_row["scene_id"]), trajectory_id, frame)
         state_descriptor = {
             **identity,
-            "scene_asset_sha256": _sha(scene_path),
+            "scene_asset_sha256": sha256_file(scene_path),
             "camera_state": {"schedule": job_row["input_motion"], "schedule_frame": capture_file_to_callback_frame(frame)},
             "lighting_state": {"schedule": job_row["lighting"], "schedule_frame": capture_file_to_callback_frame(frame)},
             "geometry_state": {
-                "scene_asset_sha256": _sha(scene_path),
-                "animation_asset_sha256": _sha(animation_source) if animation_source else None,
+                "scene_asset_sha256": sha256_file(scene_path),
+                "animation_asset_sha256": sha256_file(animation_source) if animation_source else None,
                 "animation_pose_time_code": capture_file_to_animation_time_code(frame) if animation_source else "static",
                 "animation_time_mapping": "capture_file_frame" if animation_source else "static"
             },
@@ -685,12 +688,12 @@ def execute_trajectory(
             "callback_frame": identity["callback_frame"],
             "state_fingerprint": canonical_state_fingerprint(state_descriptor),
             "state_identity": state_descriptor,
-            "source_files_sha256": {role: _sha(path) for role, path in source.items()},
+            "source_files_sha256": {role: sha256_file(path) for role, path in source.items()},
             "source_file_paths": {role: str(path.resolve()) for role, path in source.items()},
             "outputs": output_info,
             "motion_vector": {
                 "path": str(source["motion"].resolve()),
-                "sha256": _sha(source["motion"]), "resolution": [width, height],
+                "sha256": sha256_file(source["motion"]), "resolution": [width, height],
                 "channels": int(read_exr_raw(source["motion"], width, height).shape[2]), "finite": True
             },
             "reference": {
@@ -702,7 +705,6 @@ def execute_trajectory(
         }
         frame_records[str(frame)] = input_manifest_frame
 
-    source_started = json.loads((Path(source_record["run_dir"]) / "started.json").read_text(encoding="utf-8"))
     reference_validation = json.loads(capture_validation_path.read_text(encoding="utf-8"))
     all_metadata = [
         *filter(None, source_artifacts), source_validation_path, capture_validation_path,
@@ -719,12 +721,12 @@ def execute_trajectory(
 
     for path in all_metadata:
         if path.is_file():
-            artifact_hashes[str(path.resolve())] = _sha(path)
+            artifact_hashes[str(path.resolve())] = sha256_file(path)
 
     for filename, digest in reference_validation.get("outputs_sha256", {}).items():
         path = Path(filename)
 
-        if not path.is_file() or _sha(path) != digest:
+        if not path.is_file() or sha256_file(path) != digest:
             raise ValueError(f"Reference capture output hash mismatch: {path}")
 
         artifact_hashes[str(path.resolve())] = digest
@@ -742,18 +744,18 @@ def execute_trajectory(
                 {
                     "samples_per_pixel": 256, "pathtracer_framecount_seed_policy": "see per-frame sample_ranges",
                     "capture_validation": str(capture_validation_path.resolve()),
-                    "capture_validation_sha256": _sha(capture_validation_path),
+                    "capture_validation_sha256": sha256_file(capture_validation_path),
                     "realization": label
                 }
                 for label in ("A", "B")],
             "input_fixed_seed": int(job_row["input_seed"]),
-            "scene_sha256": _sha(scene_path), "camera_motion": job_row["input_motion"],
+            "scene_sha256": sha256_file(scene_path), "camera_motion": job_row["input_motion"],
             "lighting_change": job_row["lighting"],
             "clock": input_spec["clock"],
             "scene_animation_usda": str(animation_source) if animation_source else None,
-            "scene_animation_usda_sha256": _sha(animation_source) if animation_source else None,
+            "scene_animation_usda_sha256": sha256_file(animation_source) if animation_source else None,
             "reference_hold_animation_usda": str(animation_reference) if animation_reference else None,
-            "reference_hold_animation_usda_sha256": _sha(animation_reference) if animation_reference else None,
+            "reference_hold_animation_usda_sha256": sha256_file(animation_reference) if animation_reference else None,
             "aov_alignment_verified": all(row["exact_pixel_match"] for row in alignment_rows),
             "aov_alignment_records": alignment_rows,
             "reference_split_rmse_mean": float(np.mean(split_rmse)),
@@ -767,15 +769,15 @@ def execute_trajectory(
     manifest_path = dataset_dir / "input_manifest.json"
 
     atomic_write_json(manifest_path, manifest)
-    artifact_hashes[str(manifest_path.resolve())] = _sha(manifest_path)
+    artifact_hashes[str(manifest_path.resolve())] = sha256_file(manifest_path)
     complete = {
         "schema": "scene_expansion_12_generation_complete_v1", "status": "COMPLETE",
         "experiment_id": config["experiment"]["id"], "dataset_id": trajectory_id,
         "generation_fingerprint": fingerprint, "input_manifest": str(manifest_path.resolve()),
-        "input_manifest_sha256": _sha(manifest_path), "artifact_sha256": artifact_hashes,
-        "source_input_started_sha256": _sha(Path(source_record["run_dir"]) / "started.json"),
-        "source_input_capture_validation_sha256": _sha(source_validation_path),
-        "reference_capture_validation_sha256": _sha(capture_validation_path),
+        "input_manifest_sha256": sha256_file(manifest_path), "artifact_sha256": artifact_hashes,
+        "source_input_started_sha256": sha256_file(Path(source_record["run_dir"]) / "started.json"),
+        "source_input_capture_validation_sha256": sha256_file(source_validation_path),
+        "reference_capture_validation_sha256": sha256_file(capture_validation_path),
         "source_capture_returncode": source_capture_validation.get("returncode"),
         "reference_capture_status": reference_validation.get("status"),
         "scene_animation_enabled": bool(animation and animation.get("enabled")),
@@ -789,7 +791,7 @@ def execute_trajectory(
         "aov_and_reference_validation", "dataset_manifest_and_hashes"
     ]
     progress["status"] = "COMPLETE"
-    progress["generation_complete_sha256"] = _sha(complete_path)
+    progress["generation_complete_sha256"] = sha256_file(complete_path)
 
     atomic_write_json(progress_path, progress)
     fragment = ROOT / job_spec["renderer"]["output_root"] / "dataset_manifest_fragment.yaml"
@@ -797,8 +799,8 @@ def execute_trajectory(
     return {
         "status": "COMPLETE", "trajectory_id": trajectory_id,
         "frame_count": len(frames), "input_manifest": str(manifest_path.resolve()),
-        "input_manifest_sha256": _sha(manifest_path), "generation_complete": str(complete_path.resolve()),
-        "generation_complete_sha256": _sha(complete_path), "reference_aov_alignment_rows": len(alignment_rows),
+        "input_manifest_sha256": sha256_file(manifest_path), "generation_complete": str(complete_path.resolve()),
+        "generation_complete_sha256": sha256_file(complete_path), "reference_aov_alignment_rows": len(alignment_rows),
         "reference_spp_per_realization": 256, "combined_nominal_spp": 512,
         "experiment_id": config["experiment"]["id"]
     }
@@ -821,12 +823,12 @@ def _write_manifest_fragment(path: Path, jobs: list[dict], experiment_output: st
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
             if (complete.get("status") != "COMPLETE"
-                or complete.get("input_manifest_sha256") != _sha(manifest_path)
+                or complete.get("input_manifest_sha256") != sha256_file(manifest_path)
                 or manifest.get("dataset_id") != tid):
                 continue
 
             if any(
-                not Path(file).is_file() or _sha(Path(file)) != digest
+                not Path(file).is_file() or sha256_file(Path(file)) != digest
                 for file, digest in complete.get("artifact_sha256", {}).items()
             ):
                 continue
@@ -843,9 +845,16 @@ def _write_manifest_fragment(path: Path, jobs: list[dict], experiment_output: st
                 "normal": "frame{frame:04d}_normal.pfm"
             },
             "reference_pattern": "frame{frame:04d}_reference.pfm",
-            "motion_vector_pattern": (base / "source_input" / f"seed_{seed}" / "images" / f"input_{tid}_{seed}.GBufferRT.mvec.{{frame}}.exr").as_posix(),
-            "motion_vector_channels": [0, 1], "reference_kind": "independent_pathtracer_monte_carlo_mean",
-            "independent_reference_available": True
+            "motion_vector_pattern": (
+                base
+                / "source_input"
+                / f"seed_{seed}"
+                / "images"
+                / f"input_{tid}_{seed}.GBufferRT.mvec.{{frame}}.exr"
+            ).as_posix(),
+            "motion_vector_channels": [0, 1],
+            "reference_kind": "independent_pathtracer_monte_carlo_mean",
+            "independent_reference_available": True,
         })
 
     status = "COMPLETE" if len(datasets) == len(jobs) else "PARTIAL_VALIDATED_DATASETS"

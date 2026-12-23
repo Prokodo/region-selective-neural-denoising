@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from ..core.io import read_csv_dicts as _shared_read_csv, sha256_file as _hash_file
+from ..core.io import read_csv_dicts as read_csv, sha256_file
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -24,12 +24,6 @@ SCENES = (
 EXPECTED_LABELS_SHA256 = "a8826042da63342e9bf2850e65f473199c61abd4d1b085399a891283d112e2b1"
 
 
-def sha256(path: Path) -> str:
-    return _hash_file(Path(path))
-
-
-def read_csv(path: Path) -> list[dict[str, str]]:
-    return _shared_read_csv(path)
 
 
 def write_csv(name: str, rows: list[dict]) -> None:
@@ -165,7 +159,7 @@ def main(output_dir: Path | None = None) -> int:
         raise FileExistsError(f"Refusing to overwrite a nonempty analysis output directory: {OUT}")
 
     OUT.mkdir(parents=True, exist_ok=True)
-    label_hash = sha256(LABELS)
+    label_hash = sha256_file(LABELS)
 
     if label_hash != EXPECTED_LABELS_SHA256:
         raise ValueError(f"Training-label hash mismatch: {label_hash}")
@@ -294,30 +288,18 @@ def main(output_dir: Path | None = None) -> int:
         "source_labels": {"path": LABELS.relative_to(ROOT).as_posix(), "rows": len(labels), "sha256": label_hash},
         "source_model_coefficients": {
             "path": COEFFICIENTS.relative_to(ROOT).as_posix(),
-            "rows": len(coefficient_rows), "sha256": sha256(COEFFICIENTS)
+            "rows": len(coefficient_rows), "sha256": sha256_file(COEFFICIENTS)
         },
         "source_model_provenance": {
             "path": PROVENANCE_SOURCE.relative_to(ROOT).as_posix(),
-            "sha256": sha256(PROVENANCE_SOURCE)
+            "sha256": sha256_file(PROVENANCE_SOURCE)
         },
         "features": list(FEATURES), "target": "gain_mse", "scene_count": len(SCENES),
-        "cache_state_context_count": len(context_groups), "partial_correlation_method": (
-            "Pearson correlation of least-squares residuals after removing an intercept and the other two "
-            "features; rank partial correlations apply average ranks to all four variables before residualization."
-        ),
-        "spearman_tie_method": "average ranks; stable mergesort used for deterministic ties",
-        "vif_method": "1/(1-R^2) from OLS auxiliary regression with intercept and the other two features",
-        "within_context_method": (
-            "one Pearson and one average-rank Spearman feature-target correlation per key (dataset_id, "
-            "scene_id, sequence_id, state_schedule, state_sha256, frame); contexts with constant feature or "
-            "target are excluded from summaries and retained with blank correlation and reason"
-        ),
-        "quantiles": "NumPy linear quantiles at 0.25 and 0.75; descriptive context summaries, no inferential intervals",
-        "loso_partition": "each partition excludes the named held-out scene; source labels are otherwise retained verbatim, including repeated rows",
+        "cache_state_context_count": len(context_groups),
         "retrained_models": False,
         "outputs": {name: {
             "path": name, "rows": sum(1 for _ in (OUT / name).open("r", encoding="utf-8")) - 1,
-            "sha256": sha256(OUT / name)
+            "sha256": sha256_file(OUT / name)
         } for name in outputs},
     }
     provenance_path = OUT / "loso_association_provenance.json"

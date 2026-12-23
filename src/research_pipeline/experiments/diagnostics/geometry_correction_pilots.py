@@ -26,32 +26,99 @@ VARIANTS = {
         ),
     },
     "GlossyMaterials": {
-        "cut": ({"sequence": "camera_cut", "amplitude_m": 0.12, "cut_frame": 32}, {"sequence": "static"}),
-        "pan": ({"sequence": "lateral_pan", "amplitude_m": 0.08, "period_frames": 80}, {"sequence": "static"}),
+        "cut": (
+            {"sequence": "camera_cut", "amplitude_m": 0.12, "cut_frame": 32},
+            {"sequence": "static"},
+        ),
+        "pan": (
+            {"sequence": "lateral_pan", "amplitude_m": 0.08, "period_frames": 80},
+            {"sequence": "static"},
+        ),
     },
     "HFGeometry": {
-        "cut": ({"sequence": "camera_cut", "amplitude_m": 0.12, "cut_frame": 32}, {"sequence": "static"}),
-        "pan": ({"sequence": "lateral_pan", "amplitude_m": 0.08, "period_frames": 80}, {"sequence": "static"}),
+        "cut": (
+            {"sequence": "camera_cut", "amplitude_m": 0.12, "cut_frame": 32},
+            {"sequence": "static"},
+        ),
+        "pan": (
+            {"sequence": "lateral_pan", "amplitude_m": 0.08, "period_frames": 80},
+            {"sequence": "static"},
+        ),
     },
     "IrregularAtrium": {
-        "cut": ({"sequence": "camera_cut", "amplitude_m": 1.35, "cut_frame": 32}, {"sequence": "static"}),
-        "pan": ({"sequence": "lateral_pan", "amplitude_m": 0.38, "start_frame": 24, "period_frames": 80}, {"sequence": "static"}),
+        "cut": (
+            {"sequence": "camera_cut", "amplitude_m": 1.35, "cut_frame": 32},
+            {"sequence": "static"},
+        ),
+        "pan": (
+            {
+                "sequence": "lateral_pan",
+                "amplitude_m": 0.38,
+                "start_frame": 24,
+                "period_frames": 80,
+            },
+            {"sequence": "static"},
+        ),
     },
     "ReflectiveTransitHall": {
-        "cut": ({"sequence": "camera_cut", "amplitude_m": 1.45, "cut_frame": 32}, {"sequence": "static"}),
-        "pan": ({"sequence": "lateral_pan", "amplitude_m": 0.42, "start_frame": 24, "period_frames": 80}, {"sequence": "static"}),
+        "cut": (
+            {"sequence": "camera_cut", "amplitude_m": 1.45, "cut_frame": 32},
+            {"sequence": "static"},
+        ),
+        "pan": (
+            {
+                "sequence": "lateral_pan",
+                "amplitude_m": 0.42,
+                "start_frame": 24,
+                "period_frames": 80,
+            },
+            {"sequence": "static"},
+        ),
     },
     "FiligreeWorkshop": {
-        "cut": ({"sequence": "camera_cut", "amplitude_m": 1.1, "cut_frame": 32}, {"sequence": "static"}),
-        "pan": ({"sequence": "lateral_pan", "amplitude_m": 0.32, "start_frame": 24, "period_frames": 80}, {"sequence": "static"}),
+        "cut": (
+            {"sequence": "camera_cut", "amplitude_m": 1.1, "cut_frame": 32},
+            {"sequence": "static"},
+        ),
+        "pan": (
+            {
+                "sequence": "lateral_pan",
+                "amplitude_m": 0.32,
+                "start_frame": 24,
+                "period_frames": 80,
+            },
+            {"sequence": "static"},
+        ),
     },
     "LayeredMesaVista": {
-        "cut": ({"sequence": "camera_cut", "amplitude_m": 2.2, "cut_frame": 32}, {"sequence": "static"}),
-        "pan": ({"sequence": "lateral_pan", "amplitude_m": 0.62, "start_frame": 24, "period_frames": 80}, {"sequence": "static"}),
+        "cut": (
+            {"sequence": "camera_cut", "amplitude_m": 2.2, "cut_frame": 32},
+            {"sequence": "static"},
+        ),
+        "pan": (
+            {
+                "sequence": "lateral_pan",
+                "amplitude_m": 0.62,
+                "start_frame": 24,
+                "period_frames": 80,
+            },
+            {"sequence": "static"},
+        ),
     },
     "ChiaroscuroStudio": {
-        "cut": ({"sequence": "camera_cut", "amplitude_m": 1.3, "cut_frame": 32}, {"sequence": "static"}),
-        "pan": ({"sequence": "lateral_pan", "amplitude_m": 0.36, "start_frame": 24, "period_frames": 80}, {"sequence": "static"}),
+        "cut": (
+            {"sequence": "camera_cut", "amplitude_m": 1.3, "cut_frame": 32},
+            {"sequence": "static"},
+        ),
+        "pan": (
+            {
+                "sequence": "lateral_pan",
+                "amplitude_m": 0.36,
+                "start_frame": 24,
+                "period_frames": 80,
+            },
+            {"sequence": "static"},
+        ),
     },
 }
 VARIANT_SCENE_FILES = {
@@ -128,24 +195,43 @@ def main() -> None:
 
             try:
                 result = capture_one_seed(
-                    job, seed, True, source_capture, scene_path, runtime, native_script,
-                    [33, 39], 960, 540, capture_role="denoiser_input",
-                    capture_group="two_frame_geometry_pilot_1spp_not_study_data", optix_capture=False,
+                    job,
+                    seed,
+                    True,
+                    source_capture,
+                    scene_path,
+                    runtime,
+                    native_script,
+                    [33, 39],
+                    960,
+                    540,
+                    capture_role="denoiser_input",
+                    capture_group="two_frame_geometry_pilot_1spp_not_study_data",
+                    optix_capture=False,
                 )
                 record.update({"status": "CAPTURED_DIAGNOSTIC_ONLY", "capture": result})
             except Exception as exc:
-                record.update(
-                    {"status": "FAILED_DIAGNOSTIC", "error_type": type(exc).__name__, "error": str(exc), "output_dir": str(output_dir.resolve())},
-                )
+                record.update({
+                    "status": "FAILED_DIAGNOSTIC",
+                    "error_type": type(exc).__name__,
+                    "error": str(exc),
+                    "output_dir": str(output_dir.resolve()),
+                })
 
             rows.append(record)
 
-            atomic_write_json(manifest_path, {
-                "schema": "geometry_v2_runtime_pilot_manifest_v1",
-                "experiment_id": "scene_geometry_correction_20261116",
-                "purpose": "Two-frame 16-SPP visual/AOV and trajectory pilot only; not study data.",
-                "records": rows,
-            })
+            atomic_write_json(
+                manifest_path,
+                {
+                    "schema": "geometry_v2_runtime_pilot_manifest_v1",
+                    "experiment_id": "scene_geometry_correction_20261116",
+                    "purpose": (
+                        "Two-frame 16-SPP visual/AOV and trajectory pilot only; "
+                        "not study data."
+                    ),
+                    "records": rows,
+                },
+            )
 
             if record["status"] != "CAPTURED_DIAGNOSTIC_ONLY":
                 # A native/device failure should be diagnosed before another

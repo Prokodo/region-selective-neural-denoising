@@ -1,12 +1,12 @@
 import json
 from pathlib import Path
 
-from ..core.checkpoints import _phase, _write_state
+from ..core.checkpoints import phase as _phase, write_state as _write_state
 from ..core.io import sha256_file
-from ..core.regions import _candidate_regions, _region_dict
+from ..core.regions import candidate_regions as _candidate_regions, region_dict as _region_dict
 from ..core.reporting import report_only
 from ..core.runtime import CONFIG_DIR, DATASET_MANIFEST_PATH, ROOT
-from ..core.worker_execution import _launch_unit
+from ..core.worker_execution import launch_unit as _launch_unit
 from ..data.catalog import dataset_frame_paths, load_yaml, resolve_path, validate_dataset
 from ..denoising.oidn_capi import oidn_implementation_record, resolve_oidn_binary_dir
 
@@ -21,14 +21,13 @@ def _launch_shared_state_oracle_dataset(
     predictor_model: dict | None = None,
 ):
     sweep_path = CONFIG_DIR / "oracle" / "sweep.yaml"
+
     sweep = load_yaml(sweep_path)
     frames = list(map(int, sweep["frames"]))
-
     if not set(frames).issubset(set(map(int, config["sequence"]["frames"]))):
         raise ValueError("Oracle sweep frames must be included in the source experiment sequence")
 
     dataset_validation = validate_dataset(ROOT, dataset, frames)
-
     if not dataset_validation.get("independent_reference_available"):
         return None, {"blocked": "Common-state oracle sweep requires an independent reference."}, dataset_validation
 
@@ -37,8 +36,8 @@ def _launch_shared_state_oracle_dataset(
     binary_dir = resolve_oidn_binary_dir(config["oidn"].get("binary_dir"), ROOT)
     worker = ROOT / "src" / "research_pipeline" / "workers/shared_state_oracle.py"
     dll_dir = binary_dir
-    frame_hashes = {}
 
+    frame_hashes = {}
     for frame in frames:
         for role, path in dataset_frame_paths(ROOT, dataset, frame).items():
             if role in {"color", "albedo", "normal", "reference", "motion"}:
@@ -64,8 +63,8 @@ def _launch_shared_state_oracle_dataset(
         "oracle_config_path": str(sweep_path.resolve()),
         "oracle_config_sha256": sha256_file(sweep_path),
     }
-    model_path = exp_dir / "checkpoints" / "feature_predictor_model.json"
 
+    model_path = exp_dir / "checkpoints" / "feature_predictor_model.json"
     if predictor_model:
         job["feature_predictor_model"] = predictor_model["model"]
         job["feature_predictor_model_sha256"] = sha256_file(model_path)
@@ -74,9 +73,9 @@ def _launch_shared_state_oracle_dataset(
         "job": job, "input_manifest_sha256": dataset_validation.get("input_manifest_sha256"),
         "frame_input_hashes": frame_hashes, "worker_sha256": sha256_file(worker),
         "oidn_implementation_sha256": implementation["sha256"],
-        "oidn_binary_hashes": {name: sha256_file(dll_dir / name) for name in
-                               ("OpenImageDenoise.dll", "OpenImageDenoise_device_cuda.dll")}
+        "oidn_binary_hashes": {name: sha256_file(dll_dir / name) for name in ("OpenImageDenoise.dll", "OpenImageDenoise_device_cuda.dll")}
     }
+
     record, info = _launch_unit(
         exp_dir,
         state,
@@ -87,6 +86,7 @@ def _launch_shared_state_oracle_dataset(
         payload,
         force,
     )
+
     return record, info, dataset_validation
 
 
@@ -99,26 +99,21 @@ def run_shared_state_oracle(
     exp_dir = ROOT / "results" / experiment_id
     metadata_path = exp_dir / "metadata.json"
     state_path = exp_dir / "checkpoints" / "run_state.json"
-
     if not metadata_path.is_file() or not state_path.is_file():
         raise FileNotFoundError(f"Unknown or incomplete experiment: {experiment_id}")
 
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
-
     if metadata.get("schema") != "research_experiment_metadata_v1":
         raise ValueError(f"Not a research.py experiment directory: {exp_dir}")
 
     config = load_yaml(exp_dir / "config.yaml")
     dataset = metadata.get("dataset", {}).get("manifest_entry")
-
     if not isinstance(dataset, dict):
         raise ValueError("Experiment metadata does not contain its dataset manifest entry")
 
     dataset_id = dataset_id_override or config["dataset_id"]
-
     if dataset_id_override:
         manifest = load_yaml(DATASET_MANIFEST_PATH)
-
         if dataset_id not in manifest.get("datasets", {}):
             raise ValueError(f"Unknown dataset ID: {dataset_id}")
 
@@ -131,13 +126,11 @@ def run_shared_state_oracle(
         raise ValueError("oracle/sweep.yaml dataset_id must match the experiment dataset")
 
     frames = list(map(int, sweep["frames"]))
-
     if not set(frames).issubset(set(map(int, config["sequence"]["frames"]))):
         raise ValueError("Oracle sweep frames must be included in the source experiment sequence")
 
     dataset_validation = validate_dataset(ROOT, dataset, frames)
     state = json.loads(state_path.read_text(encoding="utf-8"))
-
     if not dataset_validation.get("independent_reference_available"):
         _phase(
             state,
@@ -217,12 +210,15 @@ def run_shared_state_oracle(
         print(json.dumps(result, indent=2, ensure_ascii=False))
         return 2, result
 
-    _phase(state, "shared_state_oracle", "VALIDATED_REFERENCE",
+    _phase(
+        state, "shared_state_oracle", "VALIDATED_REFERENCE",
         (f"Compared five one-step methods on {record['common_state_count']} "
          "common cache snapshots against the independent PathTracer reference; "
          "this is not a sequential or global oracle."),
         common_state_count=record["common_state_count"], frames=record["frames"],
-        budgets=record["budgets"], output=record["metrics_csv"])
+        budgets=record["budgets"], output=record["metrics_csv"]
+    )
+
     _write_state(state_path, state)
     report_code, report = report_only(experiment_id)
     result = {

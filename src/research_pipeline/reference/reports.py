@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from ..core.io import sha256_file as _hash_file
+from ..core.io import sha256_file
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -9,13 +9,8 @@ E = ROOT / "results/reference_512spp"
 DATA = None
 
 
-def sha(path: Path) -> str:
-    return _hash_file(Path(path))
-
-
 def write(name: str, text: str):
     R.mkdir(parents=True, exist_ok=True)
-
     (R / name).write_text(text.strip() + "\n", encoding="utf-8")
 
 
@@ -72,7 +67,7 @@ def main():
     manifest = R / "SHA256SUMS_REVALIDATED_512SPP.txt"
 
     manifest.write_text(
-        "".join(f"{sha(path)}  {path.relative_to(ROOT).as_posix()}\n" for path in manifest_paths),
+        "".join(f"{sha256_file(path)}  {path.relative_to(ROOT).as_posix()}\n" for path in manifest_paths),
         encoding="ascii",
     )
 

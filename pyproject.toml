@@ -27,6 +27,9 @@ test = [
     "pytest==8.4.2",
     "scikit-learn==1.7.2",
 ]
+typecheck = [
+    "pandas-stubs==2.3.3.260113",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

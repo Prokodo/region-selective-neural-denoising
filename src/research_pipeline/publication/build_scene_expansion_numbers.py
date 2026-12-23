@@ -10,7 +10,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[3]
 from .paths import resolve_packet_path
-from ..core.io import sha256_file as _hash_file
+from ..core.io import read_json, sha256_file
 
 
 NEW_SCENES = {
@@ -23,13 +23,9 @@ ORIGINAL_SCENES = {
 }
 
 
-def sha256(path: Path) -> str:
-    return _hash_file(Path(path))
-
 
 def rel(path: Path) -> str:
     resolved = path.expanduser().resolve()
-
     try:
         return resolved.relative_to(ROOT.resolve()).as_posix()
     except ValueError:
@@ -39,7 +35,6 @@ def rel(path: Path) -> str:
 def resolve_input_path(raw: str) -> Path:
     """Resolve an extant repository path or one canonical packet-relative path."""
     candidate = Path(raw).expanduser()
-
     if str(raw).startswith("@"):
         raise ValueError("Historical path tokens are provenance only; pass an explicit input path")
 
@@ -47,15 +42,10 @@ def resolve_input_path(raw: str) -> Path:
         return candidate.resolve()
 
     rooted = (ROOT / candidate).resolve()
-
     if rooted.is_relative_to(ROOT.resolve()) and rooted.is_file():
         return rooted
 
     return resolve_packet_path(str(raw).replace("\\", "/"))
-
-
-def read_json(path: Path) -> dict[str, Any]:
-    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
@@ -100,7 +90,7 @@ def source_records(manifest: dict[str, Any]) -> tuple[list[dict[str, Any]], list
 
                 path = resolve_input_path(raw)
 
-                if not path.is_file() or sha256(path) != expected:
+                if not path.is_file() or sha256_file(path) != expected:
                     raise ValueError(f"Source aggregate hash mismatch: {raw}")
 
                 rec[path_key] = rel(path)
@@ -112,7 +102,7 @@ def source_records(manifest: dict[str, Any]) -> tuple[list[dict[str, Any]], list
     for raw, expected in manifest["outputs_sha256"].items():
         path = resolve_input_path(raw)
 
-        if not path.is_file() or sha256(path) != expected:
+        if not path.is_file() or sha256_file(path) != expected:
             raise ValueError(f"Analysis output hash mismatch: {raw}")
 
         output_records.append({"path": rel(path), "sha256": expected})
@@ -386,11 +376,11 @@ def build(out_dir: Path, analysis_dir: Path) -> tuple[dict[str, Any], str]:
             raise ValueError(f"Comparison counts outside the validated cohort: {row}")
 
     source_input_hash = {
-        "analysis_manifest": {"path": rel(manifest_path), "sha256": sha256(manifest_path)},
+        "analysis_manifest": {"path": rel(manifest_path), "sha256": sha256_file(manifest_path)},
         "analysis_exports": analysis_exports,
         "aggregate_sources": aggregates,
-        "process_level_timing_summary": {"path": rel(process_csv), "sha256": sha256(process_csv), "row_count": len(process_rows)},
-        "generator": {"path": rel(Path(__file__)), "sha256": sha256(Path(__file__))},
+        "process_level_timing_summary": {"path": rel(process_csv), "sha256": sha256_file(process_csv), "row_count": len(process_rows)},
+        "generator": {"path": rel(Path(__file__)), "sha256": sha256_file(Path(__file__))},
     }
     data: dict[str, Any] = {
         "schema": "region_selective_denoising_12scene_publication_numbers_v1",
@@ -511,7 +501,7 @@ def render_markdown(data: dict[str, Any]) -> str:
             '/'
             f"{r['scene_count']}"
             ' | '
-            f"{r['median_trajectory_latency_delta_fp_minus_am_ms']:.3f}"
+            f"{float(r['median_trajectory_latency_delta_fp_minus_am_ms']):.3f}"
             ' |'
         ))
 
@@ -570,9 +560,9 @@ def render_markdown(data: dict[str, Any]) -> str:
             '/'
             f"{r['trajectory_count']}"
             ' | '
-            f"{r['median_speedup_fullrun_over_regional']:.3f}"
+            f"{float(r['median_speedup_fullrun_over_regional']):.3f}"
             'x | '
-            f"{r['median_regional_pipeline_latency_ms']:.3f}"
+            f"{float(r['median_regional_pipeline_latency_ms']):.3f}"
             ' |'
         ))
 
@@ -614,7 +604,7 @@ def main() -> None:
     args.markdown.write_text(markdown, encoding="utf-8")
 
     args.json.with_suffix(args.json.suffix + ".sha256").write_text(
-        f"{sha256(args.json)}  {args.json.name}\n",
+        f"{sha256_file(args.json)}  {args.json.name}\n",
         encoding="ascii",
     )
 

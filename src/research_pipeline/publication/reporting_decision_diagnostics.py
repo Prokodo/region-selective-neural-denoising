@@ -6,7 +6,7 @@ import numpy as np
 import yaml
 
 from ..core.io import atomic_write_json, sha256_file
-from .reporting_common import _collect_phase_records, _read_json, _write_csv
+from .reporting_common import _collect_phase_records, read_json, _write_csv
 from .reporting_oracle_diagnostics import _diagnostic_regions
 from ..scheduling.region_selection import RegionObservation, RidgeFeaturePredictor, select_regions
 
@@ -76,7 +76,7 @@ def _break_even_diagnostic_tables(exp_dir: Path, config: dict, manifest_datasets
 
         key = (
             str(row.get("dataset_id")), str(row.get("sequence_id")), str(row.get("policy")),
-            int(row.get("budget_regions", 1)), int(row.get("frame")), int(row.get("replicate", 1))
+            int(row.get("budget_regions", 1)), int(row["frame"]), int(row.get("replicate", 1))
         )
         quality_by_key[key].append(row)
 
@@ -86,7 +86,7 @@ def _break_even_diagnostic_tables(exp_dir: Path, config: dict, manifest_datasets
     for row in action_rows:
         key = (
             str(row.get("dataset_id")), str(row.get("sequence_id")), str(row.get("policy")),
-            int(row.get("budget_regions", 1)), int(row.get("frame")), int(row.get("replicate", 1))
+            int(row.get("budget_regions", 1)), int(row["frame"]), int(row.get("replicate", 1))
         )
 
         if row.get("policy") == "FullRUN":
@@ -99,7 +99,7 @@ def _break_even_diagnostic_tables(exp_dir: Path, config: dict, manifest_datasets
     for row in frame_quality:
         if row.get("policy") == "FullRUN" and row.get("quality_rmse") not in (None, ""):
             key = (
-                str(row.get("dataset_id")), str(row.get("sequence_id")), int(row.get("frame")),
+                str(row.get("dataset_id")), str(row.get("sequence_id")), int(row["frame"]),
                 int(row.get("replicate", 1))
             )
             full_quality_by_key[key].append(row)
@@ -744,7 +744,7 @@ def _load_predictor_checkpoint(exp_dir: Path, phase_status: dict) -> tuple[dict 
         return None, "FeaturePredictor model checkpoint is absent."
 
     try:
-        payload = _read_json(model_path)
+        payload = read_json(model_path)
 
         if payload.get("schema") != "research_feature_predictor_v1" or not payload.get("fingerprint"):
             return None, "FeaturePredictor model checkpoint schema/fingerprint is invalid."

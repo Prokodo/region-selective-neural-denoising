@@ -68,7 +68,8 @@ std::array<uint32_t, 4> selectTiles(
         uint32_t bestScore = 0;
 
         // Rank candidate blocks by their cumulative tile age.
-        // Equal scores retain the current candidate, including the initial central block.
+        // Strict comparison keeps the first maximum. If all scores are zero, the default
+        // central block remains selected.
         for (uint32_t row = 0; row < 3; ++row) {
             for (uint32_t col = 0; col < 3; ++col) {
                 const uint32_t score = ages[row * 4 + col] + ages[row * 4 + col + 1] + ages[(row + 1) * 4 + col] + ages[(row + 1) * 4 + col + 1];

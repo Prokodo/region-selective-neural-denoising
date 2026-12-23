@@ -1,5 +1,4 @@
 import csv
-import hashlib
 import io
 import json
 import math
@@ -10,7 +9,7 @@ from typing import Any
 
 import yaml
 
-from ...core.io import sha256_file as _shared_sha, read_csv_dicts as _shared_read_csv
+from ...core.io import canonical_digest, sha256_file, read_csv_dicts as _read_csv
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -26,14 +25,6 @@ ORIGINAL_512_QUALITY_SHA256 = "5835628fcb98a198c214d2ac9463b5708cf4d3f80a5bec16d
 ORIGINAL_SCENES = {"Arcade", "Bunny", "CornellBox", "DynamicOcclusion", "GlossyMaterials", "HFGeometry"}
 UNCHANGED_ORIGINAL_SCENES = {"Arcade", "Bunny", "CornellBox"}
 
-
-def _sha(path: Path) -> str:
-    return _shared_sha(Path(path))
-
-
-def _digest(value: Any) -> str:
-    encoded = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-    return hashlib.sha256(encoded).hexdigest()
 
 
 def _atomic_json(path: Path, payload: dict) -> None:
@@ -93,9 +84,6 @@ def _number(value: Any) -> float | None:
     return number if math.isfinite(number) else None
 
 
-def _read_csv(path: Path) -> list[dict]:
-    return _shared_read_csv(path)
-
 
 def _load_validated_aggregate(
     root: Path,
@@ -125,7 +113,7 @@ def _load_validated_aggregate(
 
         expected_hash = manifest.get("frame_rows_sha256")
 
-        if not rows_path.is_file() or not expected_hash or _sha(rows_path) != expected_hash:
+        if not rows_path.is_file() or not expected_hash or sha256_file(rows_path) != expected_hash:
             raise ValueError(f"Aggregate CSV failed SHA-256 verification: {rows_path}")
 
         loaded.append((manifest, manifest_path, rows_path))
@@ -137,7 +125,7 @@ def _load_validated_aggregate(
     ))
     return _read_csv(rows_path), {
         "manifest": str(manifest_path.resolve()),
-        "manifest_sha256": _sha(manifest_path), "csv": str(rows_path.resolve()),
+        "manifest_sha256": sha256_file(manifest_path), "csv": str(rows_path.resolve()),
         "csv_sha256": manifest["frame_rows_sha256"], "status": manifest["status"],
         "validated_unit_count": int(manifest.get("validated_unit_count", 0))
     }
@@ -152,7 +140,7 @@ def _load_original_quality_512(experiment_id: str) -> tuple[list[dict], dict]:
     from the same declared initial cache state.
     """
 
-    if not ORIGINAL_512_QUALITY.is_file() or _sha(ORIGINAL_512_QUALITY) != ORIGINAL_512_QUALITY_SHA256:
+    if not ORIGINAL_512_QUALITY.is_file() or sha256_file(ORIGINAL_512_QUALITY) != ORIGINAL_512_QUALITY_SHA256:
         raise ValueError("Pinned original 512-SPP quality source is missing or changed")
 
     source_rows = _read_csv(ORIGINAL_512_QUALITY)
@@ -187,7 +175,7 @@ def _load_original_quality_512(experiment_id: str) -> tuple[list[dict], dict]:
             })
 
     return output, {
-        "path": str(ORIGINAL_512_QUALITY.resolve()), "sha256": _sha(ORIGINAL_512_QUALITY),
+        "path": str(ORIGINAL_512_QUALITY.resolve()), "sha256": sha256_file(ORIGINAL_512_QUALITY),
         "status": "COMPLETE", "reference_spp": 512, "quality_replay_only": True,
         "imported_unit_count": len({(row["trajectory_id"], row["configuration_id"]) for row in output}),
         "frame_row_count": len(output), "role": "original six-scene validated quality source; no inference repeated"
@@ -465,25 +453,33 @@ def _audit_frame_coverage(rows: list[dict], expected: dict, kind: str) -> dict:
         for key, expected_frames in expected_units.items():
             actual_frames = actual_units.get(key)
 
-            if actual_frames is None:
-                missing_units.append(
-                    {"experiment_id": experiment_id, "trajectory_id": key[0], "configuration_id": key[1], "repetition": key[2]},
-                )
+            if not isinstance(actual_frames, set):
+                missing_units.append({
+                    "experiment_id": experiment_id,
+                    "trajectory_id": key[0],
+                    "configuration_id": key[1],
+                    "repetition": key[2],
+                })
                 continue
+
+            frame_ids: set[int] = actual_frames
 
             actual_expected_unit_count += 1
 
-            if actual_frames != expected_frames:
+            if frame_ids != expected_frames:
                 incomplete_frames.append({
                     "experiment_id": experiment_id, "trajectory_id": key[0],
                     "configuration_id": key[1], "repetition": key[2],
-                    "expected_frames": sorted(expected_frames), "actual_frames": sorted(actual_frames)
+                    "expected_frames": sorted(expected_frames), "actual_frames": sorted(frame_ids)
                 })
 
         for key in sorted(set(actual_units) - set(expected_units)):
-            unexpected_units.append(
-                {"experiment_id": experiment_id, "trajectory_id": key[0], "configuration_id": key[1], "repetition": key[2]},
-            )
+            unexpected_units.append({
+                "experiment_id": experiment_id,
+                "trajectory_id": key[0],
+                "configuration_id": key[1],
+                "repetition": key[2],
+            })
 
     for experiment_id in set(actual) - set(expected):
         unexpected_units.extend(
@@ -559,18 +555,19 @@ def _recovery_rows(quality_rows: list[dict], quality_sources: dict[str, list[dic
         if candidate["configuration_id"] == "FullRUN_HIGH" or candidate["configuration_id"] == "FullRUN_BALANCED":
             continue
 
-        scene, trajectory, configuration = candidate["scene_id"], candidate["trajectory_id"], candidate["configuration_id"]
+        scene = candidate["scene_id"]
+        trajectory = candidate["trajectory_id"]
+        configuration = candidate["configuration_id"]
         mode = candidate["source_mode"]
-
-        if mode == "shared":
-            candidate_source = candidate["quality_experiment_id"]
-        else:
-            candidate_source = candidate["quality_experiment_id"]
+        candidate_source = candidate["quality_experiment_id"]
 
         quality_mode = _core_budget_and_halo(configuration)[1]
         full_id = "FullRUN_BALANCED" if quality_mode == "BALANCED" else "FullRUN_HIGH"
-        full_source = candidate_source if candidate_source in by_source and \
-                                          (scene, trajectory, full_id) in by_source[candidate_source] else None
+        candidate_has_fullrun = (
+            candidate_source in by_source
+            and (scene, trajectory, full_id) in by_source[candidate_source]
+        )
+        full_source = candidate_source if candidate_has_fullrun else None
 
         if full_source is None:
             full_source = next(
@@ -596,7 +593,10 @@ def _recovery_rows(quality_rows: list[dict], quality_sources: dict[str, list[dic
         if full_source is None:
             continue
 
-        candidate_frames = by_source.get(candidate_source, {}).get((scene, trajectory, configuration), {})
+        candidate_frames = by_source.get(candidate_source, {}).get(
+            (scene, trajectory, configuration),
+            {},
+        )
         full_frames = by_source[full_source].get((scene, trajectory, full_id), {})
         matching = sorted(frame for frame in range(33, 40) if frame in candidate_frames and frame in full_frames)
         complete_window = matching == list(range(33, 40))
@@ -681,12 +681,20 @@ def _paired_scheduler_rows(points: list[dict]) -> tuple[list[dict], list[dict]]:
             "feature_predictor_frame_count": feature["quality_frame_count"],
             "matched_quality_frames": age["quality_frames"],
             "rmse_delta_fp_minus_am": feature["mean_frame_hdr_rmse"] - age["mean_frame_hdr_rmse"],
-            "hdr_flip_delta_fp_minus_am": (feature["mean_frame_hdr_flip"] - age["mean_frame_hdr_flip"]
-                                           if feature["mean_frame_hdr_flip"] is not None and age["mean_frame_hdr_flip"] is not None else None),
+            "hdr_flip_delta_fp_minus_am": (
+                feature["mean_frame_hdr_flip"] - age["mean_frame_hdr_flip"]
+                if feature["mean_frame_hdr_flip"] is not None
+                and age["mean_frame_hdr_flip"] is not None
+                else None
+            ),
             "latency_delta_fp_minus_am_ms": feature["median_pipeline_latency_ms"] - age["median_pipeline_latency_ms"],
             "fp_lower_rmse": feature["mean_frame_hdr_rmse"] < age["mean_frame_hdr_rmse"],
-            "fp_lower_hdr_flip": (feature["mean_frame_hdr_flip"] < age["mean_frame_hdr_flip"]
-                                  if feature["mean_frame_hdr_flip"] is not None and age["mean_frame_hdr_flip"] is not None else None),
+            "fp_lower_hdr_flip": (
+                feature["mean_frame_hdr_flip"] < age["mean_frame_hdr_flip"]
+                if feature["mean_frame_hdr_flip"] is not None
+                and age["mean_frame_hdr_flip"] is not None
+                else None
+            ),
             "fp_lower_latency": feature["median_pipeline_latency_ms"] < age["median_pipeline_latency_ms"],
             "fp_pareto_dominates_am_rmse_latency": _pareto_dominates(feature, age, "mean_frame_hdr_rmse"),
             "fp_pareto_dominates_am_flip_latency": _pareto_dominates(feature, age, "mean_frame_hdr_flip"),
@@ -715,7 +723,13 @@ def _paired_scheduler_rows(points: list[dict]) -> tuple[list[dict], list[dict]]:
             "hdr_flip_comparable_trajectory_count": len(flip_values),
             "fp_lower_latency_trajectory_count": sum(bool(row["fp_lower_latency"]) for row in values),
             "mean_trajectory_rmse_delta_fp_minus_am": statistics.fmean(row["rmse_delta_fp_minus_am"] for row in values),
-            "mean_trajectory_hdr_flip_delta_fp_minus_am": statistics.fmean(row["hdr_flip_delta_fp_minus_am"] for row in flip_values) if flip_values else None,
+            "mean_trajectory_hdr_flip_delta_fp_minus_am": (
+                statistics.fmean(
+                    row["hdr_flip_delta_fp_minus_am"] for row in flip_values
+                )
+                if flip_values
+                else None
+            ),
             "mean_trajectory_latency_delta_fp_minus_am_ms": statistics.fmean(row["latency_delta_fp_minus_am_ms"] for row in values),
         })
 
@@ -723,6 +737,12 @@ def _paired_scheduler_rows(points: list[dict]) -> tuple[list[dict], list[dict]]:
 
 
 def analyze(config_path: Path) -> dict:
+    """Build scene-level quality/latency summaries from validated aggregate snapshots.
+
+    Current geometry-v2 rows take precedence. Pinned 512-SPP quality rows may fill
+    missing combinations only for unchanged original scenes, and never replace a
+    current row for the same scene, trajectory, and configuration.
+    """
     config_path = config_path.resolve()
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     root = Path(config["output_root"])
@@ -817,9 +837,22 @@ def analyze(config_path: Path) -> dict:
         timing_raw_sources[optional_timing_id] = rows
         timing_sources.extend(_timing_by_trajectory(rows, optional_timing_id, "shared"))
 
+    expected_quality_ids = quality_ids + (
+        [optional_quality_id] if optional_quality_id else []
+    )
+    expected_timing_ids = timing_ids + (
+        [optional_timing_id] if optional_timing_id else []
+    )
     expected_aggregates = list(dict.fromkeys(
-        [(experiment_id, "quality") for experiment_id in quality_ids + ([optional_quality_id] if optional_quality_id else [])] +
-        [(experiment_id, "timing") for experiment_id in timing_ids + ([optional_timing_id] if optional_timing_id else [])]))
+        [
+            (experiment_id, "quality")
+            for experiment_id in expected_quality_ids
+        ]
+        + [
+            (experiment_id, "timing")
+            for experiment_id in expected_timing_ids
+        ]
+    ))
     present_aggregates = {(str(record["experiment_id"]), str(record["kind"])) for record in source_records}
     missing_aggregates = sorted(set(expected_aggregates) - present_aggregates)
 
@@ -834,13 +867,25 @@ def analyze(config_path: Path) -> dict:
     missing_fullrun_timing = []
 
     for mode in EXPECTED_MODES:
-        source_ids = ({str(experiment_ids["quality"]), str(experiment_ids["oidn_balanced_quality"])}
-                      if mode == "shared" else
-                      {str(experiment_ids["six_to_six_transfer"])} if mode == "transfer" else
-                      {str(experiment_ids["twelve_scene_loso"])})
-        mode_quality = [row for row in quality_rows
-                        if row["quality_experiment_id"] in source_ids and
-                        (mode != "shared" or row["configuration_id"].split("_")[0] != "FeaturePredictor")]
+        if mode == "shared":
+            source_ids = {
+                str(experiment_ids["quality"]),
+                str(experiment_ids["oidn_balanced_quality"]),
+            }
+        elif mode == "transfer":
+            source_ids = {str(experiment_ids["six_to_six_transfer"])}
+        else:
+            source_ids = {str(experiment_ids["twelve_scene_loso"])}
+
+        mode_quality = [
+            row
+            for row in quality_rows
+            if row["quality_experiment_id"] in source_ids
+            and (
+                mode != "shared"
+                or row["configuration_id"].split("_")[0] != "FeaturePredictor"
+            )
+        ]
 
         if mode != "shared":
             shared_ids = {str(experiment_ids["quality"]), str(experiment_ids["oidn_balanced_quality"])}
@@ -875,10 +920,21 @@ def analyze(config_path: Path) -> dict:
                 })
                 continue
 
-            full_id = "FullRUN_BALANCED" if _core_budget_and_halo(quality["configuration_id"])[1] == "BALANCED" else "FullRUN_HIGH"
-            full_quality = next((row for row in quality_rows if row["scene_id"] == quality["scene_id"]
-                                 and row["trajectory_id"] == quality["trajectory_id"] and row["configuration_id"] == full_id
-                                 and row["source_mode"] == "shared"), None)
+            halo, quality_mode = _core_budget_and_halo(quality["configuration_id"])
+            full_id = (
+                "FullRUN_BALANCED" if quality_mode == "BALANCED" else "FullRUN_HIGH"
+            )
+            full_quality = next(
+                (
+                    row
+                    for row in quality_rows
+                    if row["scene_id"] == quality["scene_id"]
+                    and row["trajectory_id"] == quality["trajectory_id"]
+                    and row["configuration_id"] == full_id
+                    and row["source_mode"] == "shared"
+                ),
+                None,
+            )
             full_time = timing_by_source.get((
                 time_id if quality["source_mode"] == "shared" else
                 _timing_experiment(str(experiment_ids["quality"]), experiment_ids),
@@ -886,8 +942,16 @@ def analyze(config_path: Path) -> dict:
             ))
 
             if full_time is None:
-                full_time = next((row for row in timing_sources if row["scene_id"] == quality["scene_id"]
-                                  and row["trajectory_id"] == quality["trajectory_id"] and row["configuration_id"] == full_id), None)
+                full_time = next(
+                    (
+                        row
+                        for row in timing_sources
+                        if row["scene_id"] == quality["scene_id"]
+                        and row["trajectory_id"] == quality["trajectory_id"]
+                        and row["configuration_id"] == full_id
+                    ),
+                    None,
+                )
 
             if full_quality is None:
                 missing_fullrun_quality.append({
@@ -908,15 +972,19 @@ def analyze(config_path: Path) -> dict:
             points.append({
                 "scene_id": quality["scene_id"], "trajectory_id": quality["trajectory_id"],
                 "model_mode": mode, "configuration_id": quality["configuration_id"],
-                "halo": _core_budget_and_halo(quality["configuration_id"])[0],
-                "quality_mode": _core_budget_and_halo(quality["configuration_id"])[1],
+                "halo": halo,
+                "quality_mode": quality_mode,
                 "quality_experiment_id": quality["quality_experiment_id"],
                 "timing_experiment_id": time_id,
                 "quality_frame_count": quality["quality_frame_count"],
                 "quality_frames": quality["quality_frames"],
                 "mean_frame_hdr_rmse": quality["mean_frame_hdr_rmse"],
                 "mean_frame_hdr_flip": quality["mean_frame_hdr_flip"],
-                "rmse_delta_vs_fullrun": quality["mean_frame_hdr_rmse"] - full_quality["mean_frame_hdr_rmse"] if full_quality else None,
+                "rmse_delta_vs_fullrun": (
+                    quality["mean_frame_hdr_rmse"] - full_quality["mean_frame_hdr_rmse"]
+                    if full_quality
+                    else None
+                ),
                 'hdr_flip_delta_vs_fullrun': (
                     quality['mean_frame_hdr_flip'] - full_quality['mean_frame_hdr_flip']
                     if full_quality
@@ -927,7 +995,11 @@ def analyze(config_path: Path) -> dict:
                 "median_pipeline_latency_ms": regional_latency,
                 "p90_pipeline_latency_ms_nearest_rank": timing["p90_process_frame_median_ms_nearest_rank"],
                 "fullrun_median_pipeline_latency_ms": full_latency,
-                "speedup_fullrun_over_regional": full_latency / regional_latency if full_latency and regional_latency > 0 else None,
+                "speedup_fullrun_over_regional": (
+                    full_latency / regional_latency
+                    if full_latency and regional_latency > 0
+                    else None
+                ),
                 "process_count": timing["process_count"]
             })
 
@@ -996,7 +1068,7 @@ def analyze(config_path: Path) -> dict:
                          and timing_coverage["missing_unit_count"] == 0
                          and timing_coverage["incomplete_frame_unit_count"] == 0
                          and timing_coverage["unexpected_unit_count"] == 0)
-    coverage_fingerprint = _digest({
+    coverage_fingerprint = canonical_digest({
         "sources": sorted(source_records, key=lambda item: (item["kind"], item["experiment_id"])),
         "missing_aggregates": missing_aggregates, "quality_coverage": quality_coverage,
         "timing_coverage": timing_coverage
@@ -1017,14 +1089,17 @@ def analyze(config_path: Path) -> dict:
     for filename, rows in outputs.items():
         path = out_dir / filename
         _write_csv(path, rows)
-        output_hashes[str(path.resolve())] = _sha(path)
+        output_hashes[str(path.resolve())] = sha256_file(path)
 
     manifest = {
         "schema": "scene_expansion_12_analysis_manifest_v1",
         "status": "ANALYZED_FULL_COHORT_VALIDATED_INPUTS" if coverage_complete
         else "ANALYZED_PARTIAL_VALIDATED_INPUTS",
         "source_aggregates": source_records, "outputs_sha256": output_hashes,
-        "statistical_units": "Scenes are generalization units; trajectories are nested; frames are repeated observations; process repetitions estimate timing variability.",
+        "statistical_units": (
+            "Scenes are generalization units; trajectories are nested; frames "
+            "are repeated observations; process repetitions estimate timing variability."
+        ),
         "coverage_audit": {
             "quality_trajectory_configuration_points": len(points),
             "unmatched_quality_timing_points": len(unmatched_timing_points),

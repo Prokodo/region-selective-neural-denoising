@@ -25,19 +25,20 @@ from ...data.generation import (
     write_pfm_atomic,
 )
 from ..six_scene.confirmatory import (
-    _base_runtime,
-    _read_state,
-    _registry_entry,
-    _run_worker_unit,
-    _runtime_paths,
-    _write_state,
+    base_runtime,
+    read_state,
+    registry_entry,
+    run_worker_unit,
+    runtime_paths,
+    write_state,
 )
 
 
 from ...core.io import (
-    sha256_file as _shared_sha,
-    atomic_write_json_sorted_newline as _shared_write_json,
-    utc_now as _shared_utc,
+    canonical_digest,
+    sha256_file,
+    utc_now,
+    write_json,
 )
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -109,22 +110,6 @@ HELDOUT = [
 ]
 
 
-def _utc() -> str:
-    return _shared_utc()
-
-
-def _sha(path: Path) -> str:
-    return _shared_sha(Path(path))
-
-
-def _canonical_hash(value: dict) -> str:
-    return hashlib.sha256(
-        json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8"),
-    ).hexdigest()
-
-
-def _write_json(path: Path, value: dict) -> None:
-    _shared_write_json(path, value)
 
 
 def _dataset_root(dataset_id: str) -> Path:
@@ -159,7 +144,7 @@ def _original_reference_paths(manifest: dict, frame: int) -> list[Path]:
     for batch in manifest["reference_provenance"]["reference_batches"]:
         validation_path = Path(batch["capture_validation"]).resolve(strict=True)
 
-        if _shared_sha(validation_path) != batch["capture_validation_sha256"]:
+        if sha256_file(validation_path) != batch["capture_validation_sha256"]:
             raise ValueError(f"Original reference capture record hash mismatch: {validation_path}")
 
         validation = json.loads(validation_path.read_text(encoding="utf-8"))
@@ -172,7 +157,7 @@ def _original_reference_paths(manifest: dict, frame: int) -> list[Path]:
 
         image_path = Path(matches[0]["path"]).resolve(strict=True)
 
-        if _sha(image_path) != matches[0]["sha256"]:
+        if sha256_file(image_path) != matches[0]["sha256"]:
             raise ValueError(f"Original reference image hash mismatch: {image_path}")
 
         result.append(image_path)
@@ -208,7 +193,7 @@ def _streaming_sample(dataset_id: str, policy: str, frame: int) -> dict:
         if summary.get("status") != "COMPLETE" or summary.get("parity_failure_count") != 0:
             continue
 
-        digest = _sha(image_path)
+        digest = sha256_file(image_path)
         expected = summary.get("artifact_sha256", {}).get(str(image_path.resolve()))
 
         if expected and expected != digest:
@@ -217,7 +202,7 @@ def _streaming_sample(dataset_id: str, policy: str, frame: int) -> dict:
         return {
             "path": str(image_path.resolve()), "sha256": digest,
             "unit_key": unit, "summary": str(summary_path.resolve()),
-            "summary_sha256": _sha(summary_path)
+            "summary_sha256": sha256_file(summary_path)
         }
 
     raise FileNotFoundError(f"No valid saved streaming sample for {dataset_id}/{policy}/frame{frame}")
@@ -237,7 +222,7 @@ def _existing_seed_set() -> set[int]:
 
 def _train_full_six_scene_predictor() -> dict:
 
-    labels_sha = _sha(PARENT_LABELS)
+    labels_sha = sha256_file(PARENT_LABELS)
     frame = pd.read_csv(PARENT_LABELS, encoding="utf-8-sig")
     scenes = sorted(map(str, frame["scene_id"].unique()))
     required = ["Arcade", "Bunny", "CornellBox", "DynamicOcclusion", "GlossyMaterials", "HFGeometry"]
@@ -261,12 +246,12 @@ def _train_full_six_scene_predictor() -> dict:
         "training_scenes": scenes, "training_rows": int(len(frame)),
         "features": columns, "target": "gain_mse", "ridge_alpha": 1.0,
         "label_csv": str(PARENT_LABELS.resolve()), "label_csv_sha256": labels_sha,
-        "model": model.to_dict(), "trained_utc": _utc()
+        "model": model.to_dict(), "trained_utc": utc_now()
     }
     path = OUT / "checkpoints" / "feature_predictor_six_scene.json"
-    _write_json(path, payload)
+    write_json(path, payload)
     payload["model_path"] = str(path.resolve())
-    payload["model_file_sha256"] = _sha(path)
+    payload["model_file_sha256"] = sha256_file(path)
     return payload
 
 
@@ -299,7 +284,7 @@ def _build_plan() -> dict:
                 output = record["outputs"][role]
                 path = Path(output["path"]).resolve(strict=True)
 
-                if _sha(path) != output["sha256"]:
+                if sha256_file(path) != output["sha256"]:
                     raise ValueError(f"Original image hash mismatch: {path}")
 
             old_refs = _original_reference_paths(manifest, frame)
@@ -308,28 +293,44 @@ def _build_plan() -> dict:
             if len(set(seeds)) != 2 or set(seeds) & existing_seeds:
                 raise ValueError(f"New high-SPP reference seeds are not globally distinct: {seeds}")
 
-            samples = {method: _streaming_sample(dataset_id, method, frame)
-                       for method in ("FullRUN", "AgeMotion", "FeaturePredictor")}
+            samples = {
+                method: _streaming_sample(dataset_id, method, frame)
+                for method in ("FullRUN", "AgeMotion", "FeaturePredictor")
+            }
             old_units.append({
-                "dataset_id": dataset_id, "scene_id": str(entry["scene_id"]),
-                "sequence_id": str(manifest["sequence_id"]), "sequence_type": "camera_cut" if "cut" in dataset_id else "lateral_pan",
-                "frame": frame, "resolution": resolution,
-                "input_manifest": str(manifest_path.resolve()), "input_manifest_sha256": _sha(manifest_path),
-                "dataset_generation_complete_sha256": _sha(dataset_dir / "generation_complete.json"),
-                "input_paths": {key: {"path": record["outputs"][key]["path"], "sha256": record["outputs"][key]["sha256"]}
-                                for key in ("color", "albedo", "normal")},
+                "dataset_id": dataset_id,
+                "scene_id": str(entry["scene_id"]),
+                "sequence_id": str(manifest["sequence_id"]),
+                "sequence_type": (
+                    "camera_cut" if "cut" in dataset_id else "lateral_pan"
+                ),
+                "frame": frame,
+                "resolution": resolution,
+                "input_manifest": str(manifest_path.resolve()),
+                "input_manifest_sha256": sha256_file(manifest_path),
+                "dataset_generation_complete_sha256": sha256_file(dataset_dir / "generation_complete.json"),
+                "input_paths": {
+                    key: {
+                        "path": record["outputs"][key]["path"],
+                        "sha256": record["outputs"][key]["sha256"],
+                    }
+                    for key in ("color", "albedo", "normal")
+                },
                 "old_mean_reference": record["outputs"]["reference"],
-                "old_reference_seeds": [int(record["reference"]["seed_a"]), int(record["reference"]["seed_b"])],
+                "old_reference_seeds": [
+                    int(record["reference"]["seed_a"]),
+                    int(record["reference"]["seed_b"]),
+                ],
                 "old_reference_images": [str(x) for x in old_refs],
-                "old_reference_sha256": [_sha(x) for x in old_refs],
+                "old_reference_sha256": [sha256_file(x) for x in old_refs],
                 "new_reference_seeds": seeds, "new_spp_per_seed": 256,
                 "new_reference_dataset_id": f"refrob_{dataset_id}_f{frame:04d}",
                 "source_capture_dir": str(_capture_source_dir(record)),
-                "source_capture_config_sha256": _sha(_capture_source_dir(record) / "capture_config.json"),
+                "source_capture_config_sha256": sha256_file(_capture_source_dir(record) / "capture_config.json"),
                 "methods": samples
             })
 
-    label_hash = _sha(PARENT_LABELS)
+    label_hash = sha256_file(PARENT_LABELS)
     heldout_specs = []
     heldout_seed_values = [int(seed) for spec in HELDOUT for seed in spec["references"]]
     heldout_seed_values += [int(spec["input_seed"]) for spec in HELDOUT if spec["source_capture_dir"] is None]
@@ -340,7 +341,11 @@ def _build_plan() -> dict:
 
     for spec in HELDOUT:
         scene_path = Path(spec["scene_path"]).resolve(strict=True)
-        source = None if spec["source_capture_dir"] is None else (RESEARCH_DATA_ROOT / spec["source_capture_dir"]).resolve(strict=True)
+        source = (
+            None
+            if spec["source_capture_dir"] is None
+            else (RESEARCH_DATA_ROOT / spec["source_capture_dir"]).resolve(strict=True)
+        )
         source_hash = None
 
         if source is not None:
@@ -350,43 +355,60 @@ def _build_plan() -> dict:
             if [int(x) for x in cfg.get("capture_frames", [])] != list(range(24, 40)):
                 raise ValueError(f"Held-out source capture does not match selected frame window: {source}")
 
-            source_hash = _sha(cfg_path)
+            source_hash = sha256_file(cfg_path)
 
+        is_static_lighting = (
+            spec["scene_id"] == "GreyRoom"
+            or spec["dataset_id"] == "heldout_sphere_array_camera_cut"
+        )
+        lighting = (
+            {"sequence": "static"}
+            if is_static_lighting
+            else {"sequence": "step", "start_frame": 32, "after_multiplier": 2.0}
+        )
         heldout_specs.append({
-            **spec, "scene_path": str(scene_path), "scene_sha256": _sha(scene_path),
+            **spec,
+            "scene_path": str(scene_path),
+            "scene_sha256": sha256_file(scene_path),
             "source_capture_dir": str(source) if source else None,
             "source_capture_config_sha256": source_hash,
             "new_input_capture": source is None,
             "input_spp": 1, "reference_spp_per_seed": 64,
-            "lighting": {"sequence": "static"} if spec["scene_id"] == "GreyRoom" or
-                                                  spec["dataset_id"] == "heldout_sphere_array_camera_cut" else
-            {"sequence": "step", "start_frame": 32, "after_multiplier": 2.0},
+            "lighting": lighting,
             "output_dir": str((OUT / "datasets" / "heldout" / spec["dataset_id"]).resolve())
         })
 
     fp_payload = _train_full_six_scene_predictor()
 
-    runtime = yaml.safe_load(
-        (ROOT / "configs" / "experiments" / "six_scene_extension.yaml").read_text(encoding="utf-8"),
-    )
     runtime_manifest = yaml.safe_load(OLD_DATASETS.read_text(encoding="utf-8"))["datasets"]
     renderer = runtime_manifest["sphere_array_lighting_pan_independent_64spp"]["generation"]
-    paths = {key: str((ROOT / value).resolve()) for key, value in {
-        "runtime_bin": renderer["runtime_bin"], "mogwai_executable": renderer["mogwai_executable"],
-        "native_capture_script": renderer["native_capture_script"]
-    }.items()}
+    renderer_paths = {
+        "runtime_bin": renderer["runtime_bin"],
+        "mogwai_executable": renderer["mogwai_executable"],
+        "native_capture_script": renderer["native_capture_script"],
+    }
+    paths = {
+        key: str((ROOT / value).resolve())
+        for key, value in renderer_paths.items()
+    }
 
     for path in paths.values():
         if not Path(path).exists():
             raise FileNotFoundError(f"Required renderer item is unavailable: {path}")
 
     protocol = {
-        "schema": "targeted_validation_protocol_v1", "status": "LOCKED_BEFORE_NEW_REFERENCE_RENDERING",
-        "experiment_id": EXPERIMENT_ID, "created_utc": _utc(),
+        "schema": "targeted_validation_protocol_v1",
+        "status": "LOCKED_BEFORE_NEW_REFERENCE_RENDERING",
+        "experiment_id": EXPERIMENT_ID,
+        "created_utc": utc_now(),
         "purpose": "Reference-noise sensitivity plus a two-scene held-out robustness check; no change to the original study.",
         "phase2": {
             "frames": old_units, "high_spp_per_seed": 256, "reference_batches": 2,
-            "frame_spp_schedule": "Only selected frames are rendered at 256 SPP; uncaptured timeline frames are advanced at 1 SPP to preserve the original camera/lighting path.",
+            "frame_spp_schedule": (
+                "Only selected frames are rendered at 256 SPP; uncaptured "
+                "timeline frames are advanced at 1 SPP to preserve the "
+                "original camera/lighting path."
+            ),
             "new_denoiser_inferences": 0,
             "metrics": ["linear HDR RMSE", "NVIDIA HDR-FLIP v1.7"],
             "reference_conditions": [
@@ -406,24 +428,38 @@ def _build_plan() -> dict:
         },
         "phase3": {
             "heldout_scenes": ["GreyRoom", "SphereArray"], "trajectories": heldout_specs,
-            "frame_spp_schedule": "For 64-SPP reference batches, frames 24-39 are rendered at 64 SPP; uncaptured timeline frames are advanced at 1 SPP.",
+            "frame_spp_schedule": (
+                "For 64-SPP reference batches, frames 24-39 are rendered at "
+                "64 SPP; uncaptured timeline frames are advanced at 1 SPP."
+            ),
             "frames_per_trajectory": 16, "total_states": 64,
             "methods": ["OIDN HIGH FullRUN", "Age/Motion K=4 H48", "FeaturePredictor K=4 H48"],
             "process_repetitions": 10, "hardware": "existing RTX 5060 Ti only; report WDDM interference status",
             "feature_predictor": {
                 "model": fp_payload["model_path"], "model_sha256": fp_payload["model_file_sha256"],
                 "training_scenes": fp_payload["training_scenes"], "training_rows": fp_payload["training_rows"],
-                "training_labels_sha256": label_hash, "features": fp_payload["features"], "alpha": fp_payload["ridge_alpha"]
+                "training_labels_sha256": label_hash,
+                "features": fp_payload["features"],
+                "alpha": fp_payload["ridge_alpha"],
             }
         },
         "render_totals_dry_run": {
             "high_spp_reference_frame_captures": 2 * len(old_units),
-            "high_spp_per_seed": 256, "high_spp_spp_frames": 2 * len(old_units) * 256,
+            "high_spp_per_seed": 256,
+            "high_spp_spp_frames": 2 * len(old_units) * 256,
             "heldout_reference_frame_captures": sum(len(spec["frames"]) * 2 for spec in heldout_specs),
             "heldout_reference_spp_per_seed": 64,
             "heldout_reference_spp_frames": sum(len(spec["frames"]) * 2 * 64 for spec in heldout_specs),
-            "new_1spp_input_frame_captures": sum(len(spec["frames"]) for spec in heldout_specs if spec["new_input_capture"]),
-            "reused_original_1spp_frames": sum(len(spec["frames"]) for spec in heldout_specs if not spec["new_input_capture"]),
+            "new_1spp_input_frame_captures": sum(
+                len(spec["frames"])
+                for spec in heldout_specs
+                if spec["new_input_capture"]
+            ),
+            "reused_original_1spp_frames": sum(
+                len(spec["frames"])
+                for spec in heldout_specs
+                if not spec["new_input_capture"]
+            ),
             "old_denoiser_outputs_reused_for_reference_check": len(old_units) * 3,
             "old_denoiser_gpu_inferences_for_reference_check": 0,
             "heldout_process_units": len(heldout_specs) * 3 * 10,
@@ -438,11 +474,23 @@ def _build_plan() -> dict:
         },
         "renderer_paths": paths,
         "data_rights": {
-            "GreyRoom": "Falcor media scene includes its LICENSE.txt (CC BY 3.0 attribution); verify any figure attribution before external publication.",
-            "SphereArray": "NVIDIA Falcor test scene and an environment-map dependency; used locally only; public redistribution rights for all media assets not asserted."
-        }
+            "GreyRoom": (
+                "Falcor media scene includes its LICENSE.txt (CC BY 3.0 "
+                "attribution); verify any figure attribution before external publication."
+            ),
+            "SphereArray": (
+                "NVIDIA Falcor test scene and an environment-map dependency; "
+                "used locally only; public redistribution rights for all media "
+                "assets not asserted."
+            ),
+        },
     }
-    protocol["protocol_body_sha256"] = _canonical_hash({k: v for k, v in protocol.items() if k != "protocol_body_sha256"})
+    body = {
+        key: value
+        for key, value in protocol.items()
+        if key != "protocol_body_sha256"
+    }
+    protocol["protocol_body_sha256"] = canonical_digest(body)
     return protocol
 
 
@@ -465,58 +513,79 @@ def write_plan() -> dict:
 
         if not execution_path.exists() or preflight_only:
             current_code_hashes = {
-                "dataset_generation.py": _sha(ROOT / "src" / "research_pipeline" / "data/generation.py"),
-                "falcor_reference_capture.py": _sha(ROOT / "src" / "research_pipeline" / "data/falcor_capture.py"),
-                "streaming_worker.py": _sha(ROOT / "src" / "research_pipeline" / "workers/streaming.py"),
-                "final_extension.py": _sha(ROOT / "src" / "research_pipeline" / "experiments/six_scene/confirmatory.py"),
-                "scheduling.py": _sha(ROOT / "src" / "research_pipeline" / "scheduling/region_selection.py"),
-                "targeted_validation.py": _sha(Path(__file__).resolve()),
-                "targeted_analysis.py": _sha(ROOT / "src" / "research_pipeline" / "experiments/diagnostics/targeted_analysis.py"),
-                "targeted_reporting.py": _sha(ROOT / "src" / "research_pipeline" / "experiments/diagnostics/targeted_reporting.py"),
-                "targeted_reference.py": _sha(ROOT / "src" / "research_pipeline" / "experiments/diagnostics/targeted_reference.py")
+                "dataset_generation.py": sha256_file(ROOT / "src" / "research_pipeline" / "data/generation.py"),
+                "falcor_reference_capture.py": sha256_file(ROOT / "src" / "research_pipeline" / "data/falcor_capture.py"),
+                "streaming_worker.py": sha256_file(ROOT / "src" / "research_pipeline" / "workers/streaming.py"),
+                "final_extension.py": sha256_file(
+                    ROOT / "src" / "research_pipeline" / "experiments/six_scene/confirmatory.py"
+                ),
+                "scheduling.py": sha256_file(ROOT / "src" / "research_pipeline" / "scheduling/region_selection.py"),
+                "targeted_validation.py": sha256_file(Path(__file__).resolve()),
+                "targeted_analysis.py": sha256_file(
+                    ROOT / "src" / "research_pipeline" / "experiments/diagnostics/targeted_analysis.py"
+                ),
+                "targeted_reporting.py": sha256_file(
+                    ROOT / "src" / "research_pipeline" / "experiments/diagnostics/targeted_reporting.py"
+                ),
+                "targeted_reference.py": sha256_file(
+                    ROOT / "src" / "research_pipeline" / "experiments/diagnostics/targeted_reference.py"
+                ),
             }
-            schedule_fields_missing = ("frame_spp_schedule" not in protocol["phase2"] or
-                                       "frame_spp_schedule" not in protocol["phase3"])
+            schedule_fields_missing = (
+                "frame_spp_schedule" not in protocol["phase2"]
+                or "frame_spp_schedule" not in protocol["phase3"]
+            )
 
             if protocol.get("renderer_code_sha256") != current_code_hashes or schedule_fields_missing:
                 protocol["phase2"]["frame_spp_schedule"] = (
                     "Only selected frames are rendered at 256 SPP; uncaptured timeline frames are advanced "
                     "at 1 SPP to preserve the original camera/lighting path."
                 )
-                protocol["phase3"]["frame_spp_schedule"] = "For 64-SPP reference batches, frames 24-39 are rendered at 64 SPP; uncaptured timeline frames are advanced at 1 SPP."
+                protocol["phase3"]["frame_spp_schedule"] = (
+                    "For 64-SPP reference batches, frames 24-39 are rendered "
+                    "at 64 SPP; uncaptured timeline frames are advanced at 1 SPP."
+                )
                 protocol.setdefault("pre_execution_amendments", []).append({
-                    "amended_utc": _utc(),
+                    "amended_utc": utc_now(),
                 })
                 protocol["renderer_code_sha256"] = current_code_hashes
-                protocol["protocol_body_sha256"] = _canonical_hash(
+                protocol["protocol_body_sha256"] = canonical_digest(
                     {k: v for k, v in protocol.items() if k not in {"protocol_body_sha256", "protocol_sha256"}},
                 )
                 protocol.pop("protocol_sha256", None)
-                _write_json(PROTOCOL_PATH, protocol)
-                protocol_sha = _sha(PROTOCOL_PATH)
+                write_json(PROTOCOL_PATH, protocol)
+                protocol_sha = sha256_file(PROTOCOL_PATH)
                 history_path = META / "protocol_lock_history.json"
-                history = json.loads(history_path.read_text(encoding="utf-8")) if history_path.is_file() else {"locks": []}
+                history = (
+                    json.loads(history_path.read_text(encoding="utf-8"))
+                    if history_path.is_file()
+                    else {"locks": []}
+                )
                 history["locks"].append({
-                    "archived_utc": _utc(), "lock": lock,
+                    "archived_utc": utc_now(),
+                    "lock": lock,
                 })
-                _write_json(history_path, history)
+                write_json(history_path, history)
                 lock.update({
                     "protocol_sha256": protocol_sha,
                     "protocol_body_sha256": protocol["protocol_body_sha256"],
-                    "design_fingerprint": hashlib.sha256((protocol_sha + protocol["config_sha256"]).encode("ascii")).hexdigest(),
-                    "amended_utc": _utc(), "amendment_before_any_experiment": True
+                    "design_fingerprint": hashlib.sha256(
+                        (protocol_sha + protocol["config_sha256"]).encode("ascii")
+                    ).hexdigest(),
+                    "amended_utc": utc_now(),
+                    "amendment_before_any_experiment": True,
                 })
-                _write_json(LOCK_PATH, lock)
-                _write_json(META / "targeted_plan_hashes.json", {
-                    "protocol": _sha(PROTOCOL_PATH),
-                    "config": _sha(Path(protocol["config_path"])), "lock": _sha(LOCK_PATH),
+                write_json(LOCK_PATH, lock)
+                write_json(META / "targeted_plan_hashes.json", {
+                    "protocol": sha256_file(PROTOCOL_PATH),
+                    "config": sha256_file(Path(protocol["config_path"])), "lock": sha256_file(LOCK_PATH),
                     "feature_predictor_model": protocol["phase3"]["feature_predictor"]["model_sha256"],
                     "renderer_code": protocol["renderer_code_sha256"]
                 })
 
         return {
             "status": "DRY_RUN_LOCKED", "experiment_id": EXPERIMENT_ID,
-            "protocol": str(PROTOCOL_PATH.resolve()), "protocol_sha256": _sha(PROTOCOL_PATH),
+            "protocol": str(PROTOCOL_PATH.resolve()), "protocol_sha256": sha256_file(PROTOCOL_PATH),
             "design_fingerprint": lock["design_fingerprint"],
             "selected_high_spp_frames": len(protocol["phase2"]["frames"]),
             "heldout_states": protocol["phase3"]["total_states"],
@@ -535,11 +604,11 @@ def write_plan() -> dict:
     config["oidn"]["regional_halo_each_side_pixels"] = [48]
     config["oidn"]["process_repetitions"] = 10
     config_path = META / "targeted_validation_config.json"
-    _write_json(config_path, config)
+    write_json(config_path, config)
     protocol["config_path"] = str(config_path.resolve())
-    protocol["config_sha256"] = _sha(config_path)
-    _write_json(PROTOCOL_PATH, protocol)
-    protocol_sha = _sha(PROTOCOL_PATH)
+    protocol["config_sha256"] = sha256_file(config_path)
+    write_json(PROTOCOL_PATH, protocol)
+    protocol_sha = sha256_file(PROTOCOL_PATH)
     lock = {
         "schema": "targeted_validation_protocol_lock_v1",
         "status": "LOCKED_BEFORE_NEW_REFERENCE_RENDERING",
@@ -547,16 +616,18 @@ def write_plan() -> dict:
         "protocol_body_sha256": protocol["protocol_body_sha256"],
         "config_sha256": protocol["config_sha256"],
         "design_fingerprint": hashlib.sha256((protocol_sha + protocol["config_sha256"]).encode("ascii")).hexdigest(),
-        "locked_utc": _utc(), "original_results_modified": False
+        "locked_utc": utc_now(), "original_results_modified": False
     }
-    _write_json(LOCK_PATH, lock)
-    _write_json(META / "targeted_plan_hashes.json", {
-        "protocol": _sha(PROTOCOL_PATH),
-        "config": _sha(config_path), "lock": _sha(LOCK_PATH), "feature_predictor_model": protocol["phase3"]["feature_predictor"]["model_sha256"]
+    write_json(LOCK_PATH, lock)
+    write_json(META / "targeted_plan_hashes.json", {
+        "protocol": sha256_file(PROTOCOL_PATH),
+        "config": sha256_file(config_path),
+        "lock": sha256_file(LOCK_PATH),
+        "feature_predictor_model": protocol["phase3"]["feature_predictor"]["model_sha256"],
     })
     return {
         "status": "DRY_RUN_LOCKED", "experiment_id": EXPERIMENT_ID,
-        "protocol": str(PROTOCOL_PATH.resolve()), "protocol_sha256": _sha(PROTOCOL_PATH),
+        "protocol": str(PROTOCOL_PATH.resolve()), "protocol_sha256": sha256_file(PROTOCOL_PATH),
         "design_fingerprint": lock["design_fingerprint"],
         "selected_high_spp_frames": len(protocol["phase2"]["frames"]),
         "heldout_states": protocol["phase3"]["total_states"],
@@ -587,7 +658,11 @@ def _refresh_pre_result_protocol_lock(marker: dict) -> dict:
             if checkpoint.get("units") or checkpoint.get("completed_or_reused"):
                 raise RuntimeError("Cannot revise the protocol after a valid unit has completed")
 
-    for path in (OUT / "datasets" / "reference_robustness").rglob("*.exr") if (OUT / "datasets" / "reference_robustness").exists() else []:
+    reference_output = OUT / "datasets" / "reference_robustness"
+    reference_images = (
+        reference_output.rglob("*.exr") if reference_output.exists() else ()
+    )
+    for path in reference_images:
         if "failed_preflight_attempts" not in path.parts:
             raise RuntimeError(f"A targeted EXR exists; do not refresh the protocol after result inspection: {path}")
 
@@ -612,10 +687,12 @@ def _refresh_pre_result_protocol_lock(marker: dict) -> dict:
         "core_runtime.py": "core/runtime.py",
         "core_worker_execution.py": "core/worker_execution.py",
     }
-    current_hashes = {name: _sha(ROOT / "src" / "research_pipeline" / path)
-                      for name, path in code_files.items()}
-    current_hashes["research.py"] = _sha(ROOT / "research.py")
-    current_hashes["test_targeted_validation.py"] = _sha(ROOT / "tests" / "test_targeted_validation.py")
+    current_hashes = {
+        name: sha256_file(ROOT / "src" / "research_pipeline" / path)
+        for name, path in code_files.items()
+    }
+    current_hashes["research.py"] = sha256_file(ROOT / "research.py")
+    current_hashes["test_targeted_validation.py"] = sha256_file(ROOT / "tests" / "test_targeted_validation.py")
     protocol_changed = False
     required_status = "LOCKED_AFTER_FAILED_TECHNICAL_ATTEMPT_BEFORE_VALID_RESULTS"
 
@@ -626,7 +703,10 @@ def _refresh_pre_result_protocol_lock(marker: dict) -> dict:
     for spec in protocol.get("phase3", {}).get("trajectories", []):
         if "references" in spec:
             spec["planned_seed_ids_not_used"] = spec.pop("references")
-            spec["reference_rng_policy"] = "PathTracer frameCount ranges are recorded per pose; planned fixed-seed IDs are not used by AccumulatePass capture."
+            spec["reference_rng_policy"] = (
+                "PathTracer frameCount ranges are recorded per pose; planned "
+                "fixed-seed IDs are not used by AccumulatePass capture."
+            )
             protocol_changed = True
 
     if protocol.get("renderer_code_sha256") == current_hashes and not protocol_changed:
@@ -639,39 +719,39 @@ def _refresh_pre_result_protocol_lock(marker: dict) -> dict:
     history_path = META / "protocol_lock_history.json"
     history = json.loads(history_path.read_text(encoding="utf-8")) if history_path.is_file() else {"locks": []}
     history.setdefault("locks", []).append({
-        "archived_utc": _utc(), "lock": lock,
+        "archived_utc": utc_now(), "lock": lock,
 
     })
     protocol.setdefault("pre_execution_amendments", []).append({
-        "amended_utc": _utc(),
+        "amended_utc": utc_now(),
         "previous_renderer_code_sha256": protocol.get("renderer_code_sha256"),
         "renderer_code_sha256": current_hashes
     })
     protocol["renderer_code_sha256"] = current_hashes
-    protocol["protocol_body_sha256"] = _canonical_hash(
+    protocol["protocol_body_sha256"] = canonical_digest(
         {k: v for k, v in protocol.items() if k not in {"protocol_body_sha256", "protocol_sha256"}},
     )
-    _write_json(PROTOCOL_PATH, protocol)
-    new_sha = _sha(PROTOCOL_PATH)
+    write_json(PROTOCOL_PATH, protocol)
+    new_sha = sha256_file(PROTOCOL_PATH)
     new_lock = {
         **lock, "protocol_sha256": new_sha,
         "status": protocol["status"],
         "protocol_body_sha256": protocol["protocol_body_sha256"],
         "design_fingerprint": hashlib.sha256((new_sha + lock["config_sha256"]).encode("ascii")).hexdigest(),
-        "amended_utc": _utc()
+        "amended_utc": utc_now()
     }
-    _write_json(LOCK_PATH, new_lock)
+    write_json(LOCK_PATH, new_lock)
     marker["protocol_sha256"] = new_sha
     marker["design_fingerprint"] = new_lock["design_fingerprint"]
     marker.setdefault("protocol_amendments", []).append({
         "old_protocol_sha256": lock["protocol_sha256"],
-        "new_protocol_sha256": new_sha, "amended_utc": _utc()
+        "new_protocol_sha256": new_sha, "amended_utc": utc_now()
     })
-    _write_json(OUT / "checkpoints" / "execution_started.json", marker)
-    _write_json(history_path, history)
-    _write_json(META / "targeted_plan_hashes.json", {
+    write_json(OUT / "checkpoints" / "execution_started.json", marker)
+    write_json(history_path, history)
+    write_json(META / "targeted_plan_hashes.json", {
         "protocol": new_sha,
-        "config": _sha(Path(protocol["config_path"])), "lock": _sha(LOCK_PATH),
+        "config": sha256_file(Path(protocol["config_path"])), "lock": sha256_file(LOCK_PATH),
         "feature_predictor_model": protocol["phase3"]["feature_predictor"]["model_sha256"],
         "renderer_code": current_hashes
     })
@@ -688,7 +768,7 @@ def _load_locked() -> tuple[dict, dict, dict]:
     config_path = Path(protocol["config_path"])
     config = json.loads(config_path.read_text(encoding="utf-8"))
 
-    if _sha(PROTOCOL_PATH) != lock["protocol_sha256"] or _sha(config_path) != lock["config_sha256"]:
+    if sha256_file(PROTOCOL_PATH) != lock["protocol_sha256"] or sha256_file(config_path) != lock["config_sha256"]:
         raise ValueError("Targeted validation protocol or configuration hash changed after lock")
 
     allowed_status = {
@@ -707,7 +787,7 @@ def _mark_execution_started(stage: str) -> None:
     path = OUT / "checkpoints" / "execution_started.json"
     existing = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {
         "schema": "targeted_validation_execution_started_v1", "experiment_id": EXPERIMENT_ID,
-        "started_utc": _utc(), "protocol_sha256": lock["protocol_sha256"],
+        "started_utc": utc_now(), "protocol_sha256": lock["protocol_sha256"],
         "design_fingerprint": lock["design_fingerprint"], "stages": [], "status": "EXECUTION_STARTED"
     }
 
@@ -715,7 +795,7 @@ def _mark_execution_started(stage: str) -> None:
         prior = existing
         existing = {
             "schema": "targeted_validation_execution_started_v1", "experiment_id": EXPERIMENT_ID,
-            "started_utc": _utc(), "protocol_sha256": lock["protocol_sha256"],
+            "started_utc": utc_now(), "protocol_sha256": lock["protocol_sha256"],
             "design_fingerprint": lock["design_fingerprint"], "stages": [], "status": "EXECUTION_STARTED",
             "preflight_failures": prior.get("preflight_failures", []),
             "execution_failures": prior.get("execution_failures", []),
@@ -725,11 +805,16 @@ def _mark_execution_started(stage: str) -> None:
     if existing.get("protocol_sha256") != lock["protocol_sha256"]:
         raise ValueError("Cannot change the protocol after any targeted experiment has started")
 
-    if stage not in existing["stages"]:
-        existing["stages"].append(stage)
+    stages = existing.get("stages")
+    if not isinstance(stages, list):
+        stages = []
+        existing["stages"] = stages
 
-    existing["last_stage_start_utc"] = _utc()
-    _write_json(path, existing)
+    if stage not in stages:
+        stages.append(stage)
+
+    existing["last_stage_start_utc"] = utc_now()
+    write_json(path, existing)
 
 
 def _record_preflight_no_renderer(stage: str, unit_id: str, error: str) -> None:
@@ -737,19 +822,20 @@ def _record_preflight_no_renderer(stage: str, unit_id: str, error: str) -> None:
     path = OUT / "checkpoints" / "execution_started.json"
     marker = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {
         "schema": "targeted_validation_execution_started_v1", "experiment_id": EXPERIMENT_ID,
-        "started_utc": _utc(), "stages": []
+        "started_utc": utc_now(), "stages": []
     }
-    failures: list[dict[str, Any]] = list(marker.get("preflight_failures", []))
+    prior_failures = marker.get("preflight_failures", [])
+    failures = [item for item in prior_failures if isinstance(item, dict)] if isinstance(prior_failures, list) else []
 
     if not any(item.get("unit_id") == unit_id and item.get("error") == error for item in failures):
         failures.append(
-            {"time_utc": _utc(), "stage": stage, "unit_id": unit_id, "error": error, "renderer_launched": False, "gpu_work_started": False},
+            {"time_utc": utc_now(), "stage": stage, "unit_id": unit_id, "error": error, "renderer_launched": False, "gpu_work_started": False},
         )
 
     marker.update(
         {"status": "EXECUTION_READY_AFTER_FAILED_TECHNICAL_ATTEMPT", "preflight_failures": failures},
     )
-    _write_json(path, marker)
+    write_json(path, marker)
 
 
 def _record_execution_failure(stage: str, unit_id: str, error: str) -> None:
@@ -757,10 +843,10 @@ def _record_execution_failure(stage: str, unit_id: str, error: str) -> None:
     marker = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
     failures: list[dict[str, Any]] = list(marker.get("execution_failures", []))
     failures.append(
-        {"time_utc": _utc(), "stage": stage, "unit_id": unit_id, "error": error, "renderer_may_have_started": True},
+        {"time_utc": utc_now(), "stage": stage, "unit_id": unit_id, "error": error, "renderer_may_have_started": True},
     )
     marker.update({"status": "EXECUTION_FAILED", "execution_failures": failures})
-    _write_json(path, marker)
+    write_json(path, marker)
 
 
 def _amend_protocol_after_failed_reference_attempt() -> dict:
@@ -807,7 +893,7 @@ def _amend_protocol_after_failed_reference_attempt() -> dict:
         "targeted_reporting.py": "experiments/diagnostics/targeted_reporting.py",
         "targeted_reference.py": "experiments/diagnostics/targeted_reference.py",
     }
-    code_hashes = {name: _sha(ROOT / "src" / "research_pipeline" / path)
+    code_hashes = {name: sha256_file(ROOT / "src" / "research_pipeline" / path)
                    for name, path in root_codes.items()}
     protocol["phase2"]["samples_per_pathtracer_frame"] = 16
     protocol["phase2"]["frames_per_reference_batch"] = 16
@@ -854,42 +940,42 @@ def _amend_protocol_after_failed_reference_attempt() -> dict:
     totals["heldout_reference_spp_frames"] = 64 * 128
     protocol["renderer_code_sha256"] = code_hashes
     protocol.setdefault("pre_execution_amendments", []).append({
-        "amended_utc": _utc(),
+        "amended_utc": utc_now(),
         "prior_attempt": failed_units[0],
         "valid_new_images_before_amendment": 0,
         "original_files_modified": False
     })
-    protocol["protocol_body_sha256"] = _canonical_hash(
+    protocol["protocol_body_sha256"] = canonical_digest(
         {k: v for k, v in protocol.items() if k not in {"protocol_body_sha256", "protocol_sha256"}},
     )
-    _write_json(PROTOCOL_PATH, protocol)
-    new_protocol_sha = _sha(PROTOCOL_PATH)
+    write_json(PROTOCOL_PATH, protocol)
+    new_protocol_sha = sha256_file(PROTOCOL_PATH)
     history_path = META / "protocol_lock_history.json"
     history = json.loads(history_path.read_text(encoding="utf-8")) if history_path.is_file() else {"locks": []}
     history.setdefault("locks", []).append({
-        "archived_utc": _utc(), "lock": old_lock,
+        "archived_utc": utc_now(), "lock": old_lock,
     })
-    _write_json(history_path, history)
+    write_json(history_path, history)
     new_lock = {
         **old_lock, "protocol_sha256": new_protocol_sha,
         "protocol_body_sha256": protocol["protocol_body_sha256"],
         "design_fingerprint": hashlib.sha256((new_protocol_sha + protocol["config_sha256"]).encode("ascii")).hexdigest(),
         "status": "LOCKED_AFTER_FAILED_TECHNICAL_ATTEMPT_BEFORE_VALID_RESULTS",
-        "amended_utc": _utc()
+        "amended_utc": utc_now()
     }
-    _write_json(LOCK_PATH, new_lock)
+    write_json(LOCK_PATH, new_lock)
     marker.setdefault("protocol_amendments", []).append({
         "old_protocol_sha256": old_lock["protocol_sha256"],
         "new_protocol_sha256": new_protocol_sha, "old_design_fingerprint": old_lock["design_fingerprint"],
-        "new_design_fingerprint": new_lock["design_fingerprint"], "amended_utc": _utc()
+        "new_design_fingerprint": new_lock["design_fingerprint"], "amended_utc": utc_now()
     })
     marker["protocol_sha256"] = new_protocol_sha
     marker["design_fingerprint"] = new_lock["design_fingerprint"]
     marker["status"] = "EXECUTION_READY_AFTER_FAILED_TECHNICAL_ATTEMPT"
-    _write_json(marker_path, marker)
-    _write_json(META / "targeted_plan_hashes.json", {
+    write_json(marker_path, marker)
+    write_json(META / "targeted_plan_hashes.json", {
         "protocol": new_protocol_sha,
-        "config": _sha(Path(protocol["config_path"])), "lock": _sha(LOCK_PATH),
+        "config": sha256_file(Path(protocol["config_path"])), "lock": sha256_file(LOCK_PATH),
         "feature_predictor_model": protocol["phase3"]["feature_predictor"]["model_sha256"],
         "renderer_code": code_hashes
     })
@@ -916,19 +1002,20 @@ def _archive_incomplete_unit(output_dir: Path, unit_id: str) -> dict | None:
     archive_root.mkdir(parents=True, exist_ok=True)
     archive = archive_root / f"{unit_id}_{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')}"
     output_dir.rename(archive)
+    archived_files: list[dict[str, Any]] = []
     record = {
         "unit_id": unit_id, "archived_path": str(archive.resolve()),
-        "archived_utc": _utc(),
-        "files": []
+        "archived_utc": utc_now(),
+        "files": archived_files
     }
 
     for path in archive.rglob("*"):
         if path.is_file():
-            record["files"].append(
-                {"path": str(path.resolve()), "sha256": _sha(path), "size": path.stat().st_size},
+            archived_files.append(
+                {"path": str(path.resolve()), "sha256": sha256_file(path), "size": path.stat().st_size},
             )
 
-    _write_json(archive / "archive_manifest.json", record)
+    write_json(archive / "archive_manifest.json", record)
     return record
 
 
@@ -938,7 +1025,7 @@ def _capture_accumulated_reference_poses(*, unit_id: str, scene_path: Path,
                                          validation_filename: str = "capture_validation.json") -> dict:
     """Capture two independent accumulated PathTracer batches for each fixed pose."""
 
-    runtime_bin, mogwai, native_script = _runtime_paths()
+    runtime_bin, mogwai, native_script = runtime_paths()
     width, height = int(source_capture_config["width"]), int(source_capture_config["height"])
 
     if width <= 0 or height <= 0:
@@ -973,7 +1060,7 @@ def _capture_accumulated_reference_poses(*, unit_id: str, scene_path: Path,
     run_id = f"{experiment_id}_{unit_id}_accumulated"
     config_path = output_dir / "capture_config.json"
     prefix = f"targeted_{unit_id}"
-    config = {
+    config: dict[str, Any] = {
         "schema": "targeted_accumulated_reference_capture_v1",
         "run_id": run_id, "project_root": str(ROOT),
         "scene_path": str(scene_path.resolve()), "scene": str(scene_path.resolve()),
@@ -998,7 +1085,10 @@ def _capture_accumulated_reference_poses(*, unit_id: str, scene_path: Path,
             "pose_source_frames": [int(row["frame"]) for row in poses],
             "samples_per_pathtracer_frame": 16,
             "samples_per_batch": int(frames_per_batch) * 16,
-            "sample_seed_policy": "PathTracer frameCount; two disjoint consecutive seed ranges per pose; global capture frame = PathTracer frameCount + 1"
+            "sample_seed_policy": (
+                "PathTracer frameCount; two disjoint consecutive seed ranges per "
+                "pose; global capture frame = PathTracer frameCount + 1"
+            ),
         },
     }
 
@@ -1013,7 +1103,7 @@ def _capture_accumulated_reference_poses(*, unit_id: str, scene_path: Path,
             "sample_seed_range_policy": "preserve the two 16-pass batches as disjoint frameCount ranges; exclude two non-accumulated settle frames",
         }
 
-    _write_json(config_path, config)
+    write_json(config_path, config)
     env = os.environ.copy()
     env["REGION_RESEARCH_FALCOR_CONFIG"] = str(config_path.resolve())
     env["REGION_RESEARCH_PROJECT_ROOT"] = str(ROOT)
@@ -1024,7 +1114,7 @@ def _capture_accumulated_reference_poses(*, unit_id: str, scene_path: Path,
         if not animation_path:
             raise ValueError("Animated reference capture requires a pre-generated retimed USD animation asset")
 
-        animation_path = Path(animation_path)
+        animation_path = Path(str(animation_path))
 
         if not animation_path.is_absolute():
             animation_path = ROOT / animation_path
@@ -1033,7 +1123,7 @@ def _capture_accumulated_reference_poses(*, unit_id: str, scene_path: Path,
         env["REGION_RESEARCH_SCENE_ANIMATION_USDA"] = str(animation_path)
         config["scene_animation_usda"] = str(animation_path)
 
-    _write_json(config_path, config)
+    write_json(config_path, config)
     env["OPENCV_IO_ENABLE_OPENEXR"] = "1"
     env["PATH"] = str(runtime_bin) + os.pathsep + env.get("PATH", "")
     stdout_path, stderr_path = logs_dir / "mogwai.stdout.log", logs_dir / "mogwai.stderr.log"
@@ -1045,9 +1135,9 @@ def _capture_accumulated_reference_poses(*, unit_id: str, scene_path: Path,
     ]
     started: dict[str, Any] = {
         "schema": "targeted_accumulated_reference_started_v1", "run_id": run_id,
-        "command": command, "started_utc": _utc(), "config_sha256": _sha(config_path), "pid": None
+        "command": command, "started_utc": utc_now(), "config_sha256": sha256_file(config_path), "pid": None
     }
-    _write_json(output_dir / "started.json", started)
+    write_json(output_dir / "started.json", started)
     gpu_before = nvidia_snapshot()
     start_ns = time.perf_counter_ns()
     creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
@@ -1062,7 +1152,7 @@ def _capture_accumulated_reference_poses(*, unit_id: str, scene_path: Path,
             creationflags=creationflags,
         )
         started["pid"] = process.pid
-        _write_json(output_dir / "started.json", started)
+        write_json(output_dir / "started.json", started)
 
         try:
             returncode = process.wait(timeout=14400)
@@ -1080,10 +1170,10 @@ def _capture_accumulated_reference_poses(*, unit_id: str, scene_path: Path,
     elapsed = (time.perf_counter_ns() - start_ns) / 1e9
     finish = {
         "schema": "targeted_accumulated_reference_finished_v1", "run_id": run_id,
-        "returncode": int(returncode), "elapsed_seconds": elapsed, "finished_utc": _utc(),
+        "returncode": int(returncode), "elapsed_seconds": elapsed, "finished_utc": utc_now(),
         "gpu_before": gpu_before, "gpu_after": nvidia_snapshot()
     }
-    _write_json(output_dir / "finished.json", finish)
+    write_json(output_dir / "finished.json", finish)
 
     if returncode != 0:
         raise RuntimeError(
@@ -1118,7 +1208,7 @@ def _capture_accumulated_reference_poses(*, unit_id: str, scene_path: Path,
             if any(not path.is_file() for path in guide_paths):
                 raise FileNotFoundError(f"Missing accumulated-reference alignment guide {role}: {guide_paths}")
 
-            guides[role] = {batch: {"path": str(path.resolve()), "sha256": _sha(path), "captured_runtime_frame": frame}
+            guides[role] = {batch: {"path": str(path.resolve()), "sha256": sha256_file(path), "captured_runtime_frame": frame}
                             for batch, path, frame in zip(("batch_a", "batch_b"), guide_paths, guide_frames)}
 
         seed_start = (pose_index * runtime_span + warmup_frames
@@ -1128,13 +1218,13 @@ def _capture_accumulated_reference_poses(*, unit_id: str, scene_path: Path,
             "schedule_frame": int(pose.get("schedule_frame", pose["frame"])),
             "global_capture_frame_offset": 1,
             "batch_a": {
-                "path": str(paths[0].resolve()), "sha256": _sha(paths[0]),
+                "path": str(paths[0].resolve()), "sha256": sha256_file(paths[0]),
                 "captured_runtime_frame": first_frame,
                 "pathtracer_framecount_seeds": list(range(seed_start, seed_start + frames_per_batch)),
                 "samples_per_pixel": frames_per_batch * 16
             },
             "batch_b": {
-                "path": str(paths[1].resolve()), "sha256": _sha(paths[1]),
+                "path": str(paths[1].resolve()), "sha256": sha256_file(paths[1]),
                 "captured_runtime_frame": second_frame,
                 "pathtracer_framecount_seeds": list(range(seed_start + frames_per_batch, seed_start + frames_per_pose)),
                 "samples_per_pixel": frames_per_batch * 16
@@ -1145,27 +1235,27 @@ def _capture_accumulated_reference_poses(*, unit_id: str, scene_path: Path,
     validation = {
         "schema": "targeted_accumulated_reference_validation_v1",
         "status": "COMPLETE", "run_id": run_id, "config_path": str(config_path.resolve()),
-        "config_sha256": _sha(config_path), "native_script": str(native_script.resolve()),
-        "native_script_sha256": _sha(native_script), "executable": str(mogwai.resolve()),
-        "executable_sha256": _sha(mogwai), "scene_path": str(scene_path.resolve()),
-        "scene_sha256": _sha(scene_path), "pathtracer_spp_per_frame": 16,
+        "config_sha256": sha256_file(config_path), "native_script": str(native_script.resolve()),
+        "native_script_sha256": sha256_file(native_script), "executable": str(mogwai.resolve()),
+        "executable_sha256": sha256_file(mogwai), "scene_path": str(scene_path.resolve()),
+        "scene_sha256": sha256_file(scene_path), "pathtracer_spp_per_frame": 16,
         "accumulation_pass": "Falcor AccumulatePass, SingleCompensated, fixed pose per batch",
         "animated_scene_pose_freeze": animated_pose_freeze,
         "animated_scene_clock": config.get("clock"),
         "scene_animation_usda": config.get("scene_animation_usda"),
-        "scene_animation_usda_sha256": (_sha(Path(config["scene_animation_usda"]))
+        "scene_animation_usda_sha256": (sha256_file(Path(str(config["scene_animation_usda"])))
                                         if config.get("scene_animation_usda") else None),
         "captures": captures, "elapsed_seconds": elapsed,
         "log_spp_clamp_warning": any("must be in the range [1, 16]" in line for line in falcor_log.read_text(errors="ignore").splitlines()),
-        "outputs_sha256": {str(path.resolve()): _sha(path) for path in images_dir.glob("*.exr")}
+        "outputs_sha256": {str(path.resolve()): sha256_file(path) for path in images_dir.glob("*.exr")}
     }
     validation_path = output_dir / validation_filename
-    _write_json(validation_path, validation)
+    write_json(validation_path, validation)
     return {
         "status": "COMPLETE", "run_id": run_id,
         "capture_validation": str(validation_path.resolve()),
-        "capture_validation_sha256": _sha(validation_path), "captures": captures,
-        "elapsed_seconds": elapsed, "config_sha256": _sha(config_path),
+        "capture_validation_sha256": sha256_file(validation_path), "captures": captures,
+        "elapsed_seconds": elapsed, "config_sha256": sha256_file(config_path),
         "capture_output_count": len(list(images_dir.glob("*.exr")))
     }
 
@@ -1189,7 +1279,7 @@ def _heldout_source_records(
         source_dir = Path(spec["source_capture_dir"]).resolve(strict=True)
         config_path = source_dir / "capture_config.json"
 
-        if _sha(config_path) != spec["source_capture_config_sha256"]:
+        if sha256_file(config_path) != spec["source_capture_config_sha256"]:
             raise ValueError(f"Held-out source capture config hash changed: {config_path}")
 
         config = json.loads(config_path.read_text(encoding="utf-8"))
@@ -1206,11 +1296,14 @@ def _heldout_source_records(
         if [int(x) for x in validation.get("frames", [])] != list(map(int, spec["frames"])):
             raise ValueError(f"Held-out source frames do not match protocol: {source_dir}")
 
-        if _sha(validation_path) != _sha(source_dir / "capture_validation.json"):
+        if sha256_file(validation_path) != sha256_file(source_dir / "capture_validation.json"):
             raise ValueError(f"Unable to verify held-out capture validation: {validation_path}")
 
-        record_by_key = {(int(row["frame"]), row["node"], row["output"]): row
-                         for row in validation.get("files", [])}
+        record_by_key: dict[tuple[int, str, str], dict[str, Any]] = {
+            (int(row["frame"]), str(row["node"]), str(row["output"])): row
+            for row in validation.get("files", [])
+            if isinstance(row, dict)
+        }
         file_records = {}
 
         for frame in spec["frames"]:
@@ -1224,12 +1317,12 @@ def _heldout_source_records(
             ):
                 file_record = record_by_key.get((int(frame), node, out_name))
 
-                if not file_record:
+                if file_record is None:
                     raise ValueError(f"Missing validated source {role} at {spec['dataset_id']}/f{frame}")
 
                 path = Path(file_record["path"]).resolve(strict=True)
 
-                if _sha(path) != file_record["sha256"]:
+                if sha256_file(path) != file_record["sha256"]:
                     raise ValueError(f"Source image hash mismatch: {path}")
 
                 row[role] = path
@@ -1238,15 +1331,15 @@ def _heldout_source_records(
 
         return config, file_records, {
             "capture_config": str(config_path.resolve()),
-            "capture_config_sha256": _sha(config_path), "capture_validation": str(validation_path.resolve()),
-            "capture_validation_sha256": _sha(validation_path), "source_capture_dir": str(source_dir)
+            "capture_config_sha256": sha256_file(config_path), "capture_validation": str(validation_path.resolve()),
+            "capture_validation_sha256": sha256_file(validation_path), "source_capture_dir": str(source_dir)
         }
 
-    runtime_bin, mogwai, native_script = _runtime_paths()
+    runtime_bin, mogwai, native_script = runtime_paths()
     source_root = OUT / "datasets" / "heldout_source_inputs" / spec["dataset_id"]
 
     if source_root.exists():
-        archived = _archive_incomplete_unit(source_root, f"{spec['dataset_id']}_source_input")
+        _archive_incomplete_unit(source_root, f"{spec['dataset_id']}_source_input")
 
     source_root.mkdir(parents=True, exist_ok=False)
     job = {
@@ -1263,7 +1356,11 @@ def _heldout_source_records(
     config_path = Path(capture["run_dir"]) / "capture_config.json"
     validation_path = Path(capture["capture_validation"])
     config = json.loads(config_path.read_text(encoding="utf-8"))
-    records = {(int(row["frame"]), row["node"], row["output"]): row for row in capture["files"]}
+    records: dict[tuple[int, str, str], dict[str, Any]] = {
+        (int(row["frame"]), str(row["node"]), str(row["output"])): row
+        for row in capture["files"]
+        if isinstance(row, dict)
+    }
     file_records = {}
 
     for frame in spec["frames"]:
@@ -1277,12 +1374,12 @@ def _heldout_source_records(
         ):
             record = records.get((int(frame), node, out_name))
 
-            if not record:
+            if record is None:
                 raise ValueError(f"New held-out capture is missing {role} at frame {frame}")
 
             path = Path(record["path"]).resolve(strict=True)
 
-            if _sha(path) != record["sha256"]:
+            if sha256_file(path) != record["sha256"]:
                 raise ValueError(f"New held-out input capture artifact hash mismatch: {path}")
 
             row[role] = path
@@ -1290,22 +1387,22 @@ def _heldout_source_records(
         file_records[str(frame)] = row
 
     provenance = {
-        "capture_config": str(config_path.resolve()), "capture_config_sha256": _sha(config_path),
-        "capture_validation": str(validation_path.resolve()), "capture_validation_sha256": _sha(validation_path),
+        "capture_config": str(config_path.resolve()), "capture_config_sha256": sha256_file(config_path),
+        "capture_validation": str(validation_path.resolve()), "capture_validation_sha256": sha256_file(validation_path),
         "source_capture_dir": capture["run_dir"], "generated_input_seed": int(spec["input_seed"])
     }
     return config, file_records, provenance
 
 
-def _generate_one_heldout_dataset(spec: dict, protocol: dict) -> dict:
+def _generate_one_heldout_dataset(spec: dict) -> dict:
     output = Path(spec["output_dir"])
 
     if validate_existing_dataset(output):
         manifest = json.loads((output / "input_manifest.json").read_text(encoding="utf-8"))
         return {
             "status": "REUSED", "dataset_id": spec["dataset_id"],
-            "output_dir": str(output.resolve()), "input_manifest_sha256": _sha(output / "input_manifest.json"),
-            "generation_complete_sha256": _sha(output / "generation_complete.json"),
+            "output_dir": str(output.resolve()), "input_manifest_sha256": sha256_file(output / "input_manifest.json"),
+            "generation_complete_sha256": sha256_file(output / "generation_complete.json"),
             "frame_count": len(manifest["frames"])
         }
 
@@ -1315,7 +1412,6 @@ def _generate_one_heldout_dataset(spec: dict, protocol: dict) -> dict:
     output.mkdir(parents=True, exist_ok=False)
     input_dir = output / "inputs"
     input_dir.mkdir()
-    native_paths = protocol["renderer_paths"]
     source_config, source_files, source_provenance = _heldout_source_records(spec)
     scene_path = Path(spec["scene_path"]).resolve(strict=True)
     capture_dir = OUT / "datasets" / "heldout_reference_captures" / spec["dataset_id"]
@@ -1335,7 +1431,7 @@ def _generate_one_heldout_dataset(spec: dict, protocol: dict) -> dict:
         capture = json.loads(Path(capture["capture_validation"]).read_text(encoding="utf-8"))
 
     capture_validation_path = Path(capture_dir) / "capture_validation.json"
-    capture_validation_sha = _sha(capture_validation_path)
+    capture_validation_sha = sha256_file(capture_validation_path)
     alignment_records, frame_manifest, artifact_hashes = [], {}, {}
 
     for frame in map(int, spec["frames"]):
@@ -1356,7 +1452,7 @@ def _generate_one_heldout_dataset(spec: dict, protocol: dict) -> dict:
 
             per_frame_alignment[role] = {
                 "exact_pixel_match": True, "max_abs": max_abs,
-                "input_sha256": _sha(source[role]), "reference_guide_sha256": ref["guides"][role]["batch_a"]["sha256"]
+                "input_sha256": sha256_file(source[role]), "reference_guide_sha256": ref["guides"][role]["batch_a"]["sha256"]
             }
 
         alignment_records.append({"frame": frame, "aovs": per_frame_alignment})
@@ -1370,9 +1466,9 @@ def _generate_one_heldout_dataset(spec: dict, protocol: dict) -> dict:
 
             target = input_dir / f"frame{frame:04d}_{role}.pfm"
             write_pfm_atomic(target, array.astype(np.float32, copy=False))
-            artifact_hashes[str(target.resolve())] = _sha(target)
+            artifact_hashes[str(target.resolve())] = sha256_file(target)
             outputs[role] = {
-                "path": str(target.resolve()), "sha256": _sha(target),
+                "path": str(target.resolve()), "sha256": sha256_file(target),
                 "resolution": [960, 540], "channels": 3, "dtype": "float32", "finite": True
             }
 
@@ -1394,11 +1490,11 @@ def _generate_one_heldout_dataset(spec: dict, protocol: dict) -> dict:
                 target = input_dir / f"frame{frame:04d}_{ref_names[key]}"
 
             write_pfm_atomic(target, array.astype(np.float32, copy=False))
-            artifact_hashes[str(target.resolve())] = _sha(target)
+            artifact_hashes[str(target.resolve())] = sha256_file(target)
 
             if key == "mean":
                 outputs["reference"] = {
-                    "path": str(target.resolve()), "sha256": _sha(target),
+                    "path": str(target.resolve()), "sha256": sha256_file(target),
                     "resolution": [960, 540], "channels": 3, "dtype": "float32", "finite": True
                 }
 
@@ -1412,15 +1508,15 @@ def _generate_one_heldout_dataset(spec: dict, protocol: dict) -> dict:
                 source["color"], source["albedo"], source["normal"], motion,
                 Path(ref["batch_a"]["path"]), Path(ref["batch_b"]["path"])
         ):
-            artifact_hashes[str(path.resolve())] = _sha(path)
+            artifact_hashes[str(path.resolve())] = sha256_file(path)
 
         diff = a.astype(np.float64) - b.astype(np.float64)
         frame_manifest[str(frame)] = {
-            "source_files_sha256": {key: _sha(path) for key, path in source.items()},
+            "source_files_sha256": {key: sha256_file(path) for key, path in source.items()},
             "source_file_paths": {key: str(path.resolve()) for key, path in source.items()},
             "outputs": outputs,
             "motion_vector": {
-                "path": str(motion.resolve()), "sha256": _sha(motion),
+                "path": str(motion.resolve()), "sha256": sha256_file(motion),
                 "resolution": [960, 540], "channels": int(motion_raw.shape[2]), "finite": True
             },
             "reference": {
@@ -1432,7 +1528,7 @@ def _generate_one_heldout_dataset(spec: dict, protocol: dict) -> dict:
             }
         }
 
-    manifest = {
+    manifest: dict[str, Any] = {
         "schema": "research_dataset_manifest_v2", "dataset_id": spec["dataset_id"],
         "scene_id": spec["scene_id"], "sequence_id": spec["dataset_id"] + "_frames24_39",
         "split": "heldout_test", "frames": frame_manifest, "resolution": [960, 540],
@@ -1448,10 +1544,13 @@ def _generate_one_heldout_dataset(spec: dict, protocol: dict) -> dict:
             ],
             "input_fixed_seed": int(spec["input_seed"]), "input_capture": source_provenance,
             "input_capture_config_sha256": source_provenance["capture_config_sha256"],
-            "scene_sha256": _sha(scene_path), "motion_vectors_channels": [0, 1],
+            "scene_sha256": sha256_file(scene_path), "motion_vectors_channels": [0, 1],
             "camera_motion": spec["motion"], "lighting_change": spec["lighting"],
             "color_space": "linear RGB HDR float32; OpenCV EXR converted to RGB PFM",
-            "spatiotemporal_alignment": "Exact albedo and normal guide agreement at target camera poses; motion vectors are sourced from the original 1-SPP trajectory.",
+            "spatiotemporal_alignment": (
+                "Exact albedo and normal guide agreement at target camera poses; "
+                "motion vectors are sourced from the original 1-SPP trajectory."
+            ),
             "aov_alignment_verified": all(row["aovs"][k]["exact_pixel_match"] for row in alignment_records for k in ("albedo", "normal")),
             "aov_alignment_records": alignment_records,
             "pathtracer_spp_per_frame": 16, "accumulation_frames_per_batch": 4,
@@ -1459,26 +1558,26 @@ def _generate_one_heldout_dataset(spec: dict, protocol: dict) -> dict:
         }
     }
     manifest_path = output / "input_manifest.json"
-    _write_json(manifest_path, manifest)
-    artifact_hashes[str(manifest_path.resolve())] = _sha(manifest_path)
-    generation_fingerprint = _canonical_hash({
+    write_json(manifest_path, manifest)
+    artifact_hashes[str(manifest_path.resolve())] = sha256_file(manifest_path)
+    generation_fingerprint = canonical_digest({
         "experiment_id": EXPERIMENT_ID,
         "design_fingerprint": json.loads(LOCK_PATH.read_text(encoding="utf-8"))["design_fingerprint"],
-        "dataset_id": spec["dataset_id"], "input_manifest_sha256": _sha(manifest_path),
+        "dataset_id": spec["dataset_id"], "input_manifest_sha256": sha256_file(manifest_path),
         "source_capture_validation_sha256": source_provenance["capture_validation_sha256"],
         "reference_capture_validation_sha256": capture_validation_sha
     })
     complete = {
         "schema": "independent_reference_generation_complete_v1",
-        "run_id": f"{EXPERIMENT_ID}_{spec['dataset_id']}", "finished_utc": _utc(),
+        "run_id": f"{EXPERIMENT_ID}_{spec['dataset_id']}", "finished_utc": utc_now(),
         "generation_fingerprint": generation_fingerprint, "input_manifest": str(manifest_path.resolve()),
-        "input_manifest_sha256": _sha(manifest_path), "reference_kind": manifest["reference_kind"],
+        "input_manifest_sha256": sha256_file(manifest_path), "reference_kind": manifest["reference_kind"],
         "independent_reference_available": True, "frames": list(map(int, spec["frames"])),
         "reference_batch_count": 2, "aov_alignment_verified": manifest["reference_provenance"]["aov_alignment_verified"],
         "artifact_sha256": artifact_hashes
     }
     complete_path = output / "generation_complete.json"
-    _write_json(complete_path, complete)
+    write_json(complete_path, complete)
     validation = validate_existing_dataset(output)
 
     if validation is None:
@@ -1486,7 +1585,7 @@ def _generate_one_heldout_dataset(spec: dict, protocol: dict) -> dict:
 
     return {
         "status": "COMPLETE", "dataset_id": spec["dataset_id"], "output_dir": str(output.resolve()),
-        "input_manifest_sha256": _sha(manifest_path), "generation_complete_sha256": _sha(complete_path),
+        "input_manifest_sha256": sha256_file(manifest_path), "generation_complete_sha256": sha256_file(complete_path),
         "frame_count": len(frame_manifest), "reference_capture_validation_sha256": capture_validation_sha,
         "source_capture_validation_sha256": source_provenance["capture_validation_sha256"],
         "generation_fingerprint": generation_fingerprint
@@ -1500,13 +1599,12 @@ def generate_heldout_datasets() -> dict:
     rows = []
 
     for spec in protocol["phase3"]["trajectories"]:
-        output = Path(spec["output_dir"])
-        existing = checkpoint.setdefault("units", {}).get(spec["dataset_id"])
+        existing: dict[str, Any] | None = checkpoint.setdefault("units", {}).get(spec["dataset_id"])
 
-        if existing and existing.get("status") in {"COMPLETE", "REUSED"}:
+        if isinstance(existing, dict) and existing.get("status") in {"COMPLETE", "REUSED"}:
             try:
                 if all(
-                    Path(path).is_file() and _sha(Path(path)) == digest
+                    Path(path).is_file() and sha256_file(Path(path)) == digest
                     for path, digest in existing.get("hashes", {}).items()
                 ):
                     rows.append(existing)
@@ -1517,11 +1615,11 @@ def generate_heldout_datasets() -> dict:
         _mark_execution_started("phase3_heldout_datasets")
 
         try:
-            result = _generate_one_heldout_dataset(spec, protocol)
+            result = _generate_one_heldout_dataset(spec)
         except Exception as exc:
             message = f"{type(exc).__name__}: {exc}"
             _record_execution_failure("phase3_heldout_datasets", spec["dataset_id"], message)
-            _write_json(checkpoint_path, checkpoint)
+            write_json(checkpoint_path, checkpoint)
             raise
 
         output_dir = Path(spec["output_dir"])
@@ -1530,12 +1628,12 @@ def generate_heldout_datasets() -> dict:
             "status": "COMPLETE", **result, "reference_spp_per_batch": 64,
             "reference_seed_policy": "per-frame disjoint PathTracer frameCount intervals; no fixed seed IDs",
             "hashes": {
-                str(complete_path.resolve()): _sha(complete_path),
-                str((output_dir / "input_manifest.json").resolve()): _sha(output_dir / "input_manifest.json")
+                str(complete_path.resolve()): sha256_file(complete_path),
+                str((output_dir / "input_manifest.json").resolve()): sha256_file(output_dir / "input_manifest.json")
             }
         }
         checkpoint["units"][spec["dataset_id"]] = unit
-        _write_json(checkpoint_path, checkpoint)
+        write_json(checkpoint_path, checkpoint)
         rows.append(unit)
 
     return {
@@ -1550,23 +1648,22 @@ def _prepare_heldout_runtime() -> tuple[dict, dict, dict, dict]:
 
     for spec in protocol["phase3"]["trajectories"]:
         output = Path(spec["output_dir"])
-        manifest = json.loads((output / "input_manifest.json").read_text(encoding="utf-8"))
         generation = json.loads((output / "generation_complete.json").read_text(encoding="utf-8"))
         spec_for_entry = {**spec, "sequence_id": spec["dataset_id"] + "_frames24_39", "split": "heldout_test"}
-        registry_entries[spec["dataset_id"]] = _registry_entry(spec_for_entry, output, generation)
+        registry_entries[spec["dataset_id"]] = registry_entry(spec_for_entry, output, generation)
 
     registry_path = OUT / "datasets" / "dataset_registry.json"
-    _write_json(registry_path, {
+    write_json(registry_path, {
         "schema": "targeted_validation_dataset_registry_v1",
         "experiment_id": EXPERIMENT_ID, "design_fingerprint": lock["design_fingerprint"],
         "datasets": registry_entries
     })
-    state = _read_state(config)
+    state = read_state(config)
 
     if state.get("experiment_id") != EXPERIMENT_ID or state.get("design_fingerprint") != lock["design_fingerprint"]:
         raise ValueError("Held-out process checkpoint belongs to a different targeted design")
 
-    runtime = _base_runtime()
+    runtime = base_runtime()
     model_payload = json.loads(Path(protocol["phase3"]["feature_predictor"]["model"]).read_text(encoding="utf-8"))
     return protocol, config, state, {"registry": registry_entries, "runtime": runtime, "predictor": model_payload["model"]}
 
@@ -1585,7 +1682,7 @@ def run_heldout_streaming() -> dict:
     results, failures = [], []
 
     for index, (dataset_id, entry, policy, budget, replicate) in enumerate(jobs, start=1):
-        record, info = _run_worker_unit(config, state, entry, bundle["runtime"], policy, budget, "HIGH", replicate,
+        record, info = run_worker_unit(config, state, entry, bundle["runtime"], policy, budget, "HIGH", replicate,
             sample_frames=[], predictor_model=bundle["predictor"] if policy == "FeaturePredictor" else None,
             compute_hdr_flip=True)
 
@@ -1598,19 +1695,19 @@ def run_heldout_streaming() -> dict:
                 "dataset_id": dataset_id, "policy": policy,
                 "replicate": replicate, "reused": bool(info.get("reused")),
                 "summary_path": info["attempt"].get("summary_path"),
-                "summary_sha256": _sha(Path(info["attempt"]["summary_path"]))
+                "summary_sha256": sha256_file(Path(info["attempt"]["summary_path"]))
             })
 
         if index % 5 == 0 or index == len(jobs):
-            _write_state(config, state)
-            _write_json(OUT / "checkpoints" / "heldout_streaming_progress.json", {
-                "schema": "targeted_validation_streaming_progress_v1", "updated_utc": _utc(),
+            write_state(config, state)
+            write_json(OUT / "checkpoints" / "heldout_streaming_progress.json", {
+                "schema": "targeted_validation_streaming_progress_v1", "updated_utc": utc_now(),
                 "completed_or_reused": len(results), "failures": len(failures), "total": len(jobs),
                 "last_unit": {"dataset_id": dataset_id, "policy": policy, "replicate": replicate}
             })
 
-    _write_json(OUT / "checkpoints" / "heldout_streaming_run.json", {
-        "schema": "targeted_validation_streaming_run_v1", "finished_utc": _utc(),
+    write_json(OUT / "checkpoints" / "heldout_streaming_run.json", {
+        "schema": "targeted_validation_streaming_run_v1", "finished_utc": utc_now(),
         "completed_or_reused": results, "failures": failures, "total_units": len(jobs),
         "status": "COMPLETE" if not failures else "PARTIALLY_COMPLETE"
     })
@@ -1648,3 +1745,11 @@ def audit_existing_data() -> dict:
 def package() -> dict:
     from .targeted_reporting import package as implementation
     return implementation()
+
+
+capture_accumulated_reference_poses = _capture_accumulated_reference_poses
+archive_incomplete_unit = _archive_incomplete_unit
+load_locked = _load_locked
+mark_execution_started = _mark_execution_started
+record_execution_failure = _record_execution_failure
+record_preflight_no_renderer = _record_preflight_no_renderer

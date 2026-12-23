@@ -23,6 +23,12 @@ def _launch_unit(
     fingerprint_payload: dict,
     force: bool,
 ) -> tuple[dict | None, dict]:
+    """Reuse a verified unit or run and record a new isolated attempt.
+
+    Reuse requires both the design fingerprint and every recorded artifact hash to
+    match. A zero process exit is still insufficient: the worker record must report
+    ``COMPLETE`` before the attempt can be treated as valid.
+    """
     state_key = f"{phase}:{unit_key}"
     units = state.setdefault("units", {})
     fingerprint = _fingerprint(fingerprint_payload)
@@ -168,3 +174,7 @@ def _launch_unit(
 
 def _process_class(record: dict) -> str:
     return record.get("environment", {}).get("classification", "UNKNOWN")
+
+
+launch_unit = _launch_unit
+process_class = _process_class

@@ -6,20 +6,21 @@ import sys
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import yaml
 
-from ...core.dataset_validation import _resolve_valid_dataset_attempt
+from ...core.dataset_validation import resolve_valid_dataset_attempt as _resolve_valid_dataset_attempt
 from ...data.catalog import resolve_path
 from ...denoising.native_runtime import read_pfm
 from ...workers.sequence import detect_input_change_cut
 from ...core.io import (
-    sha256_file as _shared_sha,
-    canonical_digest as _shared_digest,
-    read_csv_dicts as _shared_read_csv,
-    atomic_write_json_sorted as _shared_atomic_json,
-    write_csv_dicts_atomic as _shared_write_csv,
+    sha256_file,
+    canonical_digest,
+    read_csv_dicts as _read_csv,
+    atomic_write_json_sorted as _atomic_json,
+    write_csv_dicts_atomic as _write_csv,
 )
 
 
@@ -51,9 +52,6 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _sha(path: Path) -> str:
-    return _shared_sha(Path(path))
-
 
 def _stage_a_input_path() -> Path:
     if STAGE_A_JSON.is_file():
@@ -69,22 +67,6 @@ def _stage_a_source_path(identity: str) -> Path:
         raise FileNotFoundError(f"Frozen source is not a repository input: {identity}")
 
     return resolve_path(ROOT, identity)
-
-
-def _digest(value: object) -> str:
-    return _shared_digest(value)
-
-
-def _atomic_json(path: Path, value: dict) -> None:
-    _shared_atomic_json(path, value)
-
-
-def _write_csv(path: Path, rows: list[dict]) -> None:
-    _shared_write_csv(path, rows)
-
-
-def _read_csv(path: Path) -> list[dict]:
-    return _shared_read_csv(path)
 
 
 def _load_manifest() -> dict:
@@ -128,7 +110,7 @@ def _capture_motion(entry: dict) -> dict:
         motion = payload.get("camera_motion", payload.get("motion", {})) or {}
 
         if motion:
-            return {**motion, "metadata_path": str(path.resolve()), "metadata_sha256": _sha(path)}
+            return {**motion, "metadata_path": str(path.resolve()), "metadata_sha256": sha256_file(path)}
 
     raise FileNotFoundError(
         f"No camera trajectory metadata for {entry.get('dataset_id')}: {input_dir.parent / 'raw_reference'}",
@@ -157,6 +139,12 @@ def _detect_sequence(
 
 
 def _calibrate_threshold() -> tuple[float, list[dict], list[dict], dict]:
+    """Choose the smallest locked cut-detector multiplier with perfect validation.
+
+    Calibration uses adjacent noisy-color input differences from six predeclared
+    validation trajectories. It requires all three metadata-defined cut transitions
+    and zero false alarms; references and Stage B test captures are not detector inputs.
+    """
 
     raw_datasets = _load_manifest()
     validation_sequences: list[dict] = []
@@ -182,7 +170,7 @@ def _calibrate_threshold() -> tuple[float, list[dict], list[dict], dict]:
             "dataset_id": dataset_id, "scene_id": raw.get("scene_id", dataset_id.split("_")[0]),
             "sequence_type": motion["sequence"], "cut_event_frame": target,
             "input_manifest": str(Path(entry["input_manifest"]).resolve()),
-            "input_manifest_sha256": _sha(Path(entry["input_manifest"])),
+            "input_manifest_sha256": sha256_file(Path(entry["input_manifest"])),
             "input_resolution": list(map(int, entry["resolution"])),
             "validation_status": validation.get("status", "VALIDATED_REFERENCE"),
             "trajectory_metadata_path": motion["metadata_path"],
@@ -238,7 +226,10 @@ def _calibrate_threshold() -> tuple[float, list[dict], list[dict], dict]:
         ),
         "candidate_grid": list(MULTIPLIER_GRID), "selected_multiplier": selected,
         "input_change_definition": "Mean absolute difference between adjacent 1-SPP linear HDR RGB color frames; input data only.",
-        "selection_data": "Six trajectory-level validation captures from the original three-scene cohort; separate input manifests from Stage B test captures."
+        "selection_data": (
+            "Six trajectory-level validation captures from the original "
+            "three-scene cohort; separate input manifests from Stage B test captures."
+        ),
     }
 
 
@@ -267,8 +258,8 @@ def lock_stage_b_protocol() -> dict:
         "threshold_selection": calibration["rule"],
         "threshold_validation": [{k: v for k, v in item.items() if k != "input_change_rows"}
                                  for item in calibration["sequences"]],
-        "validation_input_samples_sha256": _sha(VALIDATION_ROOT / "input_change_samples.csv"),
-        "validation_threshold_grid_sha256": _sha(VALIDATION_ROOT / "threshold_grid.csv"),
+        "validation_input_samples_sha256": sha256_file(VALIDATION_ROOT / "input_change_samples.csv"),
+        "validation_threshold_grid_sha256": sha256_file(VALIDATION_ROOT / "threshold_grid.csv"),
         'test_cohort': (
             'The 11 validated short trajectories in the six-scene extension; 6 cuts, 5 lateral pans. '
             'The incomplete DynamicOcclusion lateral-pan is excluded. Static 64-frame control is '
@@ -283,9 +274,13 @@ def lock_stage_b_protocol() -> dict:
         "baseline_comparators": ["FullRUN", "AgeMotion K=1", "AgeMotion K=4", "FeaturePredictor K=4"],
         "process_repetitions": 10, "hdr_flip_replicate": 1,
         "timing_validity": "EXPLORATORY_WDDM",
-        "cut_event_label": "camera-motion metadata cut frame plus one: first input image after the prescribed camera transition; used only by offline evaluator, never by detector",
+        "cut_event_label": (
+            "camera-motion metadata cut frame plus one: first input image after "
+            "the prescribed camera transition; used only by offline evaluator, "
+            "never by detector"
+        ),
     }))
-    fingerprint = _digest(config)
+    fingerprint = canonical_digest(config)
     lock = {
         "schema": "stage_b_targeted_protocol_lock_v1", "status": "LOCKED_BEFORE_TEST_EVALUATION",
         "created_utc": _now(), "design_fingerprint": fingerprint,
@@ -310,11 +305,11 @@ def lock_stage_b_protocol() -> dict:
 
 def _extension_entries() -> tuple[dict, dict, dict]:
     os.environ.setdefault("OPENCV_IO_ENABLE_OPENEXR", "1")
-    from ..six_scene.confirmatory import _all_experiment_entries, _base_runtime, _load_config
+    from ..six_scene.confirmatory import all_experiment_entries, base_runtime, load_config
 
-    config = _load_config()
-    entries, _ = _all_experiment_entries(config)
-    runtime = _base_runtime()
+    config = load_config()
+    entries, _ = all_experiment_entries(config)
+    runtime = base_runtime()
     return config, entries, runtime
 
 
@@ -332,7 +327,7 @@ def _valid_worker_summary(path: Path, fingerprint: str) -> bool:
             return False
 
         for artifact, digest in data.get("artifact_sha256", {}).items():
-            if not Path(artifact).is_file() or _sha(Path(artifact)) != digest:
+            if not Path(artifact).is_file() or sha256_file(Path(artifact)) != digest:
                 return False
 
         return True
@@ -398,7 +393,7 @@ def run_cut_triggered_baseline(*, pilot_only: bool = False) -> dict:
         # prevents a valid old summary from being reused after worker/source
         # changes (for example, a corrected timing boundary).
         attempt = CUT_ROOT / "measurements" / unit_key / "fingerprint_placeholder"
-        job = final_extension._worker_job(
+        job = final_extension.build_worker_job(
             config,
             entry,
             runtime,
@@ -413,7 +408,7 @@ def run_cut_triggered_baseline(*, pilot_only: bool = False) -> dict:
             analysis_only_quality=False,
         )
         width, height = map(int, entry["resolution"])
-        job["regions_by_halo"] = {"48": final_extension._regions_payload(width, height, 48)}
+        job["regions_by_halo"] = {"48": final_extension.regions_payload(width, height, 48)}
         job["budgets_regions"] = [1]
         job["camera_cut_invalidation"] = True
         job["camera_cut_detector"] = {
@@ -424,11 +419,11 @@ def run_cut_triggered_baseline(*, pilot_only: bool = False) -> dict:
         job["method_variant"] = "CutTriggeredFullRefresh"
         job["protocol_fingerprint"] = lock["design_fingerprint"]
         stable_job = {key: value for key, value in job.items() if key not in {"out_dir", "design_fingerprint"}}
-        unit_fingerprint = _digest({
+        unit_fingerprint = canonical_digest({
             "locked_design": lock["design_fingerprint"],
             "job": stable_job, "runtime_hashes": runtime["runtime_hashes"],
-            "worker_sha256": _sha(ROOT / "src" / "research_pipeline" / "workers/streaming.py"),
-            "stage_module_sha256": _sha(Path(__file__))
+            "worker_sha256": sha256_file(ROOT / "src" / "research_pipeline" / "workers/streaming.py"),
+            "stage_module_sha256": sha256_file(Path(__file__))
         })
 
         if (old.get("status") == "COMPLETE" and old.get("unit_fingerprint") == unit_fingerprint
@@ -458,7 +453,7 @@ def run_cut_triggered_baseline(*, pilot_only: bool = False) -> dict:
         unit_record = {
             "status": status, "dataset_id": dataset_id, "replicate": replicate,
             "unit_fingerprint": unit_fingerprint, "job_path": str(job_path.resolve()),
-            "job_sha256": _sha(job_path), "summary_path": str(summary_path.resolve()),
+            "job_sha256": sha256_file(job_path), "summary_path": str(summary_path.resolve()),
             "log_path": str(log_path.resolve()), "return_code": return_code,
             "error": err, "completed_utc": _now()
         }
@@ -474,10 +469,16 @@ def run_cut_triggered_baseline(*, pilot_only: bool = False) -> dict:
             {"unit_key": unit_key, "status": status, "summary_path": str(summary_path.resolve()), "error": err},
         )
 
-    state["status"] = ("PILOT_COMPLETE" if pilot_only and all(item.get("status") == "COMPLETE" for item in state["units"].values())
-                       else "COMPLETE" if not pilot_only and len(state["units"]) == 110
-                                          and all(item.get("status") == "COMPLETE" for item in state["units"].values())
-    else "PARTIAL")
+    all_units_complete = all(
+        item.get("status") == "COMPLETE"
+        for item in state["units"].values()
+    )
+    if pilot_only and all_units_complete:
+        state["status"] = "PILOT_COMPLETE"
+    elif not pilot_only and len(state["units"]) == 110 and all_units_complete:
+        state["status"] = "COMPLETE"
+    else:
+        state["status"] = "PARTIAL"
     state["updated_utc"] = _now()
     _atomic_json(state_path, state)
 
@@ -485,8 +486,12 @@ def run_cut_triggered_baseline(*, pilot_only: bool = False) -> dict:
         aggregate_cut_baseline()
 
     return {
-        "status": state["status"], "units_this_call": units,
-        "completed_units": sum(item.get("status") == "COMPLETE" for item in state["units"].values()),
+        "status": state["status"],
+        "units_this_call": units,
+        "completed_units": sum(
+            item.get("status") == "COMPLETE"
+            for item in state["units"].values()
+        ),
         "expected_units": 110 if not pilot_only else 2,
         "checkpoint": str(state_path.resolve())
     }
@@ -512,10 +517,11 @@ def _cut_frame_from_metadata(entry: dict) -> int | None:
     return int(motion["cut_frame"]) + 1
 
 
-def _read_valid_baseline_rows(state: dict) -> tuple[list[dict], list[dict], list[dict]]:
+def _read_valid_baseline_rows(state: dict[str, Any]) -> tuple[list[dict], list[dict], list[dict]]:
     timing_rows, quality_rows, action_rows = [], [], []
+    units: dict[str, dict[str, Any]] = state.get("units", {})
 
-    for key, record in sorted(state["units"].items()):
+    for key, record in sorted(units.items(), key=lambda item: str(item[0])):
         if record.get("status") != "COMPLETE" or not _valid_worker_summary(Path(record["summary_path"]), record["unit_fingerprint"]):
             continue
 
@@ -610,31 +616,50 @@ def _trajectory_quality_summary(
 
     baseline_rmses = [float(method_rows[f]["rmse"]) for f in common]
     full_rmses = [float(full_rows[f]["rmse"]) for f in common]
-    baseline_flips = [float(method_rows[f]["hdr_flip_mean"]) for f in common if method_rows[f].get("hdr_flip_mean") not in (None, "")]
-    full_flips = [float(full_rows[f]["hdr_flip_mean"]) for f in common if full_rows[f].get("hdr_flip_mean") not in (None, "")]
+    baseline_flips = [
+        float(method_rows[frame]["hdr_flip_mean"])
+        for frame in common
+        if method_rows[frame].get("hdr_flip_mean") not in (None, "")
+    ]
+    full_flips = [
+        float(full_rows[frame]["hdr_flip_mean"])
+        for frame in common
+        if full_rows[frame].get("hdr_flip_mean") not in (None, "")
+    ]
 
     def median_metric(frames: list[int], metric: str, source: dict[int, dict]) -> float | None:
         vals = [float(source[f][metric]) for f in frames if source[f].get(metric) not in (None, "")]
         return _median(vals)
 
     return {
-        "compared_frame_count": len(common), "first_evaluated_frame": first,
-        "mean_rmse": float(np.mean(baseline_rmses)), "mean_fullrun_rmse": float(np.mean(full_rmses)),
-        "mean_rmse_delta_vs_fullrun": float(np.mean(np.asarray(baseline_rmses) - np.asarray(full_rmses))),
+        "compared_frame_count": len(common),
+        "first_evaluated_frame": first,
+        "mean_rmse": float(np.mean(baseline_rmses)),
+        "mean_fullrun_rmse": float(np.mean(full_rmses)),
+        "mean_rmse_delta_vs_fullrun": float(
+            np.mean(np.asarray(baseline_rmses) - np.asarray(full_rmses)),
+        ),
         "mean_hdr_flip": float(np.mean(baseline_flips)) if baseline_flips else None,
         "mean_fullrun_hdr_flip": float(np.mean(full_flips)) if full_flips else None,
-        "mean_hdr_flip_delta_vs_fullrun": (float(np.mean(baseline_flips) - np.mean(full_flips))
-                                           if baseline_flips and full_flips else None),
+        "mean_hdr_flip_delta_vs_fullrun": (
+            float(np.mean(baseline_flips) - np.mean(full_flips))
+            if baseline_flips and full_flips
+            else None
+        ),
         "pre_cut_rmse": median_metric(pre, "rmse", method_rows),
         "pre_cut_hdr_flip": median_metric(pre, "hdr_flip_mean", method_rows),
-        "first_post_cut_rmse": (method_rows[cut_frame].get("rmse") if cut_frame in method_rows else None),
-        "first_post_cut_fullrun_rmse": (full_rows[cut_frame].get("rmse") if cut_frame in full_rows else None),
-        "first_post_cut_hdr_flip": (method_rows[cut_frame].get("hdr_flip_mean") if cut_frame in method_rows else None),
+        "first_post_cut_rmse": method_rows.get(cut_frame, {}).get("rmse") if cut_frame is not None else None,
+        "first_post_cut_fullrun_rmse": full_rows.get(cut_frame, {}).get("rmse") if cut_frame is not None else None,
+        "first_post_cut_hdr_flip": method_rows.get(cut_frame, {}).get("hdr_flip_mean") if cut_frame is not None else None,
         "max_post_cut_rmse": max((float(method_rows[f]["rmse"]) for f in post), default=None),
         "max_post_cut_hdr_flip": max(
-            (float(method_rows[f]["hdr_flip_mean"]) for f in post if method_rows[f].get("hdr_flip_mean") not in (None, "")),
+            (
+                float(method_rows[frame]["hdr_flip_mean"])
+                for frame in post
+                if method_rows[frame].get("hdr_flip_mean") not in (None, "")
+            ),
             default=None,
-        )
+        ),
     }
 
 
@@ -653,8 +678,13 @@ def _recovery(
         if b != a + 1:
             continue
 
-        if (float(policy[a]["rmse"]) <= threshold * float(full[a]["rmse"])
-            and float(policy[b]["rmse"]) <= threshold * float(full[b]["rmse"])):
+        first_frame_below_limit = (
+            float(policy[a]["rmse"]) <= threshold * float(full[a]["rmse"])
+        )
+        second_frame_below_limit = (
+            float(policy[b]["rmse"]) <= threshold * float(full[b]["rmse"])
+        )
+        if first_frame_below_limit and second_frame_below_limit:
             return {
                 "recovery_status": "RECOVERED", "recovery_frames": a - cut_frame,
                 "recovery_start_frame": a, "threshold_ratio": threshold
@@ -676,14 +706,20 @@ def _unique_detector_rows(process_rows: list[dict], dataset_id: str) -> list[dic
     result = []
 
     for frame, repeated in sorted(by_frame.items()):
-        decisions = {str(row.get("camera_cut_detected", "False")).lower() in {"true", "1"}
-                     for row in repeated}
+        decisions = {
+            str(row.get("camera_cut_detected", "False")).lower() in {"true", "1"}
+            for row in repeated
+        }
 
         if len(decisions) != 1:
             raise ValueError(f"Cut detector decisions vary across repetitions for {dataset_id}, frame {frame}")
 
         result.append(
-            {**repeated[0], "camera_cut_detected": next(iter(decisions)), "detector_process_repetitions": len(repeated)},
+            {
+                **repeated[0],
+                "camera_cut_detected": next(iter(decisions)),
+                "detector_process_repetitions": len(repeated),
+            },
         )
 
     return result
@@ -700,8 +736,8 @@ def _detector_metrics(
             action_by_dataset[row["dataset_id"]].append(row)
 
     per_trajectory = []
-    short_counts = {"tp": 0, "fp": 0, "fn": 0, "tn": 0}
-    static_counts = {"tp": 0, "fp": 0, "fn": 0, "tn": 0}
+    short_counts: dict[str, int | float | None] = {"tp": 0, "fp": 0, "fn": 0, "tn": 0}
+    static_counts: dict[str, int | float | None] = {"tp": 0, "fp": 0, "fn": 0, "tn": 0}
 
     for dataset_id, entry in sorted(entries.items()):
         if dataset_id == "extension_hf_geometry_static_64f":
@@ -751,10 +787,10 @@ def _detector_metrics(
                 tn += 1
 
         counts = static_counts if dataset_id == "extension_hf_geometry_static_64f" else short_counts
-        counts["tp"] += tp
-        counts["fp"] += fp
-        counts["fn"] += fn
-        counts["tn"] += tn
+        counts["tp"] = int(counts["tp"] or 0) + tp
+        counts["fp"] = int(counts["fp"] or 0) + fp
+        counts["fn"] = int(counts["fn"] or 0) + fn
+        counts["tn"] = int(counts["tn"] or 0) + tn
         per_trajectory.append({
             "dataset_id": dataset_id, "scene_id": entry["scene_id"],
             "sequence_id": entry["sequence_id"],
@@ -773,8 +809,19 @@ def _detector_metrics(
         })
 
     for counts in (short_counts, static_counts):
-        counts["precision"] = counts["tp"] / (counts["tp"] + counts["fp"]) if counts["tp"] + counts["fp"] else None
-        counts["recall"] = counts["tp"] / (counts["tp"] + counts["fn"]) if counts["tp"] + counts["fn"] else None
+        true_positives = int(counts["tp"] or 0)
+        false_positives = int(counts["fp"] or 0)
+        false_negatives = int(counts["fn"] or 0)
+        counts["precision"] = (
+            true_positives / (true_positives + false_positives)
+            if true_positives + false_positives
+            else None
+        )
+        counts["recall"] = (
+            true_positives / (true_positives + false_negatives)
+            if true_positives + false_negatives
+            else None
+        )
 
     metrics = {
         "short_trajectory_test": short_counts, "static_control_detector_only": static_counts,
@@ -815,15 +862,22 @@ def aggregate_cut_baseline() -> dict:
     comparisons = []
     quality_by_method: dict[tuple[str, str], dict[int, dict]] = {}
     method_specs = [
-        ("FullRUN", "1", "all"), ("AgeMotion K=1", "1", "48"),
-        ("AgeMotion K=4", "4", "48"), ("FeaturePredictor K=4", "4", "48")
+        ("FullRUN", "1", "all"),
+        ("AgeMotion K=1", "1", "48"),
+        ("AgeMotion K=4", "4", "48"),
+        ("FeaturePredictor K=4", "4", "48"),
     ]
 
     for dataset_id, entry in sorted(entries.items()):
         cut_frame = _cut_frame_from_metadata(entry)
 
         for label, budget, halo in method_specs:
-            source_policy = "FullRUN" if label == "FullRUN" else ("AgeMotion" if label.startswith("AgeMotion") else "FeaturePredictor")
+            if label == "FullRUN":
+                source_policy = "FullRUN"
+            elif label.startswith("AgeMotion"):
+                source_policy = "AgeMotion"
+            else:
+                source_policy = "FeaturePredictor"
             actual_halo = "all" if label == "FullRUN" else halo
             rows = _preferred_quality_rows(
                 ext_quality,
@@ -836,44 +890,85 @@ def aggregate_cut_baseline() -> dict:
             process_values: dict[int, list[float]] = defaultdict(list)
 
             for row in ext_timing:
-                if (row.get("dataset_id") == dataset_id and row.get("quality_mode") == "HIGH"
+                is_matching_trajectory = row.get("dataset_id") == dataset_id
+                is_valid_quality = (
+                    row.get("quality_mode") == "HIGH"
                     and row.get("validity") == "VALIDATED_REFERENCE"
                     and row.get("analysis_only_quality", "False").lower() != "true"
-                    and row.get("policy") == source_policy and row.get("budget_regions") == budget
+                )
+                is_matching_configuration = (
+                    row.get("policy") == source_policy
+                    and row.get("budget_regions") == budget
                     and row.get("halo_each_side_pixels") == actual_halo
-                    and row.get("replay_mode") == "actual_streaming"):
+                    and row.get("replay_mode") == "actual_streaming"
+                )
+                if (
+                    is_matching_trajectory
+                    and is_valid_quality
+                    and is_matching_configuration
+                ):
                     process_values[int(row["replicate"])].append(float(row["pipeline_latency_ms"]))
 
-            process_medians = [float(np.median(values)) for _rep, values in sorted(process_values.items()) if values]
-            per_method.append({
-                "dataset_id": dataset_id, "scene_id": entry["scene_id"],
-                "sequence_id": entry["sequence_id"], "sequence_type": "camera_cut" if cut_frame is not None else "lateral_pan",
-                "method": label, "quality_mode": "HIGH", "budget_regions": budget,
-                "halo_each_side_pixels": actual_halo,
-                "mean_rmse_frames25_39": (float(np.mean([float(v["rmse"]) for f, v in rows.items() if f > min(rows)]))
-                                          if len(rows) > 1 else None),
-                'mean_hdr_flip_frames25_39': (
-                    float(
-                        np.mean(
-                            [float(v['hdr_flip_mean']) for f, v in rows.items() if f > min(rows) and v.get('hdr_flip_mean') not in (None, '')],
-                        ),
-                    )
-                    if len(rows) > 1
-                    else None
-                ),
-                "process_replicates": len(process_medians),
-                "median_process_latency_ms": _median(process_medians),
-                "process_latency_p10_ms": _percentile(process_medians, 10),
-                "process_latency_p90_ms": _percentile(process_medians, 90),
-                "timing_validity": "EXPLORATORY_WDDM",
-                "quality_validity": "VALIDATED_REFERENCE"
-            })
+            process_medians = [
+                float(np.median(values))
+                for _rep, values in sorted(process_values.items())
+                if values
+            ]
+            sequence_type = (
+                "camera_cut" if cut_frame is not None else "lateral_pan"
+            )
+            initial_frame = min(rows) if rows else None
+            post_initial_rmse = [
+                float(row["rmse"])
+                for frame, row in rows.items()
+                if initial_frame is not None and frame > initial_frame
+            ]
+            post_initial_flips = [
+                float(row["hdr_flip_mean"])
+                for frame, row in rows.items()
+                if initial_frame is not None
+                and frame > initial_frame
+                and row.get("hdr_flip_mean") not in (None, "")
+            ]
+            per_method.append(
+                {
+                    "dataset_id": dataset_id,
+                    "scene_id": entry["scene_id"],
+                    "sequence_id": entry["sequence_id"],
+                    "sequence_type": sequence_type,
+                    "method": label,
+                    "quality_mode": "HIGH",
+                    "budget_regions": budget,
+                    "halo_each_side_pixels": actual_halo,
+                    "mean_rmse_frames25_39": (
+                        float(np.mean(post_initial_rmse))
+                        if len(rows) > 1
+                        else None
+                    ),
+                    "mean_hdr_flip_frames25_39": (
+                        float(np.mean(post_initial_flips))
+                        if len(rows) > 1
+                        else None
+                    ),
+                    "process_replicates": len(process_medians),
+                    "median_process_latency_ms": _median(process_medians),
+                    "process_latency_p10_ms": _percentile(process_medians, 10),
+                    "process_latency_p90_ms": _percentile(process_medians, 90),
+                    "timing_validity": "EXPLORATORY_WDDM",
+                    "quality_validity": "VALIDATED_REFERENCE",
+                },
+            )
 
         base_method = "CutTriggeredFullRefresh"
-        base_rows = {int(row["frame"]): row for row in quality
-                     if row.get("dataset_id") == dataset_id and row.get("quality_mode") == "HIGH"
-                     and row.get("replicate") == "1" and row.get("halo_each_side_pixels") == "48"
-                     and row.get("analysis_only_quality", "false").lower() != "true"}
+        base_rows = {
+            int(row["frame"]): row
+            for row in quality
+            if row.get("dataset_id") == dataset_id
+            and row.get("quality_mode") == "HIGH"
+            and row.get("replicate") == "1"
+            and row.get("halo_each_side_pixels") == "48"
+            and row.get("analysis_only_quality", "false").lower() != "true"
+        }
         base_proc: dict[int, list[float]] = defaultdict(list)
 
         for row in timing:
@@ -1157,7 +1252,7 @@ def _source_record(path: Path, role: str) -> dict:
     except ValueError:
         relative = str(absolute)
 
-    record = {"path": relative, "sha256": _sha(absolute), "role": role, "bytes": absolute.stat().st_size}
+    record = {"path": relative, "sha256": sha256_file(absolute), "role": role, "bytes": absolute.stat().st_size}
 
     if absolute.suffix.lower() == ".csv":
         record["row_count"] = len(_read_csv(absolute))
@@ -1179,9 +1274,10 @@ def _stage_b_sources(cut_state: dict, optix_state: dict) -> list[dict]:
         (ROOT / "src" / "research_pipeline" / "denoising/backends.py", "backend_timing_wrapper_code"),
         (ROOT / "tmp" / "optix_standalone" / "research_optix_backend.dll", "instrumented_optix_library"),
     ]
+    native_sources: list[Path] = sorted(native_dir.rglob("*"))
     paths.extend(
         (path, "instrumented_optix_native_source")
-        for path in sorted(native_dir.rglob("*"))
+        for path in native_sources
         if path.is_file() and path.suffix.lower() in {".cpp", ".h", ".hpp"}
     )
     paths.append((native_dir / "CMakeLists.txt", "instrumented_optix_native_build_definition"))
@@ -1191,7 +1287,8 @@ def _stage_b_sources(cut_state: dict, optix_state: dict) -> list[dict]:
             (STAGE_B_ROOT / "optix_latency_breakdown" / "tables", "optix_latency_aggregate")
     ):
         if directory.is_dir():
-            paths.extend((p, role) for p in sorted(directory.glob("*.csv")))
+            aggregate_csvs: list[Path] = sorted(directory.glob("*.csv"))
+            paths.extend((csv_path, role) for csv_path in aggregate_csvs)
 
     historical_optix = STAGE_B_ROOT / "optix_latency_breakdown" / "historical_before_cache_guard_fix"
 
@@ -1221,7 +1318,7 @@ def _stage_b_sources(cut_state: dict, optix_state: dict) -> list[dict]:
             for artifact_path, artifact_hash in summary.get("artifact_sha256", {}).items():
                 artifact_path = Path(artifact_path)
 
-                if not artifact_path.is_file() or _sha(artifact_path) != artifact_hash:
+                if not artifact_path.is_file() or sha256_file(artifact_path) != artifact_hash:
                     raise ValueError(f"Artifact hash mismatch in process summary: {artifact_path}")
 
                 paths.append((artifact_path, f"{role}_artifact"))
@@ -1251,7 +1348,7 @@ def freeze_publication_numbers() -> dict:
         for source in freeze.get("source_inventory", []):
             path = _stage_a_source_path(source["path"])
 
-            if not path.is_file() or _sha(path) != source["sha256"]:
+            if not path.is_file() or sha256_file(path) != source["sha256"]:
                 raise ValueError(f"Frozen publication evidence source changed: {source['path']}")
 
         return {
@@ -1277,7 +1374,7 @@ def freeze_publication_numbers() -> dict:
     for source in existing.get("source_inventory", []):
         path = _stage_a_source_path(source["path"])
 
-        if not path.is_file() or _sha(path) != source["sha256"]:
+        if not path.is_file() or sha256_file(path) != source["sha256"]:
             raise ValueError(f"Stage A source changed after its provisional audit: {source['path']}")
 
     cut_root = CUT_ROOT / "tables"
@@ -1343,11 +1440,11 @@ def freeze_publication_numbers() -> dict:
     fingerprint_payload = {
         "stage_a_fingerprint": existing["design_fingerprint"],
         "stage_b_design_fingerprint": lock["design_fingerprint"],
-        "stage_b_generator_sha256": _sha(generator),
+        "stage_b_generator_sha256": sha256_file(generator),
         "source_sha256": source_hashes,
         "algorithm": "publication_numbers_stage_a_plus_targeted_stage_b_v1"
     }
-    fingerprint = _digest(fingerprint_payload)
+    fingerprint = canonical_digest(fingerprint_payload)
     frozen = dict(existing)
     frozen["stage"] = "A+B"
     frozen["status"] = "FROZEN_FOR_MANUSCRIPT"
@@ -1356,7 +1453,7 @@ def freeze_publication_numbers() -> dict:
     frozen["stage_b"] = stage_b_data
     frozen["freeze_record"] = {
         "frozen_utc": _now(), "design_fingerprint": fingerprint,
-        "source_inventory": sources, "source_inventory_sha256": _digest(source_hashes),
+        "source_inventory": sources, "source_inventory_sha256": canonical_digest(source_hashes),
         "fingerprint_payload": fingerprint_payload,
         "exclusions": stage_b_data["failures_and_exclusions"],
         # This repository exports scientific numbers only; the public workflow

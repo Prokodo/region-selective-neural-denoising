@@ -16,7 +16,7 @@ except ImportError:
 from ...core.io import atomic_write_json, sha256_file
 from ...denoising.native_runtime import read_pfm
 
-from ...core.checkpoints import _valid_attempt
+from ...core.checkpoints import valid_attempt as _valid_attempt
 
 
 def _read_csv(path: Path) -> list[dict]:
@@ -220,7 +220,12 @@ def _flatten(
 
         for row in _read_csv(Path(record.get("quality_log", ""))):
             quality.append(
-                {**row, "unit_key": unit_key, "attempt_id": attempt["attempt_id"], "reference_kind": record.get("reference_kind")},
+                {
+                    **row,
+                    "unit_key": unit_key,
+                    "attempt_id": attempt["attempt_id"],
+                    "reference_kind": record.get("reference_kind"),
+                },
             )
 
         for row in _read_csv(Path(record.get("action_log", ""))):
@@ -376,7 +381,11 @@ def _actual_process_config_summary(quality_latency_rows: list[dict]) -> list[dic
             "strict_zero_rmse_gate_frame_fraction": (
                 float(
                     np.mean(
-                        [row.get('strict_zero_delta_gate_pass') is True or str(row.get('strict_zero_delta_gate_pass')).lower() == 'true' for row in rows],
+                        [
+                            row.get("strict_zero_delta_gate_pass") is True
+                            or str(row.get("strict_zero_delta_gate_pass")).lower() == "true"
+                            for row in rows
+                        ],
                     ),
                 )
                 if rows
@@ -994,7 +1003,14 @@ def build_streaming_feasibility_report(exp_dir: Path, phase_state: dict) -> dict
     process_latency_rows = []
 
     for key, rows in process_groups.items():
-        values = sorted((value for value in (_num(row.get('pipeline_latency_ms')) for row in rows) if value is not None))
+        values = sorted(
+            value
+            for value in (
+                _num(row.get("pipeline_latency_ms"))
+                for row in rows
+            )
+            if value is not None
+        )
 
         if not values:
             continue
@@ -1059,14 +1075,19 @@ def build_streaming_feasibility_report(exp_dir: Path, phase_state: dict) -> dict
         "replication_quantiles": "descriptive percentiles across process summaries, not inferential confidence intervals",
     })
     outputs.append(actual_config_metadata)
-    sequence_keys = {(str(row.get("scene_id")), str(row.get("sequence_id")))
-                     for row in design.get("trajectory_design", [])}
-    primary_keys = [(*sequence, policy, budget)
-                    for sequence in sorted(sequence_keys)
-                    for policy, budget in (
-                        ("FullRUN", "1"), ("AgeMotion", "4"),
-                        ("FeaturePredictor", "4")
-                    )]
+    sequence_keys = {
+        (str(row.get("scene_id")), str(row.get("sequence_id")))
+        for row in design.get("trajectory_design", [])
+    }
+    primary_keys = [
+        (*sequence, policy, budget)
+        for sequence in sorted(sequence_keys)
+        for policy, budget in (
+            ("FullRUN", "1"),
+            ("AgeMotion", "4"),
+            ("FeaturePredictor", "4"),
+        )
+    ]
     primary_repeat_target = int(design.get("process_repeat_plan", {}).get("primary_actual_repetitions_per_unit", 0))
     primary_repeat_groups_at_target = sum(
         len(primary_repeat_counts.get(key, set())) >= primary_repeat_target
@@ -1107,19 +1128,32 @@ def build_streaming_feasibility_report(exp_dir: Path, phase_state: dict) -> dict
         "primary_repeat_groups_expected": len(primary_keys),
         "primary_process_repeat_counts": [
             {
-                "scene_id": key[0], "sequence_id": key[1], "policy": key[2],
+                "scene_id": key[0],
+                "sequence_id": key[1],
+                "policy": key[2],
                 "budget_regions": key[3],
-                "independent_process_repetitions": len(primary_repeat_counts.get(key, set())),
-                "replicate_ids": sorted(values, key=lambda value: int(value))
+                "independent_process_repetitions": len(
+                    primary_repeat_counts.get(key, set()),
+                ),
+                "replicate_ids": sorted(values, key=lambda value: int(value)),
             }
             for key in sorted(primary_keys)
-            for values in [primary_repeat_counts.get(key, set())]],
+            for values in [primary_repeat_counts.get(key, set())]
+        ],
         "lifecycle_action_mismatch_count": sum(not bool(row.get("actions_match")) for row in lifecycle_pairs),
         "lifecycle_bitwise_mismatch_count": sum(not bool(row.get("bitwise_equal")) for row in lifecycle_pairs),
         "persistent_output_parity_failures": phase_state.get("persistent_parity_failures", []),
-        "wddm_worker_count": sum(('WDDM' in str(r.get('environment_classification', '')) or str(r.get('gpu_before', '')).find('WDDM') >= 0 for r in processes)),
-        "figures": figures, "source_tables": [str(path.resolve()) for path in
-                                              [*outputs, *tables.glob("*.csv")] if path.suffix == ".csv"],
+        "wddm_worker_count": sum(
+            "WDDM" in str(row.get("environment_classification", ""))
+            or "WDDM" in str(row.get("gpu_before", ""))
+            for row in processes
+        ),
+        "figures": figures,
+        "source_tables": [
+            str(path.resolve())
+            for path in [*outputs, *tables.glob("*.csv")]
+            if path.suffix == ".csv"
+        ],
     }
     summary_path = root / "streaming_feasibility_summary.json"
 

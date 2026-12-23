@@ -1,9 +1,11 @@
 import ast
-import hashlib
 import io
 import json
 from pathlib import Path
 import tokenize
+from typing import Any
+
+from ..core.io import hash_bytes
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -63,9 +65,9 @@ def main() -> None:
             "scene_id": scene_id,
             "version": "geometry_v2_candidate",
             "source_path": rel,
-            "source_sha256": sha256(raw),
+            "source_sha256": hash_bytes(raw),
             "variant_path": destination.relative_to(ROOT).as_posix(),
-            "variant_sha256": sha256(payload),
+            "variant_sha256": hash_bytes(payload),
             "confirmed_source_error": (
                 "Falcor TriangleMesh.createQuad() is an XZ plane with +Y normal; "
                 "source rotated a named ground by -90 degrees around X, placing it vertically through the scene."
@@ -76,7 +78,8 @@ def main() -> None:
         })
 
     records.extend(corrected_moving_gallery())
-    manifest = {
+    manifest_scenes: list[dict[str, Any]] = records
+    manifest: dict[str, Any] = {
         "schema": "versioned_scene_geometry_correction_manifest_v1",
         "experiment_id": "scene_geometry_correction_20261116",
         "status": "STATIC_VARIANTS_PREPARED_RUNTIME_PENDING",
@@ -84,31 +87,41 @@ def main() -> None:
             "TriangleMesh.createQuad() is in XZ with +Y normal; verified in "
             "vendor/Falcor/Source/Falcor/Scene/TriangleMesh.cpp."
         ),
-        "scenes": records,
+        "scenes": manifest_scenes,
     }
 
     manifest_path = OUT / "scene_geometry_correction_manifest.json"
     data = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
 
     if manifest_path.exists():
-        existing = json.loads(manifest_path.read_text(encoding="utf-8"))
+        existing_data: Any = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if not isinstance(existing_data, dict):
+            raise ValueError(f"Existing geometry correction manifest must be an object: {manifest_path}")
+        existing: dict[str, Any] = existing_data
+        existing_scenes_value = existing.get("scenes", [])
+        if not isinstance(existing_scenes_value, list):
+            raise ValueError(f"Existing geometry correction manifest has an invalid scenes list: {manifest_path}")
+        existing_scenes: list[dict[str, Any]] = [
+            row for row in existing_scenes_value
+            if isinstance(row, dict) and isinstance(row.get("scene_id"), str)
+        ]
         known = {
-            (row["scene_id"], row.get("asset_role", "scene_definition")): row
-            for row in existing.get("scenes", [])
+            (str(row["scene_id"]), str(row.get("asset_role", "scene_definition"))): row
+            for row in existing_scenes
         }
 
-        for row in manifest["scenes"]:
+        for row in manifest_scenes:
             key = (row["scene_id"], row.get("asset_role", "scene_definition"))
             if key in known and known[key] != row:
                 raise FileExistsError(f"Refusing to change already-recorded source/variant: {key}")
 
         merged = {
-            (row["scene_id"], row.get("asset_role", "scene_definition")): row
-            for row in existing.get("scenes", [])
+            (str(row["scene_id"]), str(row.get("asset_role", "scene_definition"))): row
+            for row in existing_scenes
         }
 
         merged.update(
-            {(row["scene_id"], row.get("asset_role", "scene_definition")): row for row in manifest["scenes"]},
+            {(row["scene_id"], row.get("asset_role", "scene_definition")): row for row in manifest_scenes},
         )
         manifest["scenes"] = [merged[key] for key in sorted(merged)]
         data = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
@@ -167,7 +180,11 @@ def correct(name: str, source: Path, original: str) -> tuple[str, list[str]]:
             if len(components) != 1:
                 raise ValueError(f"{name}: legacy environment-map path is ambiguous")
 
-            text = _replace_string_node(text, components[0], "assets")
+            component = components[0]
+            if not isinstance(component, ast.Constant):
+                raise ValueError(f"{name}: expected a string literal in the environment-map path")
+
+            text = _replace_string_node(text, component, "assets")
             edits.append("updated the generated environment-map path to the public asset location")
 
             _, normalized_path = _environment_path_assignment(text, name)
@@ -239,9 +256,9 @@ def corrected_moving_gallery() -> list[dict]:
             "asset_role": "scene_definition",
             "version": "geometry_v2_candidate",
             "source_path": MOVING_GALLERY["scene"],
-            "source_sha256": sha256(scene_raw),
+            "source_sha256": hash_bytes(scene_raw),
             "variant_path": scene_dst.relative_to(ROOT).as_posix(),
-            "variant_sha256": sha256(scene_out),
+            "variant_sha256": hash_bytes(scene_out),
             "confirmed_source_error": (
                 "The source ground is a cube with top at y=0.45, while animated occluder bottoms are at y=0; "
                 "the objects intersect the ground by 0.45 units."
@@ -255,9 +272,9 @@ def corrected_moving_gallery() -> list[dict]:
             "asset_role": "USD_geometry_and_animation",
             "version": "geometry_v2_candidate",
             "source_path": MOVING_GALLERY["usd"],
-            "source_sha256": sha256(usd_raw),
+            "source_sha256": hash_bytes(usd_raw),
             "variant_path": usd_dst.relative_to(ROOT).as_posix(),
-            "variant_sha256": sha256(usd_out),
+            "variant_sha256": hash_bytes(usd_out),
             "confirmed_source_error": (
                 "The source ground is a cube with top at y=0.45, while animated occluder bottoms are at y=0; "
                 "the objects intersect the ground by 0.45 units."
@@ -279,7 +296,12 @@ def _environment_path_assignment(source_text: str, name: str) -> tuple[ast.expr,
             for target in node.targets
         ):
             assignments.append(node.value)
-        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == "environment_path":
+        elif (
+            isinstance(node, ast.AnnAssign)
+            and isinstance(node.target, ast.Name)
+            and node.target.id == "environment_path"
+            and node.value is not None
+        ):
             assignments.append(node.value)
 
     if len(assignments) != 1:
@@ -337,10 +359,6 @@ def _replace_string_node(source_text: str, node: ast.Constant, replacement: str)
 
 def _ast_column_to_character(line: str, byte_column: int) -> int:
     return len(line.encode("utf-8")[:byte_column].decode("utf-8"))
-
-
-def sha256(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
 
 
 if __name__ == "__main__":

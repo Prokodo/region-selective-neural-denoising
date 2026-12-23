@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, cast
 
-from ...core.io import sha256_file as _hash_file
+from ...core.io import sha256_file
 
 try:
     # noinspection PyPackageRequirements
@@ -27,9 +27,6 @@ MANIFEST = OUT / "manifests/experiment_manifest.json"
 QUALITY_STATE = OUT / "manifests/quality_run_state.json"
 LATENCY_MANIFEST = OUT / "manifests/latency_job_manifest.json"
 
-
-def sha(path: Path) -> str:
-    return _hash_file(Path(path))
 
 
 def load_json(path: Path) -> dict:
@@ -61,7 +58,7 @@ def main() -> int:
             for key in ("job_path", "quality_path", "summary_path"):
                 p = Path(source[key])
 
-                if not p.is_file() or sha(p) != source[f"{key.split('_')[0]}_sha256"]:
+                if not p.is_file() or sha256_file(p) != source[f"{key.split('_')[0]}_sha256"]:
                     # job_path -> job_sha256; quality_path -> quality_sha256; summary_path -> summary_sha256
                     raise ValueError(f"Frozen {method} source integrity failed: {p}")
 
@@ -94,7 +91,7 @@ def main() -> int:
     for row in latency["jobs"]:
         job_path = Path(row["job_path"])
 
-        if not job_path.is_file() or sha(job_path) != row["job_sha256"]:
+        if not job_path.is_file() or sha256_file(job_path) != row["job_sha256"]:
             raise ValueError(f"Prepared timing job changed or missing: {job_path}")
 
         job = load_json(job_path)
@@ -134,7 +131,7 @@ def main() -> int:
         "src/research_pipeline/analysis/metrics.py",
         "src/research_pipeline/denoising/native_runtime.py",
     ):
-        runtime_sources[rel] = sha(ROOT / rel)
+        runtime_sources[rel] = sha256_file(ROOT / rel)
 
     outputs = [
         OUT / "round_robin_figures.pdf",
@@ -147,7 +144,7 @@ def main() -> int:
         OUT / "quality/round_robin_recovery.csv",
         OUT / "quality/round_robin_recovery_summary.csv",
     ]
-    output_hashes = {str(p.resolve()): sha(p) for p in outputs}
+    output_hashes = {str(p.resolve()): sha256_file(p) for p in outputs}
     manifest["final_validation"] = {
         "status": "PASS",
         "validated_utc": datetime.now(timezone.utc).isoformat(),
@@ -160,7 +157,7 @@ def main() -> int:
         "derived_output_hashes": output_hashes,
     }
     manifest["status"] = "QUALITY_COMPLETE_LATENCY_NOT_RUN"
-    manifest["latency_plan_manifest_sha256"] = sha(LATENCY_MANIFEST)
+    manifest["latency_plan_manifest_sha256"] = sha256_file(LATENCY_MANIFEST)
 
     MANIFEST.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
@@ -172,7 +169,7 @@ def main() -> int:
                 "quality_units": 24,
                 "latency_jobs_prepared": 240,
                 "figure_pages": figure_pages,
-                "experiment_manifest_sha256": sha(MANIFEST),
+                "experiment_manifest_sha256": sha256_file(MANIFEST),
             },
             indent=2,
         )
