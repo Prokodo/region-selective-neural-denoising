@@ -45,29 +45,31 @@ struct Rect {
 
 struct Crop {
     Rect rect;
-    // Position of the output core within the halo-expanded input rectangle.
+    // Clipping at the top or left image edge can make the core offset smaller
+    // than the requested halo. OptiX needs the actual offset within rect.
     uint32_t offsetX;
     uint32_t offsetY;
 };
 
-std::array<uint32_t, 4> selectTiles(
-    const std::string& strategy,
-    const std::array<uint32_t, 16>& ages,
-    uint32_t updateCount
-);
+// Tile IDs are row-major on a 4x4 grid. A single 2x2 block lets the caller
+// merge all four tiles without denoising gaps. updateCount counts completed
+// spatial updates, so skipped frames do not change the rotation.
+std::array<uint32_t, 4> selectTiles(const std::string& strategy, const std::array<uint32_t, 16>& ages, uint32_t updateCount);
 
 // Extract exactly four tile IDs from the 4x4 grid mask in ascending order.
 bool tileIdsFromMask(uint32_t mask, std::array<uint32_t, 4>& ids);
 
+// Each group becomes one rectangular OptiX invocation. Pairing follows
+// selection order. For an explicit mask, even a pair can span several rows.
 std::vector<std::vector<uint32_t>> tileGroups(const std::array<uint32_t, 4>& selectedIds, const std::string& grouping);
 
-// Return the smallest axis-aligned rectangle enclosing the indexed rectangles.
 std::optional<Rect> bounds(const std::vector<Rect>& rects, const std::vector<size_t>& indices);
 
-// Expand the ROI by the halo, clipping it to the image boundaries.
 std::optional<Crop> crop(const Rect& roi, uint32_t imageWidth, uint32_t imageHeight, uint32_t halo);
 
 // Compute the total covered area without counting overlapping regions twice.
+// Subtract this area from the sum of the rectangle areas to count repeated
+// pixel visits. A pixel covered by three invocations contributes two repeats.
 uint64_t unionArea(const std::vector<Rect>& rects);
 
 } // namespace OptixDenoiserSpatial

@@ -40,7 +40,6 @@
 #include <vector>
 
 void OptixDenoiser_::setupDenoiser() {
-    // Full-frame denoiser
     if (mDenoiser.denoiser) {
         FALCOR_CHECK(optixDenoiserDestroy(mDenoiser.denoiser) == OPTIX_SUCCESS, "OptiX full-frame denoiser destruction failed");
         mDenoiser.denoiser = nullptr;
@@ -73,7 +72,6 @@ void OptixDenoiser_::setupDenoiser() {
         "OptiX full-frame setup failed"
     );
 
-    // Spatial denoiser
     // The spatial instance shares image and guide buffers with the full-frame
     // denoiser but maintains its own handle, state and scratch memory.
     if (mSpatialDenoiser.denoiser) {
@@ -143,10 +141,7 @@ void OptixDenoiser_::setupDenoiser() {
         const uint32_t setupWidth = mSpatialDenoiser.coreWidth + 2u * overlap;
         const uint32_t setupHeight = mSpatialDenoiser.coreHeight + 2u * overlap;
         // Scratch memory must accommodate both overlapped inference and HDR intensity computation.
-        const size_t scratchBytes = std::max(
-            mSpatialDenoiser.sizes.withOverlapScratchSizeInBytes,
-            mSpatialDenoiser.sizes.computeIntensitySizeInBytes
-        );
+        const size_t scratchBytes = std::max(mSpatialDenoiser.sizes.withOverlapScratchSizeInBytes, mSpatialDenoiser.sizes.computeIntensitySizeInBytes);
 
         mSpatialDenoiser.scratchBuffer.resize(scratchBytes);
         mSpatialDenoiser.stateBuffer.resize(mSpatialDenoiser.sizes.stateSizeInBytes);

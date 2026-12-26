@@ -97,11 +97,9 @@ void Session::configure(
     FALCOR_CHECK(configStream.good(), "Unable to open pilot config '{}'.", configPath);
     mConfig = json::parse(configStream);
 
-    // Retain schema compatibility with earlier experimental configurations.
     mSchemaVersion = mConfig.value("status", std::string()) == "phase2b_motion_quality" ? 4 : 3;
     mRunName = mConfig.at("run_name").get<std::string>();
 
-    // Scheduler configuration
     mScheduler = mConfig.value("scheduler", json::object());
     mDecisionPolicy = mScheduler.value("decision_policy", std::string("always_run"));
     mOnlineSchedulerMode = mConfig.value("online_scheduler", json::object()).value("mode", std::string("shadow"));
@@ -126,7 +124,6 @@ void Session::configure(
     FALCOR_CHECK(mMaxReuseAge > 0, "max_reuse_age must be positive.");
     FALCOR_CHECK(!mDeadlineBudgetUs || *mDeadlineBudgetUs > 0.0, "deadline_budget_us must be positive when configured.");
 
-    // Capture and instrumentation configuration
     mWarmupFrames = mConfig.at("capture").at("warmup_frames").get<uint64_t>();
     mMeasuredFrames = mConfig.at("capture").at("measured_frames").get<uint64_t>();
     mRingSize = mConfig.at("capture").value("gpu_query_ring_slots", 8u);
@@ -165,14 +162,12 @@ void Session::configure(
     );
     FALCOR_CHECK(mRingSize >= 2 && mRingSize <= 64, "gpu_query_ring_slots must be between 2 and 64.");
 
-    // Auxiliary graphics workload
     mWorkloadWidth = mConfig.at("workload").value("graphics_width", kWorkloadWidthDefault);
     mWorkloadHeight = mConfig.at("workload").value("graphics_height", kWorkloadHeightDefault);
     mShaderIterations = mConfig.at("workload").value("shader_iterations", kShaderIterationsDefault);
     mDrawsPerScale = mConfig.at("workload").value("draws_per_scale", 1u);
     mFrameLimit = mWarmupFrames + mMeasuredFrames;
 
-    // Resource initialization and output files
     FALCOR_CHECK(mDevice->getType() == Device::Type::D3D12, "ContentionPilot requires the Direct3D 12 backend.");
     createQueuesAndResources();
     if (mProbeEnabled) {
@@ -267,27 +262,19 @@ void Session::createQueuesAndResources() {
 
         // Resolve buffers receive GPU timestamps; readback buffers expose them to the CPU.
         slot.mainResolve = mDevice->createBuffer(
-            sizeof(uint64_t) * slot.mainQueries.size(),
-            ResourceBindFlags::None,
-            MemoryType::DeviceLocal
+            sizeof(uint64_t) * slot.mainQueries.size(), ResourceBindFlags::None, MemoryType::DeviceLocal
         );
 
         slot.mainReadback = mDevice->createBuffer(
-            sizeof(uint64_t) * slot.mainQueries.size(),
-            ResourceBindFlags::None,
-            MemoryType::ReadBack
+            sizeof(uint64_t) * slot.mainQueries.size(), ResourceBindFlags::None, MemoryType::ReadBack
         );
 
         slot.graphicsResolve = mDevice->createBuffer(
-            sizeof(uint64_t) * slot.graphicsQueries.size(),
-            ResourceBindFlags::None,
-            MemoryType::DeviceLocal
+            sizeof(uint64_t) * slot.graphicsQueries.size(), ResourceBindFlags::None, MemoryType::DeviceLocal
         );
 
         slot.graphicsReadback = mDevice->createBuffer(
-            sizeof(uint64_t) * slot.graphicsQueries.size(),
-            ResourceBindFlags::None,
-            MemoryType::ReadBack
+            sizeof(uint64_t) * slot.graphicsQueries.size(), ResourceBindFlags::None, MemoryType::ReadBack
         );
 
         FALCOR_CUDA_CHECK(cudaEventCreate(&slot.neuralBranchStart));
@@ -324,8 +311,6 @@ void Session::openCsv() {
         std::filesystem::create_directories(outputPath.parent_path());
     }
 
-    // Main frame measurements
-
     mCsv.open(outputPath, std::ios::out | std::ios::trunc);
     FALCOR_CHECK(mCsv.is_open(), "Unable to create pilot CSV '{}'.", mCsvPath);
     // Column order is part of the measurement schema and must match the row writer.
@@ -355,8 +340,6 @@ void Session::openCsv() {
     mCsv << '\n';
     mCsv.flush();
 
-    // Scheduler action log
-
     std::filesystem::path actionPath(mCsvPath);
     actionPath.replace_extension(".actions.csv");
     mActionLogPath = actionPath.string();
@@ -374,8 +357,6 @@ void Session::openCsv() {
                "requested_action,actual_action,decision_reason,history_valid_before,"
                "history_age_before,load_scale,segment\n";
     }
-
-    // Optional instrumentation sidecars
 
     if (mProbeEnabled) {
         std::filesystem::path probePath(mCsvPath);
@@ -453,7 +434,6 @@ void Session::openCsv() {
 }
 
 void Session::writeRunMetadata() {
-    // Record run configuration and identifiers alongside the raw results.
     json metadata = {
         {"record_type", "gpu_run_metadata"},
         {"csv_schema_version", mSchemaVersion},
@@ -463,14 +443,12 @@ void Session::writeRunMetadata() {
         {"config_path", mConfigPath},
         {"config_sha256", mConfigHash},
 
-        // Scheduler configuration
         {"decision_policy", mDecisionPolicy},
         {"max_reuse_age", mMaxReuseAge},
         {"fixed_run_interval_frames", mFixedRunInterval},
         {"deadline_budget_us", mDeadlineBudgetUs ? json(*mDeadlineBudgetUs) : json(nullptr)},
         {"reuse_implementation", mScheduler.value("reuse_implementation", std::string("reproject"))},
 
-        // Renderer and clock domains
         {"falcor_revision", "759aad033ff610fb0d82c74f7e0a508d0096d5f2"},
         {"scene", mConfig.value("scene", json::object())},
         {"render", mConfig.value("render", json::object())},
@@ -481,11 +459,9 @@ void Session::writeRunMetadata() {
         {"graphics_queue_timestamp_frequency_hz", mGraphicsFrequency},
         {"cuda_clock_domain", "cuda_event_default_stream"},
 
-        // Asynchronous GPU probe
         {"async_gpu_probe_enabled", mProbeEnabled},
         {"async_gpu_probe_log", mProbeCsvPath},
 
-        // Query and workload metadata
         {"query_ring_slots", mRingSize},
         {
             "workload",
@@ -522,8 +498,6 @@ void Session::writeRunMetadata() {
     FALCOR_CHECK(output.is_open(), "Unable to write pilot run metadata '{}'.", metadataPath.string());
     output << metadata.dump(2) << '\n';
 }
-
-// Auxiliary context management
 
 void Session::prepareGraphicsContext(size_t index) {
     FALCOR_CHECK(!mGraphicsContexts.empty(), "Auxiliary graphics contexts have not been initialized.");

@@ -36,7 +36,6 @@
 
 namespace {
 
-// Render graph resources
 inline constexpr char kOutput[] = "output";
 inline constexpr char kColorInput[] = "color";
 inline constexpr char kMotionInput[] = "mvec";
@@ -47,19 +46,16 @@ inline constexpr char kWorldMotionInput[] = "mvecW";
 inline constexpr char kWorldPositionInput[] = "posW";
 inline constexpr char kReuseValidity[] = "reuseValidity";
 
-// Denoiser properties
 inline constexpr char kBlend[] = "blend";
 inline constexpr char kModel[] = "model";
 inline constexpr char kEnabled[] = "enabled";
 inline constexpr char kDenoiseAlpha[] = "denoiseAlpha";
 
-// Execution and history reuse
 inline constexpr char kReuseMode[] = "reuseMode";
 inline constexpr char kExecutionMode[] = "executionMode";
 inline constexpr char kCameraCutTranslationThreshold[] = "cameraCutTranslationThreshold";
 inline constexpr char kCameraCutAngleThresholdDegrees[] = "cameraCutAngleThresholdDegrees";
 
-// Spatial reuse properties
 inline constexpr char kSpatialReuseGrid[] = "spatialReuseGrid";
 inline constexpr char kSpatialHaloPixels[] = "spatialHaloPixels";
 inline constexpr char kSpatialRoiGrouping[] = "spatialRoiGrouping";
@@ -68,11 +64,9 @@ inline constexpr char kSpatialFeatherPixels[] = "spatialFeatherPixels";
 inline constexpr char kSpatialReuseActiveTiles[] = "spatialReuseActiveTiles";
 inline constexpr char kSpatialSelectionStrategy[] = "spatialSelectionStrategy";
 
-// Explicit-mask benchmark properties
 inline constexpr char kSpatialBenchmarkMode[] = "spatialBenchmarkMode";
 inline constexpr char kSpatialBenchmarkMask[] = "spatialBenchmarkMask";
 
-// Shader paths
 inline const std::string kReuseReprojectFile = "RenderPasses/OptixDenoiser/ReuseReproject.ps.slang";
 inline const std::string kConvertBufToTexFile = "RenderPasses/OptixDenoiser/ConvertBufToTex.ps.slang";
 inline const std::string kConvertTexToBufFile = "RenderPasses/OptixDenoiser/ConvertTexToBuf.cs.slang";
@@ -95,7 +89,8 @@ struct ExecutionFrame {
     ref<Texture> linearZ;
     ref<Texture> positionW;
     ref<Texture> reuseValidity;
-    // Frames without a spatial refresh have no tile selection.
+    // Selection precedes scheduling so the freshness check can inspect the remaining
+    // tiles. A forced RUN ignores this selection and refreshes the entire image.
     std::optional<std::array<uint32_t, 4>> selectedSpatialTiles;
 
     double spatialSelectionCpuUs = 0.0;
@@ -104,10 +99,11 @@ struct ExecutionFrame {
     bool spatialUpdate = false;
 };
 
-// Tile selection and grouping
 std::array<uint32_t, 4> spatialTileIdsFromMask(uint32_t mask);
 std::vector<std::vector<uint32_t>> makeSpatialTileGroups(const std::array<uint32_t, 4>& selectedIds, const std::string& grouping);
-// ROI construction
+// Tile IDs refer to the full grid. Each group yields one output rectangle
+// in full-image pixels. Apply the halo only after grouping so internal
+// tile boundaries do not become separate input margins.
 std::vector<SpatialRect> makeSpatialRois(
     const std::vector<OptixUtilDenoiserImageTile>& layout,
     const OptixImage2D& output,
@@ -120,13 +116,10 @@ std::vector<SpatialRect> makeSpatialRois(
 
 OptixUtilDenoiserImageTile makeSpatialTile(const OptixImage2D& input, const OptixImage2D& output, const SpatialRect& roi, uint32_t halo);
 OptixImage2D cropSpatialInput(const OptixImage2D& image, const SpatialRect& roi, uint32_t halo, uint32_t& offsetX, uint32_t& offsetY);
-// Rectangle geometry
 SpatialRect spatialRectBounds(const std::vector<SpatialRect>& tiles, const std::vector<size_t>& indices);
 uint64_t spatialRectUnionArea(const std::vector<SpatialRect>& rects);
 
-// Preserve tile order in the experiment logs.
-template<typename T, size_t N>
-std::string spatialTileValuesCsv(const std::array<T, N>& values) {
+template <typename T, size_t N> std::string spatialTileValuesCsv(const std::array<T, N>& values) {
     std::string result;
     for (size_t i = 0; i < N; ++i) {
         if (i != 0) {

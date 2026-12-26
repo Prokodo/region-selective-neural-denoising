@@ -9,9 +9,7 @@ namespace {
 class PilotStartPass : public Falcor::RenderPass {
 public:
     FALCOR_PLUGIN_CLASS(
-        PilotStartPass,
-        "PilotStart",
-        "Starts a scheduled RUN/REUSE frame and selects its auxiliary graphics load."
+        PilotStartPass, "PilotStart", "Starts a scheduled RUN/REUSE frame and selects its auxiliary graphics load."
     );
 
     static Falcor::ref<PilotStartPass> create(Falcor::ref<Falcor::Device> pDevice, const Falcor::Properties& props) {
@@ -61,8 +59,7 @@ private:
 class PilotEndPass : public Falcor::RenderPass {
 public:
     FALCOR_PLUGIN_CLASS(
-        PilotEndPass, "PilotEnd",
-        "Records the frame-complete timestamp and harvests completed timing slots later."
+        PilotEndPass, "PilotEnd", "Records the frame-complete timestamp and harvests completed timing slots later."
     );
 
     static Falcor::ref<PilotEndPass> create(Falcor::ref<Falcor::Device> pDevice, const Falcor::Properties&) {

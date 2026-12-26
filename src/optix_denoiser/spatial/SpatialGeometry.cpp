@@ -32,42 +32,24 @@
 
 namespace OptixDenoiserSpatial {
 
-std::array<uint32_t, 4> selectTiles(
-    const std::string& strategy,
-    const std::array<uint32_t, 16>& ages,
-    uint32_t updateCount
-) {
+std::array<uint32_t, 4> selectTiles(const std::string& strategy, const std::array<uint32_t, 16>& ages, uint32_t updateCount) {
     uint32_t blockRow = 1;
     uint32_t blockCol = 1;
     if (strategy == "rotating_block") {
         // Visit all nine possible 2x2 blocks, continuing across forced full refreshes.
-        constexpr uint32_t origins[9][2] = {
-            {1, 1},
-            {2, 0},
-            {2, 2},
-            {0, 0},
-            {0, 2},
-            {0, 1},
-            {1, 0},
-            {1, 2},
-            {2, 1}
-        };
+        constexpr uint32_t origins[9][2] = {{1, 1}, {2, 0}, {2, 2}, {0, 0}, {0, 2}, {0, 1}, {1, 0}, {1, 2}, {2, 1}};
         blockRow = origins[updateCount % 9u][0];
         blockCol = origins[updateCount % 9u][1];
     } else if (strategy == "soft_refresh_cycle") {
-        // Four disjoint 2x2 blocks cover the entire grid in four REUSE frames.
-        constexpr uint32_t origins[4][2] = {
-            {0, 0},
-            {0, 2},
-            {2, 0},
-            {2, 2}
-        };
+        // Each tile waits through three updates before its block returns.
+        // The fourth update refreshes it just as the age guard would otherwise
+        // force a full RUN. Overlapping blocks would lose that guarantee.
+        constexpr uint32_t origins[4][2] = {{0, 0}, {0, 2}, {2, 0}, {2, 2}};
         blockRow = origins[updateCount % 4u][0];
         blockCol = origins[updateCount % 4u][1];
     } else if (strategy == "age_priority_block") {
         uint32_t bestScore = 0;
 
-        // Rank candidate blocks by their cumulative tile age.
         // Strict comparison keeps the first maximum. If all scores are zero, the default
         // central block remains selected.
         for (uint32_t row = 0; row < 3; ++row) {
@@ -81,7 +63,6 @@ std::array<uint32_t, 4> selectTiles(
             }
         }
     } else {
-        // Fixed central 2x2 block.
         return {5, 6, 9, 10};
     }
 
@@ -95,7 +76,6 @@ std::array<uint32_t, 4> selectTiles(
 
 bool tileIdsFromMask(uint32_t mask, std::array<uint32_t, 4>& ids) {
     uint32_t count = 0;
-    // Extract selected tile IDs in ascending order from the 4x4 grid mask.
     for (uint32_t tile = 0; tile < 16; ++tile) {
         if (mask & (1u << tile)) {
             if (count == ids.size()) {
@@ -110,25 +90,15 @@ bool tileIdsFromMask(uint32_t mask, std::array<uint32_t, 4>& ids) {
 std::vector<std::vector<uint32_t>> tileGroups(const std::array<uint32_t, 4>& selectedIds, const std::string& grouping) {
     // Preserve the selection order when assigning tiles to ROI groups.
     if (grouping == "tiles4" || grouping == "g4") {
-        return {
-            {selectedIds[0]},
-            {selectedIds[1]},
-            {selectedIds[2]},
-            {selectedIds[3]}
-        };
+        return {{selectedIds[0]}, {selectedIds[1]}, {selectedIds[2]}, {selectedIds[3]}};
     }
 
     if (grouping == "rows2" || grouping == "g2") {
-        return {
-            {selectedIds[0], selectedIds[1]},
-            {selectedIds[2], selectedIds[3]}
-        };
+        return {{selectedIds[0], selectedIds[1]}, {selectedIds[2], selectedIds[3]}};
     }
 
     if (grouping == "merged1" || grouping == "g1") {
-        return {
-            {selectedIds[0], selectedIds[1], selectedIds[2], selectedIds[3]}
-        };
+        return {{selectedIds[0], selectedIds[1], selectedIds[2], selectedIds[3]}};
     }
     return {};
 }
@@ -142,7 +112,6 @@ std::optional<Rect> bounds(const std::vector<Rect>& rects, const std::vector<siz
     uint32_t bottom = 0;
     uint32_t top = UINT32_MAX;
     uint32_t left = UINT32_MAX;
-    // Find the smallest axis-aligned rectangle enclosing the selected tiles.
     for (const size_t index : indices) {
         if (index >= rects.size()) {
             return std::nullopt;
@@ -158,32 +127,22 @@ std::optional<Rect> bounds(const std::vector<Rect>& rects, const std::vector<siz
 }
 
 std::optional<Crop> crop(const Rect& roi, uint32_t imageWidth, uint32_t imageHeight, uint32_t halo) {
-    // Expand the input region by the halo and clip it to the image boundaries.
     const uint32_t left = roi.x > halo ? roi.x - halo : 0u;
     const uint32_t top = roi.y > halo ? roi.y - halo : 0u;
     const uint32_t right = std::min(imageWidth, roi.x + roi.width + halo);
     const uint32_t bottom = std::min(imageHeight, roi.y + roi.height + halo);
-    if (
-        roi.x + roi.width > imageWidth ||
-        roi.y + roi.height > imageHeight ||
-        right <= left ||
-        bottom <= top
-    ) {
+    if (roi.x + roi.width > imageWidth || roi.y + roi.height > imageHeight || right <= left || bottom <= top) {
         return std::nullopt;
     }
 
-    // The offsets locate the original output core within the expanded input.
-    return Crop{
-        {left, top, right - left, bottom - top},
-        roi.x - left,
-        roi.y - top
-    };
+    return Crop{{left, top, right - left, bottom - top}, roi.x - left, roi.y - top};
 }
 
 uint64_t unionArea(const std::vector<Rect>& rects) {
     std::vector<uint32_t> xEdges;
     xEdges.reserve(rects.size() * 2);
-    // Partition the rectangles into vertical strips at every distinct x boundary.
+    // Between consecutive x boundaries the same rectangles cover the strip.
+    // Its area is the strip width times the union of their vertical intervals.
     for (const auto& rect : rects) {
         xEdges.push_back(rect.x);
         xEdges.push_back(rect.x + rect.width);
@@ -200,7 +159,6 @@ uint64_t unionArea(const std::vector<Rect>& rects) {
             continue;
         }
 
-        // Collect the vertical intervals intersecting the current strip.
         std::vector<std::pair<uint32_t, uint32_t>> intervals;
         for (const auto& rect : rects) {
             if (rect.x < x1 && rect.x + rect.width > x0) {
@@ -211,7 +169,6 @@ uint64_t unionArea(const std::vector<Rect>& rects) {
         std::sort(intervals.begin(), intervals.end());
         uint64_t covered = 0;
 
-        // Merge overlapping intervals to count each covered pixel only once.
         if (!intervals.empty()) {
             uint32_t lo = intervals.front().first;
             uint32_t hi = intervals.front().second;

@@ -2,10 +2,12 @@
 
 namespace Falcor::contention_pilot::detail {
 
+// Deferring a RUN consumes one frame of usable history. The anticipatory and
+// short-horizon strategies can spend the current frame on a refresh to avoid
+// a more expensive forced RUN later. The age-aware strategy instead accepts
+// progressively higher costs as the remaining opportunities run out.
 bool Session::activeStrategyRequestsReuse(
-    const online_shadow::Snapshot& snapshot,
-    const online_shadow::Result& result,
-    std::string& reason
+    const online_shadow::Snapshot& snapshot, const online_shadow::Result& result, std::string& reason
 ) {
     reason = result.reason;
     if (!result.prediction.valid || !result.budget.valid) {
@@ -28,7 +30,9 @@ bool Session::activeStrategyRequestsReuse(
         }
     }
 
-    // Update the persistent contention regime before evaluating history guards.
+    // Update the regime even when history forces a RUN. Those mandatory
+    // refreshes provide the cost samples needed to leave the elevated state
+    // while the strategy would otherwise keep choosing REUSE.
     if (mOnlineSchedulerStrategy == "hysteresis") {
         for (const auto* observation : runs) {
             // Process each harvested RUN observation only once.
@@ -78,27 +82,25 @@ bool Session::activeStrategyRequestsReuse(
             }
         }
 
-        reason = reuse
-          ? "strategy_anticipatory_q95_reuse"
-          : "strategy_anticipatory_q95_run";
+        reason = reuse ? "strategy_anticipatory_q95_reuse" : "strategy_anticipatory_q95_run";
     } else if (mOnlineSchedulerStrategy == "age_aware") {
         // Increase the RUN cost threshold from 95% to 105% of the budget
         // as history approaches its maximum permitted age.
-        const double ageFraction = snapshot.maxReuseAge <= 1
-            ? 1.0
-            : std::min(1.0, static_cast<double>(snapshot.reuseHistoryAge) / static_cast<double>(snapshot.maxReuseAge - 1));
+        const double ageFraction =
+            snapshot.maxReuseAge <= 1
+                ? 1.0
+                : std::min(
+                      1.0, static_cast<double>(snapshot.reuseHistoryAge) / static_cast<double>(snapshot.maxReuseAge - 1)
+                  );
 
         const double ageThreshold = budget * (0.95 + 0.10 * ageFraction);
         reuse = q95 > ageThreshold;
-        reason = reuse
-            ? "strategy_age_aware_reuse"
-            : "strategy_age_aware_run";
+        reason = reuse ? "strategy_age_aware_reuse" : "strategy_age_aware_run";
     } else if (mOnlineSchedulerStrategy == "hysteresis") {
         // Prefer REUSE while the elevated contention regime persists.
         reuse = mContentionRegimeElevated || baselineReuse;
-        reason = mContentionRegimeElevated
-            ? "strategy_hysteresis_elevated_reuse"
-            : (reuse ? "strategy_hysteresis_q95_reuse" : "strategy_hysteresis_low_run");
+        reason = mContentionRegimeElevated ? "strategy_hysteresis_elevated_reuse"
+                                           : (reuse ? "strategy_hysteresis_q95_reuse" : "strategy_hysteresis_low_run");
     } else if (mOnlineSchedulerStrategy == "short_horizon") {
         // Extrapolate the cost of the next forced RUN from the two latest
         // query-visible RUN measurements. Refresh early if the forecast
@@ -183,10 +185,7 @@ void Session::recordDecisionSignals() {
         return;
     }
 
-    mSignalsCsv
-        << csvQuote(mRunId) << ','
-        << mCurrentFrameIndex << ','
-        << (mCurrentMeasured ? "true" : "false") << ',';
+    mSignalsCsv << csvQuote(mRunId) << ',' << mCurrentFrameIndex << ',' << (mCurrentMeasured ? "true" : "false") << ',';
 
     if (mCurrentMeasured) {
         mSignalsCsv << mCurrentMeasuredFrame;
@@ -224,7 +223,6 @@ void Session::selectWorkload(uint64_t measuredFrame, uint32_t& scale, uint32_t& 
     const auto& segments = workload.at("segments");
     FALCOR_CHECK(!segments.empty(), "Frame-segment schedule must not be empty.");
 
-    // Select the latest segment whose starting frame has been reached.
     size_t active = 0;
     for (size_t i = 0; i < segments.size(); ++i) {
         if (segments[i].at("first_measured_frame").get<uint64_t>() > measuredFrame) {

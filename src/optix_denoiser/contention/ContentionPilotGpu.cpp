@@ -84,7 +84,6 @@ void Session::pollProbeSamples(bool atShutdown) {
             ? "ok"
             : std::string("elapsed_") + cudaGetErrorName(elapsedStatus);
 
-        // Keep unavailable measurement fields empty to preserve the CSV schema.
         mProbeCsv
             << csvQuote(mRunId) << ','
             << slot.submitFrame << ','
@@ -197,13 +196,11 @@ void Session::pollCompletedSlots() {
                     slot.neuralInvokeEnd
                 );
 
-                // Publish durations only when all three event pairs are valid.
                 if (branchElapsedStatus == cudaSuccess && hdrElapsedStatus == cudaSuccess && invokeElapsedStatus == cudaSuccess) {
                     neuralCudaBranchDuration = static_cast<double>(branchElapsedMs) * 1000.0;
                     cudaHdrPreprocessDuration = static_cast<double>(hdrElapsedMs) * 1000.0;
                     neuralInvokeDuration = static_cast<double>(invokeElapsedMs) * 1000.0;
                 } else {
-                    // Report the first failing interval in branch, HDR, invocation order.
                     const cudaError_t elapsedStatus = branchElapsedStatus != cudaSuccess
                         ? branchElapsedStatus
                         : hdrElapsedStatus != cudaSuccess
@@ -223,8 +220,6 @@ void Session::pollCompletedSlots() {
     }
 }
 
-// GPU timestamp queries
-
 void Session::writeTimestamp(RenderContext* pContext, const ref<QueryHeap>& pHeap, uint32_t query) {
     pContext->getLowLevelData()->getResourceCommandEncoder()->writeTimestamp(pHeap->getGfxQueryPool(), query);
     pContext->setPendingCommands(true);
@@ -243,17 +238,10 @@ void Session::resolveQueries(
     pContext->resourceBarrier(pResolve.get(), Resource::State::CopyDest);
     auto* encoder = pContext->getLowLevelData()->getResourceCommandEncoder();
     for (size_t i = 0; i < count; ++i) {
-        encoder->resolveQuery(
-            pHeap->getGfxQueryPool(),
-            queries[i],
-            1,
-            pResolve->getGfxBufferResource(),
-            i * sizeof(uint64_t)
-        );
+        encoder->resolveQuery(pHeap->getGfxQueryPool(), queries[i], 1, pResolve->getGfxBufferResource(), i * sizeof(uint64_t));
     }
 
     pContext->setPendingCommands(true);
-    // Copy the resolved timestamps to CPU-readable memory.
     // Falcor transitions the resolve buffer to CopySource and the readback buffer to CopyDest.
     pContext->copyResource(pReadback.get(), pResolve.get());
 }

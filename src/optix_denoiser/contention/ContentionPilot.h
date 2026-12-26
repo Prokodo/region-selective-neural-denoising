@@ -7,6 +7,8 @@
 
 namespace Falcor::contention_pilot {
 
+// RUN denoises the full image. REUSE starts from history and may still invoke
+// OptiX on selected regions. Only RUN timings feed the full-frame predictor.
 enum class Action {
     Run,
     Reuse,
@@ -22,9 +24,13 @@ void configure(
 
 bool isActive();
 uint64_t currentFrameIndex();
+// The render graph brackets the measured interval with beginFrame() and
+// endFrame(). Inside it, decideAction() and recordOutputReady() delimit the
+// cost attributed to denoising. Downstream passes occupy the remaining tail.
 void beginFrame(RenderContext* pRenderContext);
 
-// Select the frame action based on the scheduler policy and history validity.
+// A REUSE request can still become a RUN if history or reprojection inputs are
+// invalid. When the caller checks freshness per tile, the global age limit is redundant.
 Action decideAction(
     RenderContext* pRenderContext,
     bool historyValid,

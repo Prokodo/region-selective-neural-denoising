@@ -1,17 +1,14 @@
-// Stored history and its source coordinates.
 Texture2D<float4> gHistoryColor;
 Texture2D<float2> gRunHistoryLinearZ;
 Texture2D<float4> gRunHistoryPositionW;
 Texture2D<float4> gPreviousSourceMap;
 
-// Current frame inputs.
 Texture2D<float4> gCurrentColor;
 Texture2D<float2> gMotionVec;
 Texture2D<float4> gCurrentPositionW;
 Texture2D<float4> gMotionVecW;
 Texture2D<float2> gCurrentLinearZ;
 
-// Geometry from the preceding frame.
 Texture2D<float2> gPreviousFrameLinearZ;
 Texture2D<float4> gPreviousFramePositionW;
 
@@ -28,7 +25,8 @@ struct ReprojectOutput {
     float valid : SV_Target2;
 };
 
-// Invalid history falls back to noisy color and clears the source mapping.
+// A rejected pixel has no path back to denoised color. Propagate that
+// failure through the map so a later frame cannot follow a stale UV.
 ReprojectOutput fallback(float4 currentColor) {
     ReprojectOutput result;
     result.color = currentColor;
@@ -53,7 +51,6 @@ ReprojectOutput main(float2 texC : TEXCOORD, float4 posH : SV_POSITION) {
         return fallback(currentColor);
     }
 
-    // Check the preceding surface before following the history mapping.
     const int2 previousPixel = clamp(int2(previousUv * float2(width, height)), int2(0, 0), int2(width - 1, height - 1));
     const float3 previousPositionW = currentPositionW.xyz + motionVecW.xyz;
 
@@ -75,7 +72,9 @@ ReprojectOutput main(float2 texC : TEXCOORD, float4 posH : SV_POSITION) {
         return fallback(currentColor);
     }
 
-    // After a rebase, previousUv already refers to the current history anchor.
+    // Motion gives us a location in the preceding frame. If that frame holds
+    // the history image, the lookup is direct. Otherwise follow its source map
+    // to sample the original color only once across consecutive REUSE frames.
     float2 sourceUv = previousUv;
     if (gHistoryAge > 0 && gSpatialHistoryRebased == 0) {
         const float4 previousMapping = gPreviousSourceMap.Load(int3(previousPixel, 0));
@@ -89,7 +88,6 @@ ReprojectOutput main(float2 texC : TEXCOORD, float4 posH : SV_POSITION) {
         return fallback(currentColor);
     }
 
-    // Validate the source against the geometry stored with the history image.
     const int2 sourcePixel = clamp(int2(sourceUv * float2(width, height)), int2(0, 0), int2(width - 1, height - 1));
     const float4 runPositionW = gRunHistoryPositionW.Load(int3(sourcePixel, 0));
     const float2 runDepth = gRunHistoryLinearZ.Load(int3(sourcePixel, 0));

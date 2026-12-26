@@ -36,29 +36,28 @@
 #define OPTIX_FUNCTION_TABLE_SYMBOL g_optixFunctionTable
 #endif
 
-#define OPTIX_CHECK(call) do {                                                  \
-    OptixResult result = call;                                                  \
-    if (result != OPTIX_SUCCESS) {                                              \
-        FALCOR_THROW(                                                           \
-            "Optix call {} failed with error {} ({}).",                         \
-            #call,                                                              \
-            optixGetErrorName(result),                                          \
-            optixGetErrorString(result)                                         \
-        );                                                                      \
-    }                                                                           \
-} while (false)
+#define OPTIX_CHECK(call)                                                                                              \
+    do {                                                                                                               \
+        OptixResult result = call;                                                                                     \
+        if (result != OPTIX_SUCCESS) {                                                                                 \
+            FALCOR_THROW(                                                                                              \
+                "Optix call {} failed with error {} ({}).",                                                            \
+                #call,                                                                                                 \
+                optixGetErrorName(result),                                                                             \
+                optixGetErrorString(result)                                                                            \
+            );                                                                                                         \
+        }                                                                                                              \
+    } while (false)
 
-#define CUDA_CHECK(call) do {                                                   \
-    cudaError_t result = call;                                                  \
-    if (result != cudaSuccess) {                                                \
-        FALCOR_THROW(                                                           \
-            "CUDA call {} failed with error {} ({}).",                          \
-            #call,                                                              \
-            cudaGetErrorName(result),                                           \
-            cudaGetErrorString(result)                                          \
-        );                                                                      \
-    }                                                                           \
-} while (false)
+#define CUDA_CHECK(call)                                                                                               \
+    do {                                                                                                               \
+        cudaError_t result = call;                                                                                     \
+        if (result != cudaSuccess) {                                                                                   \
+            FALCOR_THROW(                                                                                              \
+                "CUDA call {} failed with error {} ({}).", #call, cudaGetErrorName(result), cudaGetErrorString(result) \
+            );                                                                                                         \
+        }                                                                                                              \
+    } while (false)
 
 void optixLogCallback(unsigned int level, const char* tag, const char* message, void*);
 
@@ -69,7 +68,6 @@ OptixDeviceContext initOptix(Falcor::Device* pDevice) {
 
     OptixDeviceContext optixContext;
     OPTIX_CHECK(optixDeviceContextCreate(pDevice->getCudaDevice()->getContext(), 0, &optixContext));
-    // Send SDK diagnostics to the Falcor log instead of using a separate logger.
     OPTIX_CHECK(optixDeviceContextSetLogCallback(optixContext, optixLogCallback, nullptr, 4));
     return optixContext;
 }

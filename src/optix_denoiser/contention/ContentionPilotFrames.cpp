@@ -7,6 +7,9 @@ void Session::beginFrame(RenderContext* pRenderContext) {
         return;
     }
 
+    // Harvest before incrementing mNextFrameIndex. The collector stamps each
+    // observation with the first decision that can use it, even when the GPU
+    // finished the underlying work several frames earlier.
     pollCompletedSlots();
     mFrameBeginSteady = std::chrono::steady_clock::now();
 
@@ -101,7 +104,6 @@ Action Session::decideAction(
     }
 
     mCurrentSignalRecordCpuUs = 0.0;
-    // Collect decision-time signals for both explicit logging and online prediction.
     if ((mDecisionSignalsEnabled || mShadowEnabled) && mCurrentActive) {
         const auto signalRecordStart = std::chrono::steady_clock::now();
         recordDecisionSignals();
@@ -120,7 +122,6 @@ Action Session::decideAction(
     double shadowFeatureBuildUs = 0.0;
     std::optional<online_shadow::Result> shadowResult;
     std::optional<online_shadow::Snapshot> shadowSnapshot;
-    // Measure snapshot construction separately from predictor evaluation.
     if (mShadowEnabled && mCurrentActive) {
         const auto featureBuildStart = std::chrono::steady_clock::now();
         shadowSnapshot = makeShadowSnapshot(historyValid, historyAge, reuseInputsValid);
@@ -173,7 +174,8 @@ Action Session::decideAction(
 
     Action actualAction = requestedAction;
 
-    // Keep the requested action separate from the action permitted by the history guards.
+    // A forced refresh must be distinguishable from a policy choosing RUN.
+    // The action log keeps both decisions, while timing follows the actual work.
     if (mCurrentActive && requestedAction == Action::Reuse) {
         if (!historyValid) {
             actualAction = Action::Run;
@@ -205,7 +207,6 @@ Action Session::decideAction(
         }
     }
 
-    // Preserve the CSV schema and leave unavailable frame indices empty.
     if (mSchemaVersion >= 4) {
         mActionLog << "2,";
     }
@@ -286,8 +287,6 @@ void Session::endFrame(RenderContext* pRenderContext) {
     slot.mainSubmitted = true;
 }
 
-// Auxiliary graphics workload
-
 void Session::releaseAuxiliaryQueue(RenderContext* pRenderContext) {
     if (!mCurrentActive) {
         return;
@@ -308,8 +307,7 @@ void Session::submitGraphicsWorkload() {
     }
 
     FALCOR_CHECK(
-        mCurrentMainToAuxFenceValue != 0,
-        "Auxiliary work was submitted before the main-to-auxiliary release."
+        mCurrentMainToAuxFenceValue != 0, "Auxiliary work was submitted before the main-to-auxiliary release."
     );
 
     FrameSlot* pSlot = currentSlot();
@@ -349,8 +347,6 @@ void Session::submitGraphicsWorkload() {
     }
 }
 
-// Main queue timestamps
-
 void Session::beginNeuralPreprocessing(RenderContext* pRenderContext) {
     if (mCurrentSlot < 0) {
         return;
@@ -376,7 +372,6 @@ void Session::beginOutputProduction(RenderContext* pRenderContext) {
     }
 
     FrameSlot& slot = mSlots[static_cast<size_t>(mCurrentSlot)];
-    // Mark the beginning of output production: RUN conversion or REUSE copy/reprojection.
     writeTimestamp(pRenderContext, mMainQueries, slot.mainQueries[2]);
 }
 
@@ -390,8 +385,6 @@ void Session::recordOutputReady(RenderContext* pRenderContext) {
     // Downstream render graph consumers execute after it on the main queue.
     writeTimestamp(pRenderContext, mMainQueries, slot.mainQueries[6]);
 }
-
-// CUDA event timestamps
 
 void Session::recordNeuralBranchStart() {
     FrameSlot* pSlot = currentSlot();

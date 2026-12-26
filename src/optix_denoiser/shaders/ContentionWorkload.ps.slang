@@ -15,6 +15,8 @@ struct ContentionWorkloadVsOut {
 
 float4 main(ContentionWorkloadVsOut vsOut) : SV_TARGET0 {
     float4 value = float4(vsOut.posH.xy * 0.001, 0.125, 0.5);
+    // Each iteration consumes the preceding result. The offscreen target keeps
+    // this dependency chain live without feeding it into the denoiser.
     [loop]
     for (uint i = 0; i < WORKLOAD_ITERATIONS; ++i) {
         float4 permuted = value.yzwx;

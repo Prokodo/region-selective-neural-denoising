@@ -77,24 +77,20 @@ OptixDenoiser_::OptixDenoiser_(ref<Device> pDevice, const Properties& props) : R
 
 Properties OptixDenoiser_::getProperties() const {
     Properties props;
-    // Denoiser settings
     props[kEnabled] = mEnabled;
     props[kBlend] = mDenoiser.params.blendFactor;
     props[kModel] = mDenoiser.modelKind;
     props[kDenoiseAlpha] = bool(mDenoiser.options.denoiseAlpha > 0);
 
-    // Reuse and execution modes
     props[kReuseMode] = mReuseMode;
     // Preserve the implicit mode in legacy configurations.
     if (mExecutionMode != "legacy") {
         props[kExecutionMode] = mExecutionMode;
     }
 
-    // Camera cut thresholds
     props[kCameraCutTranslationThreshold] = mCameraCutTranslationThreshold;
     props[kCameraCutAngleThresholdDegrees] = mCameraCutAngleThresholdDegrees;
 
-    // Spatial reuse
     props[kSpatialReuseEnabled] = mSpatialReuseEnabled;
     props[kSpatialReuseGrid] = mSpatialGrid;
     props[kSpatialReuseActiveTiles] = mSpatialActiveTiles;
@@ -103,7 +99,6 @@ Properties OptixDenoiser_::getProperties() const {
     props[kSpatialFeatherPixels] = mSpatialFeatherPixels;
     props[kSpatialSelectionStrategy] = mSpatialSelectionStrategy;
 
-    // Explicit-mask benchmarks
     props[kSpatialBenchmarkMode] = mSpatialBenchmarkMode;
     props[kSpatialBenchmarkMask] = mSpatialBenchmarkMask;
 
@@ -113,7 +108,6 @@ Properties OptixDenoiser_::getProperties() const {
 RenderPassReflection OptixDenoiser_::reflect(const CompileData& compileData) {
     RenderPassReflection r;
 
-    // Denoiser input and optional guides
     r.addInput(kColorInput, "Color input");
     r.addInput(kAlbedoInput, "Albedo input").flags(RenderPassReflection::Field::Flags::Optional);
     r.addInput(kNormalInput, "Normal input").flags(RenderPassReflection::Field::Flags::Optional);
@@ -181,7 +175,6 @@ void OptixDenoiser_::compile(RenderContext* pRenderContext, const CompileData& c
         logInfo("PHASE2C3_STAGING_DIMS width={} height={}", newSize.x, newSize.y);
     }
 
-    // Allocate both statistics buffers; only one is passed to OptiX at a time.
     if (mDenoiser.intensityBuffer.getSize() != (1 * sizeof(float))) {
         mDenoiser.intensityBuffer.resize(1 * sizeof(float));
     }
@@ -270,11 +263,9 @@ void OptixDenoiser_::renderUI(Gui::Widgets& widget) {
         {
             bool denoiseAlpha = mDenoiser.options.denoiseAlpha == OptixDenoiserAlphaMode::OPTIX_DENOISER_ALPHA_MODE_DENOISE;
             if (widget.checkbox("Denoise Alpha?", denoiseAlpha)) {
-                mDenoiser.options.denoiseAlpha = (
-                    denoiseAlpha
-                        ? OptixDenoiserAlphaMode::OPTIX_DENOISER_ALPHA_MODE_DENOISE
-                        : OptixDenoiserAlphaMode::OPTIX_DENOISER_ALPHA_MODE_COPY
-                );
+                mDenoiser.options.denoiseAlpha =
+                    (denoiseAlpha ? OptixDenoiserAlphaMode::OPTIX_DENOISER_ALPHA_MODE_DENOISE
+                                  : OptixDenoiserAlphaMode::OPTIX_DENOISER_ALPHA_MODE_COPY);
             }
             widget.tooltip("Denoise the alpha channel, not just RGB.");
         }
@@ -300,9 +291,8 @@ void OptixDenoiser_::readProperties(const Properties& props) {
 
     // Still read the spatial enable flag and tile count to reject invalid references.
     const auto ignoreFullFrameProperty = [](const auto& key) {
-        return key != kExecutionMode && key != kEnabled && key != kModel && key != kBlend &&
-               key != kDenoiseAlpha && key != kReuseMode && key != kSpatialReuseEnabled &&
-               key != kSpatialReuseActiveTiles;
+        return key != kExecutionMode && key != kEnabled && key != kModel && key != kBlend && key != kDenoiseAlpha &&
+               key != kReuseMode && key != kSpatialReuseEnabled && key != kSpatialReuseActiveTiles;
     };
 
     const auto readReuseProperty = [&](const auto& key, const auto& value) {
@@ -347,11 +337,9 @@ void OptixDenoiser_::readProperties(const Properties& props) {
         } else if (key == kBlend) {
             mDenoiser.params.blendFactor = value;
         } else if (key == kDenoiseAlpha) {
-            mDenoiser.options.denoiseAlpha = (
-                value
-                    ? OptixDenoiserAlphaMode::OPTIX_DENOISER_ALPHA_MODE_DENOISE
-                    : OptixDenoiserAlphaMode::OPTIX_DENOISER_ALPHA_MODE_COPY
-            );
+            mDenoiser.options.denoiseAlpha =
+                (value ? OptixDenoiserAlphaMode::OPTIX_DENOISER_ALPHA_MODE_DENOISE
+                       : OptixDenoiserAlphaMode::OPTIX_DENOISER_ALPHA_MODE_COPY);
         } else if (key == kReuseMode) {
             mReuseMode = props.get<std::string>(key);
         } else if (key == kExecutionMode) {
@@ -363,7 +351,6 @@ void OptixDenoiser_::readProperties(const Properties& props) {
 }
 
 void OptixDenoiser_::createPasses() {
-    // Convert render graph textures to the linear buffers expected by OptiX.
     mpConvertTexToBuf = ComputePass::create(mpDevice, kConvertTexToBufFile, "main");
     mpConvertNormalsToBuf = ComputePass::create(mpDevice, kConvertNormalsToBufFile, "main");
     mpConvertMotionVectors = ComputePass::create(mpDevice, kConvertMotionVecFile, "main");
@@ -381,22 +368,22 @@ void OptixDenoiser_::createPasses() {
 }
 
 void OptixDenoiser_::configureReuse() {
-    FALCOR_CHECK(mReuseMode == "reproject" || mReuseMode == "diagnostic_copy", "reuseMode must be 'reproject' or 'diagnostic_copy'.");
     FALCOR_CHECK(
-        mCameraCutTranslationThreshold > 0.f && mCameraCutAngleThresholdDegrees > 0.f && mCameraCutAngleThresholdDegrees <= 180.f,
+        mReuseMode == "reproject" || mReuseMode == "diagnostic_copy",
+        "reuseMode must be 'reproject' or 'diagnostic_copy'."
+    );
+    FALCOR_CHECK(
+        mCameraCutTranslationThreshold > 0.f && mCameraCutAngleThresholdDegrees > 0.f &&
+            mCameraCutAngleThresholdDegrees <= 180.f,
         "Camera cut thresholds must be positive and the angle must be at most 180 degrees."
     );
-    FALCOR_CHECK(
-        !mFullFrameMode || !mSpatialReuseEnabled,
-        "Full-frame reference mode cannot enable spatial reuse."
-    );
+    FALCOR_CHECK(!mFullFrameMode || !mSpatialReuseEnabled, "Full-frame reference mode cannot enable spatial reuse.");
     FALCOR_CHECK(
         mExecutionMode != "spatial_reuse" || mSpatialReuseEnabled,
         "spatial_reuse executionMode requires spatialReuseEnabled=true."
     );
 
     if (mSpatialReuseEnabled) {
-        // The spatial prototype is limited to four active tiles on a 4 x 4 grid.
         FALCOR_CHECK(
             mSpatialGrid == 4 && mSpatialActiveTiles == 4,
             "The feasibility prototype currently supports only spatialReuseGrid=4 and spatialReuseActiveTiles=4."
@@ -404,21 +391,29 @@ void OptixDenoiser_::configureReuse() {
         const bool explicitMask = mSpatialSelectionStrategy == "explicit_mask";
         FALCOR_CHECK(
             mSpatialRoiGrouping == "tiles4" || mSpatialRoiGrouping == "rows2" || mSpatialRoiGrouping == "merged1" ||
-                (explicitMask && (mSpatialRoiGrouping == "g1" || mSpatialRoiGrouping == "g2" || mSpatialRoiGrouping == "g4")),
+                (explicitMask &&
+                 (mSpatialRoiGrouping == "g1" || mSpatialRoiGrouping == "g2" || mSpatialRoiGrouping == "g4")),
             "spatialRoiGrouping must be tiles4, rows2, merged1, or explicit-mask g1/g2/g4."
         );
         FALCOR_CHECK(
             mSpatialSelectionStrategy == "fixed_central" || mSpatialSelectionStrategy == "rotating_block" ||
-                mSpatialSelectionStrategy == "soft_refresh_cycle" || mSpatialSelectionStrategy == "age_priority_block" || explicitMask,
+                mSpatialSelectionStrategy == "soft_refresh_cycle" ||
+                mSpatialSelectionStrategy == "age_priority_block" || explicitMask,
             "Unsupported spatialSelectionStrategy."
         );
-        FALCOR_CHECK(!mSpatialBenchmarkMode || explicitMask, "spatialBenchmarkMode requires spatialSelectionStrategy='explicit_mask'.");
+        FALCOR_CHECK(
+            !mSpatialBenchmarkMode || explicitMask,
+            "spatialBenchmarkMode requires spatialSelectionStrategy='explicit_mask'."
+        );
 
         // Explicit masks use exact tile replacement, without feathering.
         if (explicitMask) {
             FALCOR_CHECK(mSpatialBenchmarkMask <= 0xffffu, "spatialBenchmarkMask must be a 16-bit tile mask.");
             mSpatialBenchmarkTileIds = OptixDenoiserPrivate::spatialTileIdsFromMask(mSpatialBenchmarkMask);
-            FALCOR_CHECK(mSpatialFeatherPixels == 0, "Explicit-mask composition uses exact tile replacement; feathering is unsupported.");
+            FALCOR_CHECK(
+                mSpatialFeatherPixels == 0,
+                "Explicit-mask composition uses exact tile replacement; feathering is unsupported."
+            );
         }
 
         FALCOR_CHECK(mSpatialHaloPixels <= 128, "spatialHaloPixels must be between 0 and the current SDK overlap of 128 pixels.");
@@ -465,9 +460,7 @@ std::string researchPluginModulePath() {
     HMODULE module = nullptr;
     const auto address = reinterpret_cast<LPCWSTR>(&registerContentionPilotPasses);
     if (!GetModuleHandleExW(
-            GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-            address,
-            &module
+            GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, address, &module
         )) {
         return {};
     }

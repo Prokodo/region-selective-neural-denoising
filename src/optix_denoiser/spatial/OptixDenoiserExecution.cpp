@@ -115,7 +115,9 @@ void OptixDenoiser_::execute(RenderContext* pRenderContext, const RenderData& re
             mPreviousCameraPropertiesValid = true;
         }
 
-        // External history reuse is restricted to non-temporal OptiX models.
+        // The temporal model consumes the previous OptiX output on each invocation.
+        // Skipping an invocation would leave that input out of step with the motion
+        // vectors, which describe only the transition from the preceding frame.
         const bool nonTemporalModel = mDenoiser.modelKind != OptixDenoiserModelKind::OPTIX_DENOISER_MODEL_KIND_TEMPORAL;
         const bool baseReuseInputsValid = nonTemporalModel && (
             mReuseMode == "diagnostic_copy" ||
@@ -147,7 +149,8 @@ void OptixDenoiser_::execute(RenderContext* pRenderContext, const RenderData& re
 
         bool spatialTileAgeSafe = true;
 
-        // Explicit benchmark runs bypass the per-tile age limit.
+        // Selected tiles would be refreshed now. An unselected tile already three
+        // frames old would exceed the limit, forcing a full RUN outside benchmarks.
         if (mSpatialReuseEnabled) {
             FALCOR_CHECK(selectedSpatialTiles.has_value(), "Spatial reuse is enabled without a selected tile set.");
 
@@ -171,7 +174,6 @@ void OptixDenoiser_::execute(RenderContext* pRenderContext, const RenderData& re
         // The soft-refresh cycle enforces freshness per tile, so its tile-age guard
         // replaces the global history-age limit in decideAction().
         const bool perTileFreshnessAuthoritative = mSpatialReuseEnabled && mSpatialSelectionStrategy == "soft_refresh_cycle";
-
         const contention_pilot::Action action = contention_pilot::decideAction(
             pRenderContext,
             mHistoryValid,
@@ -209,7 +211,6 @@ void OptixDenoiser_::execute(RenderContext* pRenderContext, const RenderData& re
             executeReuseFrame(executionFrame);
         }
     } else {
-        // Bypass the denoiser and invalidate the history when disabled or without a scene.
         invalidateHistory("denoiser_disabled_or_scene_missing");
         pRenderContext->blit(renderData.getTexture(kColorInput)->getSRV(), renderData.getTexture(kOutput)->getRTV());
     }
@@ -249,7 +250,9 @@ std::vector<SpatialRect> makeSpatialRois(
             const uint32_t y = static_cast<uint32_t>(offset / output.rowStrideInBytes);
             const uint32_t x = static_cast<uint32_t>((offset % output.rowStrideInBytes) / pixelStride);
 
-            selected.push_back({x, y, static_cast<uint32_t>(tile.output.width), static_cast<uint32_t>(tile.output.height)});
+            selected.push_back(
+                {x, y, static_cast<uint32_t>(tile.output.width), static_cast<uint32_t>(tile.output.height)}
+            );
         } else {
             // Clip the logical grid tiles at the image boundary.
             const uint32_t row = id / grid, col = id % grid;
@@ -259,12 +262,10 @@ std::vector<SpatialRect> makeSpatialRois(
         }
     }
 
-    // Check the expected tile arrangement for the regular grouping modes.
     if (grouping == "rows2") {
         FALCOR_CHECK(
-            selected[0].y == selected[1].y &&
-            selected[0].y + selected[0].height == selected[2].y &&
-            selected[2].y == selected[3].y,
+            selected[0].y == selected[1].y && selected[0].y + selected[0].height == selected[2].y &&
+                selected[2].y == selected[3].y,
             "SDK selected tiles do not form two mergeable rows."
         );
         return {spatialRectBounds(selected, {0, 1}), spatialRectBounds(selected, {2, 3})};
@@ -272,9 +273,8 @@ std::vector<SpatialRect> makeSpatialRois(
 
     if (grouping == "merged1") {
         FALCOR_CHECK(
-            selected[0].y + selected[0].height == selected[2].y &&
-            selected[0].x + selected[0].width == selected[1].x &&
-            selected[2].x + selected[2].width == selected[3].x,
+            selected[0].y + selected[0].height == selected[2].y && selected[0].x + selected[0].width == selected[1].x &&
+                selected[2].x + selected[2].width == selected[3].x,
             "SDK selected tiles do not form one rectangular 2x2 ROI."
         );
     }
@@ -311,7 +311,9 @@ OptixUtilDenoiserImageTile makeSpatialTile(const OptixImage2D& input, const Opti
     return tile;
 }
 
-OptixImage2D cropSpatialInput(const OptixImage2D& image, const SpatialRect& roi, uint32_t halo, uint32_t& offsetX, uint32_t& offsetY) {
+OptixImage2D cropSpatialInput(
+    const OptixImage2D& image, const SpatialRect& roi, uint32_t halo, uint32_t& offsetX, uint32_t& offsetY
+) {
     uint32_t pixelStride = 0;
 
     FALCOR_CHECK(optixUtilGetPixelStride(image, pixelStride) == OPTIX_SUCCESS, "Unsupported OptiX image pixel format.");

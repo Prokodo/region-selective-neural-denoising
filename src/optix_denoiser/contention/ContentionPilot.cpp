@@ -5,7 +5,6 @@ namespace Falcor::contention_pilot {
 
 namespace {
 
-// The session owns the experiment state and is absent when the pilot is disabled.
 std::unique_ptr<detail::Session> gSession;
 
 } // namespace
@@ -28,8 +27,6 @@ bool isActive() {
 uint64_t currentFrameIndex() {
     return gSession ? gSession->currentFrameIndex() : 0;
 }
-
-// ------------------------------------ Frame lifecycle and scheduling ------------------------------------
 
 void beginFrame(RenderContext* pRenderContext) {
     if (gSession) {
@@ -66,8 +63,6 @@ void endFrame(RenderContext* pRenderContext) {
     }
 }
 
-// ------------------------------------ Auxiliary workload ------------------------------------
-
 void submitGraphicsWorkload() {
     if (gSession) {
         gSession->submitGraphicsWorkload();
@@ -80,8 +75,6 @@ void releaseAuxiliaryQueue(RenderContext* pRenderContext) {
     }
 }
 
-// ------------------------------------ Neural preprocessing ------------------------------------
-
 void endNeuralPreprocessing(RenderContext* pRenderContext) {
     if (gSession) {
         gSession->endNeuralPreprocessing(pRenderContext);
@@ -93,8 +86,6 @@ void beginNeuralPreprocessing(RenderContext* pRenderContext) {
         gSession->beginNeuralPreprocessing(pRenderContext);
     }
 }
-
-// ------------------------------------ Neural branch timing ------------------------------------
 
 void recordNeuralInvokeEnd() {
     if (gSession) {
@@ -131,8 +122,6 @@ void recordNeuralHdrPreprocessStart() {
         gSession->recordNeuralHdrPreprocessStart();
     }
 }
-
-// ------------------------------------ Output production ------------------------------------
 
 void recordOutputReady(RenderContext* pRenderContext) {
     if (gSession) {

@@ -39,6 +39,10 @@
 
 using namespace OptixDenoiserPrivate;
 
+// Reprojection supplies a complete frame before any spatial work begins.
+// A spatial update replaces parts of that frame and makes the composite
+// the new history image. Without an update, only the mapping and previous
+// geometry advance during reprojection. Diagnostic copies skip both steps.
 void OptixDenoiser_::executeReuseFrame(const OptixDenoiserPrivate::ExecutionFrame& frame) {
     auto* pRenderContext = frame.renderContext;
     const auto& renderData = *frame.renderData;
@@ -54,7 +58,7 @@ void OptixDenoiser_::executeReuseFrame(const OptixDenoiserPrivate::ExecutionFram
     const bool historyTrackingEnabled = frame.historyTrackingEnabled;
     const bool perTileFreshnessAuthoritative = frame.perTileFreshnessAuthoritative;
 
-    // The auxiliary workload runs independently; the output path does not wait for its queue.
+    // The auxiliary queue competes for GPU time without gating output readiness.
     contention_pilot::releaseAuxiliaryQueue(pRenderContext);
     contention_pilot::submitGraphicsWorkload();
     contention_pilot::beginOutputProduction(pRenderContext);
@@ -129,7 +133,8 @@ void OptixDenoiser_::executeReuseFrame(const OptixDenoiserPrivate::ExecutionFram
         pRenderContext->waitForFalcor();
         contention_pilot::recordNeuralBranchStart();
         contention_pilot::recordNeuralHdrPreprocessStart();
-        // Compute HDR intensity from the full noisy frame, not from individual ROIs.
+        // All regions share one HDR intensity estimate. Computing it per ROI would
+        // change the normalization when the same tiles are grouped differently.
         if (mDenoiser.params.hdrIntensity) {
             optixDenoiserComputeIntensity(
                 mDenoiser.denoiser,
@@ -145,7 +150,6 @@ void OptixDenoiser_::executeReuseFrame(const OptixDenoiserPrivate::ExecutionFram
         const uint32_t tileWidth = (mBufferSize.x + mSpatialGrid - 1u) / mSpatialGrid;
         const uint32_t tileHeight = (mBufferSize.y + mSpatialGrid - 1u) / mSpatialGrid;
         const uint32_t sdkOverlap = mSpatialDenoiser.sizes.overlapWindowSizeInPixels;
-        // Retain the SDK tile layout for the fixed-central reference configuration.
         const bool useSdkLayout = mSpatialSelectionStrategy == "fixed_central";
         std::vector<OptixUtilDenoiserImageTile> tileLayout;
 
@@ -181,43 +185,24 @@ void OptixDenoiser_::executeReuseFrame(const OptixDenoiserPrivate::ExecutionFram
         std::vector<OptixUtilDenoiserImageTile> albedoLayout, normalLayout;
 
         // Reuse SDK guide descriptors only when the grouping and halo match its layout.
-        if (
-            useSdkLayout &&
-            mSpatialRoiGrouping == "tiles4" &&
-            tileOverlap == sdkOverlap &&
-            mDenoiser.options.guideAlbedo &&
-            mDenoiser.guideLayer.albedo.data
-        ) {
+        if (useSdkLayout && mSpatialRoiGrouping == "tiles4" && tileOverlap == sdkOverlap && mDenoiser.options.guideAlbedo && mDenoiser.guideLayer.albedo.data) {
             const OptixResult result = optixUtilDenoiserSplitImage(
-                mDenoiser.guideLayer.albedo,
-                mDenoiser.layer.output,
-                sdkOverlap,
-                tileWidth,
-                tileHeight,
-                albedoLayout
+                mDenoiser.guideLayer.albedo, mDenoiser.layer.output, sdkOverlap, tileWidth, tileHeight, albedoLayout
             );
             FALCOR_CHECK(result == OPTIX_SUCCESS && albedoLayout.size() == tileLayout.size(), "OptiX albedo tile split failed.");
         }
 
-        if (
-            useSdkLayout &&
-            mSpatialRoiGrouping == "tiles4" &&
-            tileOverlap == sdkOverlap &&
-            mDenoiser.options.guideNormal &&
-            mDenoiser.guideLayer.normal.data
-        ) {
+        if (useSdkLayout && mSpatialRoiGrouping == "tiles4" && tileOverlap == sdkOverlap &&
+            mDenoiser.options.guideNormal && mDenoiser.guideLayer.normal.data) {
             const OptixResult result = optixUtilDenoiserSplitImage(
-                mDenoiser.guideLayer.normal,
-                mDenoiser.layer.output,
-                sdkOverlap,
-                tileWidth,
-                tileHeight,
-                normalLayout
+                mDenoiser.guideLayer.normal, mDenoiser.layer.output, sdkOverlap, tileWidth, tileHeight, normalLayout
             );
             FALCOR_CHECK(result == OPTIX_SUCCESS && normalLayout.size() == tileLayout.size(), "OptiX normal tile split failed.");
         }
 
-        // Requested tile area and actual ROI coverage differ when bounding boxes are merged.
+        // Merging reduces the number of invocations but can include gaps between
+        // tiles. The union counts those extra pixels once. Summing the boxes also
+        // counts work repeated where groups overlap. Neither includes input halos.
         uint64_t activePixels = 0;
         std::vector<SpatialRect> requestedRects;
         requestedRects.reserve(selectedTileIds.size());
@@ -227,9 +212,7 @@ void OptixDenoiser_::executeReuseFrame(const OptixDenoiserPrivate::ExecutionFram
             const uint32_t x = col * tileWidth, y = row * tileHeight;
 
             const SpatialRect target{
-                x, y,
-                std::min(tileWidth, mBufferSize.x - x),
-                std::min(tileHeight, mBufferSize.y - y)
+                x, y, std::min(tileWidth, mBufferSize.x - x), std::min(tileHeight, mBufferSize.y - y)
             };
 
             requestedRects.push_back(target);
@@ -372,9 +355,12 @@ void OptixDenoiser_::executeReuseFrame(const OptixDenoiserPrivate::ExecutionFram
         // Finish CUDA writes before Falcor reads the shared output buffer.
         pRenderContext->waitForCuda();
 
+        // Direct replacement can reuse the output seeded before inference. Both
+        // other paths need the original reprojection inside a denoised rectangle,
+        // either to restore gaps in a mask or to blend along the boundary.
         if (mSpatialFeatherPixels > 0 || exactMaskComposition) {
             if (exactMaskComposition) {
-                // Merged ROIs may include unselected tiles; the mask excludes those pixels.
+                // A merged ROI may span gaps between selected tiles. Preserve reprojected color in those gaps.
                 FALCOR_CHECK(
                     mpSpatialCandidateTexture && mpSpatialComposite,
                     "Explicit-mask composition requires the candidate texture and spatial composite pass."
@@ -435,7 +421,9 @@ void OptixDenoiser_::executeReuseFrame(const OptixDenoiserPrivate::ExecutionFram
             convertBufToTex(pRenderContext, mDenoiser.interop.denoiserOutput.buffer, pOutput, mBufferSize);
         }
 
-        // Rebase the history on the composed output and its current-frame geometry.
+        // The composite becomes the next history image in current-frame coordinates.
+        // Old source maps point into the previous image and must be discarded.
+        // Tile ages still track the last denoising pass over each tile.
         pRenderContext->copyResource(mpHistoryTexture.get(), pOutput.get());
         if (pLinearZ && mpHistoryLinearZ) {
             pRenderContext->copyResource(mpHistoryLinearZ.get(), pLinearZ.get());
@@ -452,7 +440,6 @@ void OptixDenoiser_::executeReuseFrame(const OptixDenoiserPrivate::ExecutionFram
         mSpatialHistoryRebased = true;
         mHistorySourceFrameIndex = contention_pilot::currentFrameIndex();
         mRunViewProjNoJitter = mpScene->getCamera()->getData().viewProjMatNoJitter;
-        // Only selected tiles reset their age; the remaining tiles retain their refresh provenance.
         for (auto& age : mSpatialTileAges) {
             ++age;
         }

@@ -39,6 +39,10 @@
 
 using namespace OptixDenoiserPrivate;
 
+// OptiX temporal feedback and render-graph history serve different consumers.
+// The temporal model reads its previous output through the OptiX layer.
+// External REUSE reads a texture snapshot that survives subsequent writes
+// to the shared output buffer.
 void OptixDenoiser_::executeFullFrameRun(const OptixDenoiserPrivate::ExecutionFrame& frame) {
     auto* pRenderContext = frame.renderContext;
     const auto& renderData = *frame.renderData;
@@ -65,7 +69,6 @@ void OptixDenoiser_::executeFullFrameRun(const OptixDenoiserPrivate::ExecutionFr
         mIsFirstFrame = true;
     }
 
-    // Convert render graph textures to linear CUDA-accessible buffers.
     contention_pilot::beginNeuralPreprocessing(pRenderContext);
     convertTexToBuf(pRenderContext, pColor, mDenoiser.interop.denoiserInput.buffer, mBufferSize);
     if (mHasAlbedoInput && mDenoiser.options.guideAlbedo) {

@@ -36,7 +36,9 @@ float4 main(float2 texC : TEXCOORD, float4 posH : SV_POSITION) : SV_Target0 {
     }
 
     const float4 candidate = gSpatialCandidate.Load(int3(pixel, 0));
-    // Measure the distance from the pixel center to the nearest ROI edge.
+    // The halo supplies context to OptiX outside the output rectangle. Feathering
+    // uses only pixels inside it, where both the candidate and the base exist.
+    // The half-pixel shift measures from texel centers to the continuous boundary.
     const float edgeDistance = min(
         min(float(local.x) + 0.5, float(gRoiSize.x - uint(local.x)) - 0.5),
         min(float(local.y) + 0.5, float(gRoiSize.y - uint(local.y)) - 0.5)

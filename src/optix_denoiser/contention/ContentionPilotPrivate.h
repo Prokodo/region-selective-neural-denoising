@@ -47,6 +47,9 @@ inline constexpr uint32_t kShaderIterationsDefault = 96;
  * Owns timestamp queries, readback buffers and CUDA events until the
  * corresponding GPU work has completed and its measurements are harvested.
  */
+// One slot ties a frame's scheduling decision to its asynchronous measurements.
+// The ring can wrap before both queues finish. In that case the new frame runs
+// without a sample so the pending timestamps remain associated with their owner.
 struct FrameSlot {
     bool occupied = false;
     bool mainSubmitted = false;
@@ -183,9 +186,7 @@ private:
 
     Action requestedActionForCurrentFrame() const;
     bool activeStrategyRequestsReuse(
-        const online_shadow::Snapshot& snapshot,
-        const online_shadow::Result& result,
-        std::string& reason
+        const online_shadow::Snapshot& snapshot, const online_shadow::Result& result, std::string& reason
     );
 
     void selectWorkload(uint64_t measuredFrame, uint32_t& scale, uint32_t& segment) const;
@@ -202,13 +203,13 @@ private:
         snapshot.auxiliaryContextWaitUs = mCurrentAuxContextWaitUs;
         snapshot.auxiliaryContextFenceAgeUs = mCurrentAuxContextFenceAgeUs;
         snapshot.auxiliaryContextFencePending = mCurrentAuxContextFencePending;
-        // Clamp outstanding signal counts to avoid unsigned underflow.
         snapshot.mainFenceOutstandingSignals = mCurrentMainFenceSubmitted >= mCurrentMainFenceCompleted
-            ? mCurrentMainFenceSubmitted - mCurrentMainFenceCompleted
-            : 0;
-        snapshot.auxiliaryFenceOutstandingSignals = mCurrentGraphicsFenceSubmitted >= mCurrentGraphicsFenceCompleted
-            ? mCurrentGraphicsFenceSubmitted - mCurrentGraphicsFenceCompleted
-            : 0;
+                                                   ? mCurrentMainFenceSubmitted - mCurrentMainFenceCompleted
+                                                   : 0;
+        snapshot.auxiliaryFenceOutstandingSignals =
+            mCurrentGraphicsFenceSubmitted >= mCurrentGraphicsFenceCompleted
+                ? mCurrentGraphicsFenceSubmitted - mCurrentGraphicsFenceCompleted
+                : 0;
 
         snapshot.maxReuseAge = mMaxReuseAge;
         snapshot.reuseHistoryAge = historyAge;
@@ -271,9 +272,7 @@ private:
     }
 
     RenderContext* currentGraphicsContext() {
-        return mGraphicsContexts.empty()
-            ? nullptr
-            : mGraphicsContexts[mCurrentGraphicsContextIndex].context.get();
+        return mGraphicsContexts.empty() ? nullptr : mGraphicsContexts[mCurrentGraphicsContextIndex].context.get();
     }
 
     FrameSlot* currentSlot() {
@@ -283,18 +282,12 @@ private:
     static json summarizeCpuSamples(const std::vector<double>& samples) {
         // Missing measurements are represented by null rather than zero latency.
         if (samples.empty()) {
-            return {
-                {"count", 0},
-                {"p50_us", nullptr},
-                {"p95_us", nullptr},
-                {"p99_us", nullptr}
-            };
+            return {{"count", 0}, {"p50_us", nullptr}, {"p95_us", nullptr}, {"p99_us", nullptr}};
         }
 
         std::vector<double> sorted = samples;
         std::sort(sorted.begin(), sorted.end());
 
-        // Linear interpolation between adjacent order statistics.
         auto quantile = [&sorted](double q) {
             const double position = q * static_cast<double>(sorted.size() - 1);
             const size_t lower = static_cast<size_t>(position);
@@ -310,8 +303,6 @@ private:
             {"p99_us", quantile(0.99)}
         };
     }
-
-    // Session configuration and output paths
 
     ref<Device> mDevice;
 
@@ -329,16 +320,12 @@ private:
     uint32_t mSchemaVersion = 3;
     json mConfig;
 
-    // Measurement output streams
-
     std::ofstream mCsv;
     std::ofstream mActionLog;
     std::ofstream mSignalsCsv;
     std::ofstream mQueueAuditCsv;
     std::ofstream mShadowCsv;
     std::ofstream mProbeCsv;
-
-    // Measurement slots and frame counters
 
     std::vector<FrameSlot> mSlots;
     std::vector<ProbeSlot> mProbeSlots;
@@ -351,19 +338,13 @@ private:
     uint64_t mCurrentFrameIndex = 0;
     uint64_t mCurrentMeasuredFrame = 0;
 
-    // CPU observation timestamps
-
     std::chrono::steady_clock::time_point mFrameBeginSteady{};
     int64_t mCurrentFrameBeginSteadyNs = 0;
     int64_t mCurrentDecisionSteadyNs = 0;
     int64_t mCurrentShadowEvalEndSteadyNs = 0;
 
-    // D3D12 queue timestamp frequencies
-
     uint64_t mMainFrequency = 0;
     uint64_t mGraphicsFrequency = 0;
-
-    // Synthetic graphics workload configuration
 
     uint32_t mWorkloadWidth = kWorkloadWidthDefault;
     uint32_t mWorkloadHeight = kWorkloadHeightDefault;
@@ -376,8 +357,6 @@ private:
     uint64_t mCurrentMainToAuxFenceValue = 0;
     int mCurrentSlot = -1;
 
-    // Session and instrumentation state
-
     bool mConfigured = false;
     bool mCurrentActive = false;
     bool mCurrentMeasured = false;
@@ -385,8 +364,6 @@ private:
     bool mQueueCompletionAuditEnabled = false;
     bool mShadowEnabled = false;
     bool mProbeEnabled = false;
-
-    // Decision-time CPU features and auxiliary context state
 
     bool mCurrentAuxContextFencePending = false;
     double mCurrentAuxContextPrepareUs = 0.0;
@@ -405,8 +382,6 @@ private:
     uint64_t mCurrentGraphicsFenceSubmitted = 0;
     uint64_t mCurrentGraphicsFenceCompleted = 0;
 
-    // Instrumentation overhead samples in microseconds
-
     std::vector<double> mSignalSampleCpuSamplesUs;
     std::vector<double> mDecisionSignalRecordCpuSamplesUs;
     std::vector<double> mQueueAuditWriteCpuSamplesUs;
@@ -418,18 +393,12 @@ private:
     std::vector<double> mProbeSubmitCpuSamplesUs;
     std::vector<double> mProbeQueryCpuSamplesUs;
 
-    // Online predictor and harvested observations
-
     std::vector<online_shadow::Observation> mShadowObservations;
     online_shadow::ConfigurablePredictor mShadowPredictor;
-
-    // Auxiliary graphics queue and rotating contexts
 
     Slang::ComPtr<gfx::ICommandQueue> mGraphicsQueue;
     std::vector<GraphicsContextSlot> mGraphicsContexts;
     size_t mCurrentGraphicsContextIndex = 0;
-
-    // Scheduler configuration and persistent strategy state
 
     json mScheduler;
     std::string mDecisionPolicy = "always_run";
@@ -446,16 +415,12 @@ private:
     std::optional<double> mDeadlineBudgetUs;
     Action mCurrentRequestedAction = Action::Run;
 
-    // Queue synchronization and timestamp query heaps
-
     ref<Fence> mMainFence;
     ref<Fence> mMainToAuxFence;
     ref<Fence> mGraphicsFence;
 
     ref<QueryHeap> mMainQueries;
     ref<QueryHeap> mGraphicsQueries;
-
-    // Asynchronous CUDA probe resources
 
     cudaStream_t mProbeStream = nullptr;
     void* mProbeBuffer = nullptr;
@@ -464,17 +429,12 @@ private:
     uint64_t mProbeSubmissionCount = 0;
     uint64_t mProbeDroppedSubmissions = 0;
 
-    // Independent offscreen graphics workload
-
     ref<Fbo> mWorkloadFbo;
     ref<FullScreenPass> mWorkloadPass;
 };
 
-// CSV formatting utilities
-
 inline std::string csvQuote(const std::string& value) {
     std::string result = "\"";
-    // Escape embedded quotation marks by doubling them.
     for (char c : value) {
         if (c == '\"') {
             result += "\"\"";

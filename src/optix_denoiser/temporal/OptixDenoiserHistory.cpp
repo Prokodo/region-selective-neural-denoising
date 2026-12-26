@@ -39,12 +39,14 @@
 #include <sstream>
 #include <vector>
 
+// Invalidation keeps the allocations alive. Until a full RUN establishes
+// a new image and matching geometry, mHistoryValid prevents reads even
+// though the cleared age counters look like a freshly denoised frame.
 void OptixDenoiser_::invalidateHistory(const std::string& reason) {
     mHistoryValid = false;
     mHistoryAge = 0;
     mActiveSourceMap = -1;
     mHistorySourceFrameIndex = 0;
-    // Discard per-tile freshness information along with the frame history.
     if (mSpatialReuseEnabled) {
         mSpatialTileAges.fill(0);
         mSpatialTileLastRefreshFrames.fill(0);
@@ -68,7 +70,6 @@ bool OptixDenoiser_::ensureHistoryResources(
 
     // Feathering and explicit-mask composition require separate base and candidate textures.
     const bool needSpatialCompositionResources = mSpatialReuseEnabled && (mSpatialFeatherPixels > 0 || mSpatialSelectionStrategy == "explicit_mask");
-
     const bool candidateMismatch = needSpatialCompositionResources && (
         !mpSpatialCandidateTexture ||
         mpSpatialCandidateTexture->getWidth() != pOutput->getWidth() ||
@@ -99,15 +100,7 @@ bool OptixDenoiser_::ensureHistoryResources(
     );
 
     const bool positionNoLongerAvailable = mReuseMode == "reproject" && !pPositionW && mpRunHistoryPositionW;
-    if (
-        !colorMismatch &&
-        !candidateMismatch &&
-        !baseMismatch &&
-        !depthMismatch &&
-        !depthNoLongerAvailable &&
-        !positionMismatch &&
-        !positionNoLongerAvailable
-    ) {
+    if (!colorMismatch && !candidateMismatch && !baseMismatch && !depthMismatch && !depthNoLongerAvailable && !positionMismatch && !positionNoLongerAvailable) {
         return mHistoryValid;
     }
 
@@ -116,8 +109,6 @@ bool OptixDenoiser_::ensureHistoryResources(
     if (mpHistoryTexture || mpHistoryLinearZ || mpRunHistoryPositionW) {
         pRenderContext->submit(true);
     }
-
-    // Color history and spatial composition
 
     mpHistoryTexture = mpDevice->createTexture2D(
         pOutput->getWidth(),
@@ -147,8 +138,6 @@ bool OptixDenoiser_::ensureHistoryResources(
         )
         : nullptr;
 
-    // Depth history
-
     mpHistoryLinearZ = pLinearZ
         ? mpDevice->createTexture2D(
             pLinearZ->getWidth(),
@@ -159,7 +148,8 @@ bool OptixDenoiser_::ensureHistoryResources(
         )
         : nullptr;
 
-    // Reprojection requires both history-anchor depth and previous-frame depth.
+    // Motion vectors reach only the preceding frame. Keep its depth for the first
+    // visibility test and the history image's depth for the final source lookup.
     if (mReuseMode == "reproject" && pLinearZ) {
         mpPreviousFrameLinearZ = mpDevice->createTexture2D(
             pLinearZ->getWidth(),
@@ -172,14 +162,14 @@ bool OptixDenoiser_::ensureHistoryResources(
         mpPreviousFrameLinearZ = nullptr;
     }
 
-    // World-space history and source maps
-
     if (mReuseMode == "reproject" && pPositionW) {
         mpRunHistoryPositionW = mpDevice->createTexture2D(
             pPositionW->getWidth(),
             pPositionW->getHeight(),
             pPositionW->getFormat(),
-            1, 1, nullptr,
+            1,
+            1,
+            nullptr,
             ResourceBindFlags::ShaderResource
         );
 
@@ -187,7 +177,9 @@ bool OptixDenoiser_::ensureHistoryResources(
             pPositionW->getWidth(),
             pPositionW->getHeight(),
             pPositionW->getFormat(),
-            1, 1, nullptr,
+            1,
+            1,
+            nullptr,
             ResourceBindFlags::ShaderResource
         );
 
@@ -198,7 +190,9 @@ bool OptixDenoiser_::ensureHistoryResources(
                 pPositionW->getWidth(),
                 pPositionW->getHeight(),
                 ResourceFormat::RGBA32Float,
-                1, 1, nullptr,
+                1,
+                1,
+                nullptr,
                 ResourceBindFlags::ShaderResource | ResourceBindFlags::RenderTarget
             );
         }
@@ -209,7 +203,6 @@ bool OptixDenoiser_::ensureHistoryResources(
         mpSourceMap[1] = nullptr;
     }
 
-    // Newly allocated textures contain no valid history.
     mActiveSourceMap = -1;
     invalidateHistory("history_resources_created_or_resized");
     logInfo(

@@ -26,19 +26,6 @@
  # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  **************************************************************************/
 
-
-/**
- * OptiX denoising pass for Falcor with full-frame and region-selective execution.
- *
- * The pass accepts noisy color and optional albedo, normal and motion guides.
- * History reuse can use reprojection or retain the previous RUN output for
- * diagnostic comparisons. Texture conversion and CUDA interop are internal
- * to the pass. AOV denoising is not supported.
- *
- * Original upstream requirements: OptiX 7.3 and NVIDIA driver 465.84 or later.
- * Older Falcor forks may also require cudart64_101.dll in the binary directory.
- */
-
 #pragma once
 
 #include "Falcor.h"
@@ -60,7 +47,17 @@ struct ExecutionFrame;
 
 }
 
-// The trailing underscore avoids a name collision with the OptiX SDK handle type.
+/**
+ * Denoises Falcor frames with OptiX. A full RUN establishes a history image and
+ * its matching geometry. REUSE can reproject that image and denoise selected
+ * regions, or hold the last RUN output for diagnostic comparisons.
+ *
+ * The trailing underscore distinguishes the pass from the OptiX SDK handle.
+ * This pass does not support AOV denoising.
+ *
+ * Original upstream requirements: OptiX 7.3 and NVIDIA driver 465.84 or later.
+ * Older Falcor forks may also require cudart64_101.dll in the binary directory.
+ */
 class OptixDenoiser_ : public RenderPass {
 public:
     FALCOR_PLUGIN_CLASS(OptixDenoiser_, "OptixDenoiser", "Apply OptiX denoising.");
@@ -78,7 +75,6 @@ public:
     virtual void setScene(RenderContext* pRenderContext, const ref<Scene>& pScene) override;
     virtual void onSceneUpdates(RenderContext* pRenderContext, IScene::UpdateFlags sceneUpdates) override;
 
-    // Python bindings
     bool getEnabled() const {
         return mEnabled;
     }
@@ -88,28 +84,24 @@ public:
     }
 
 private:
-    // Initialization
     void readProperties(const Properties& props);
     void createPasses();
     void configureReuse();
 
     void setupDenoiser();
 
-    // Frame execution and history
     void invalidateHistory(const std::string& reason);
     void collectSpatialGpuSamples();
     void executeFullFrameRun(const OptixDenoiserPrivate::ExecutionFrame& frame);
     void executeReuseFrame(const OptixDenoiserPrivate::ExecutionFrame& frame);
     bool ensureHistoryResources(RenderContext* pRenderContext, const ref<Texture>& pOutput, const ref<Texture>& pLinearZ, const ref<Texture>& pPositionW);
 
-    // Render pass state
     ref<Scene> mpScene;
     bool mEnabled = true;
     // An explicitly configured model disables automatic selection.
     bool mSelectBestMode = true;
     bool mIsFirstFrame = true;
 
-    // Connected render graph inputs
     bool mHasColorInput = true;
     bool mHasAlbedoInput = false;
     bool mHasNormalInput = false;
@@ -123,7 +115,6 @@ private:
     std::string mExecutionMode = "legacy";
     bool mFullFrameMode = false;
 
-    // Spatial reuse configuration
     bool mSpatialReuseEnabled = false;
 
     // Explicit-mask cost runs may bypass the freshness guard.
@@ -140,27 +131,26 @@ private:
     uint32_t mSpatialFeatherPixels = 0;
     std::string mSpatialSelectionStrategy = "fixed_central";
 
-    // Camera cut detection
     float mCameraCutTranslationThreshold = 1.f;
     float mCameraCutAngleThresholdDegrees = 45.f;
 
-    // Resolution-dependent state
     uint2 mBufferSize = uint2(0, 0);
     bool mRecreateDenoiser = true;
 
-    // Model selection UI
     Gui::DropdownList mModelChoices = {};
     uint32_t mSelectedModel = OptixDenoiserModelKind::OPTIX_DENOISER_MODEL_KIND_HDR;
 
     OptixDeviceContext mOptixContext = nullptr;
 
-    // Shared DirectX/CUDA storage
+    // Falcor and CUDA access the same allocation. The OptiX image borrows the
+    // mapped pointer, so its lifetime ends when the CUDA mapping is released.
+    // waitForFalcor() hands the converted inputs to CUDA. waitForCuda() makes
+    // the denoised pixels available to the render graph again.
     struct Interop {
         ref<Buffer> buffer;
         CUdeviceptr devicePtr = (CUdeviceptr)0;
     };
 
-    // Full-frame denoiser
     struct {
         OptixDenoiserOptions options = {0u, 0u};
         OptixDenoiserModelKind modelKind = OptixDenoiserModelKind::OPTIX_DENOISER_MODEL_KIND_HDR;
@@ -177,7 +167,6 @@ private:
         uint32_t tileWidth = 0u;
         uint32_t tileHeight = 0u;
 
-        // OptiX image descriptors and their shared backing buffers
         OptixDenoiserGuideLayer guideLayer = {};
         OptixDenoiserLayer layer = {};
 
@@ -207,7 +196,6 @@ private:
         CudaBuffer stateBuffer;
     } mSpatialDenoiser;
 
-    // Conversion and compositing passes
     ref<ComputePass> mpConvertTexToBuf;
     ref<ComputePass> mpConvertNormalsToBuf;
     ref<ComputePass> mpConvertMotionVectors;
@@ -218,7 +206,9 @@ private:
     ref<Fbo> mpReuseFbo;
     ref<Sampler> mpHistorySampler;
 
-    // History and spatial compositing resources
+    // The history image and its geometry share a coordinate system. During
+    // ordinary REUSE they stay fixed while the previous-frame guides advance.
+    // Each source map takes a pixel in a newer frame back to this image.
     ref<Texture> mpHistoryTexture;
     ref<Texture> mpSpatialBaseTexture;
     ref<Texture> mpSpatialCandidateTexture;
@@ -228,20 +218,24 @@ private:
     ref<Texture> mpPreviousFramePositionW;
     ref<Texture> mpSourceMap[2];
 
-    // History provenance and validity
     int32_t mActiveSourceMap = -1;
     float4x4 mRunViewProjNoJitter = float4x4::identity();
     bool mHistoryValid = false;
+    // Age counts consecutive REUSE decisions since the last full RUN.
+    // A spatial refresh advances the source frame and resets selected tile
+    // ages, but still counts as REUSE for the frame-level scheduler.
     uint32_t mHistoryAge = 0;
     uint64_t mHistorySourceFrameIndex = 0;
 
-    // Per-tile refresh state
     std::array<uint32_t, 16> mSpatialTileAges{};
     std::array<uint64_t, 16> mSpatialTileLastRefreshFrames{};
+    // Advance the rotation only when a spatial update actually runs. A forced
+    // RUN refreshes every tile without consuming the next block in the cycle.
     uint32_t mSpatialRotationCursor = 0;
     bool mSpatialHistoryRebased = false;
 
-    // GPU events and coverage counters retained for spatial timing samples
+    // CUDA events can complete several frames later. Keep the coverage counters from
+    // the same invocation so timing and pixel counts describe the same work.
     struct SpatialGpuSample {
         cudaEvent_t start = nullptr;
         cudaEvent_t end = nullptr;
@@ -260,7 +254,6 @@ private:
     };
     std::vector<SpatialGpuSample> mSpatialGpuSamples;
 
-    // Camera state used for history invalidation
     bool mPreviousCameraPoseValid = false;
     float3 mPreviousCameraPosition = float3(0.f);
     float3 mPreviousCameraDirection = float3(0.f, 0.f, -1.f);
@@ -269,7 +262,6 @@ private:
     std::string mHistoryInvalidReason = "no_valid_history";
 
     // OptiX requires linear image buffers rather than tiled GPU textures.
-    // Keep texture conversion and CUDA interop internal to this render pass.
     void convertTexToBuf(RenderContext* pRenderContext, const ref<Texture>& tex, const ref<Buffer>& buf, const uint2& size);
     void convertNormalsToBuf(
         RenderContext* pRenderContext,
@@ -281,7 +273,6 @@ private:
     void convertBufToTex(RenderContext* pRenderContext, const ref<Buffer>& buf, const ref<Texture>& tex, const uint2& size);
     void convertMotionVectors(RenderContext* pRenderContext, const ref<Texture>& tex, const ref<Buffer>& buf, const uint2& size);
 
-    // DirectX/CUDA staging buffers
     void allocateStagingBuffer(
         RenderContext* pRenderContext,
         Interop& interop,

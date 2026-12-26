@@ -43,11 +43,11 @@ public:
     CudaBuffer() {}
 
     size_t getSize() {
-      return mSizeBytes;
+        return mSizeBytes;
     }
 
     CUdeviceptr getDevicePtr() {
-      return (CUdeviceptr)mpDevicePtr;
+        return (CUdeviceptr)mpDevicePtr;
     }
 
     void allocate(size_t size) {
@@ -60,7 +60,7 @@ public:
 
     // Resizing discards the previous allocation and its contents.
     void resize(size_t size) {
-      allocate(size);
+        allocate(size);
     }
 
     void free() {
@@ -74,5 +74,5 @@ private:
     void* mpDevicePtr = nullptr;
 };
 
-// Initializes OptiX context. Throws an exception if initialization fails.
+// Use Falcor's CUDA context so OptiX can access buffers mapped by the render device.
 OptixDeviceContext initOptix(Falcor::Device* pDevice);

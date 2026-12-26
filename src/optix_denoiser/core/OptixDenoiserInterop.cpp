@@ -110,8 +110,6 @@ void OptixDenoiser_::reallocateStagingBuffers(RenderContext* pRenderContext) {
     }
 }
 
-// Texture and buffer conversion
-
 void OptixDenoiser_::convertTexToBuf(RenderContext* pRenderContext, const ref<Texture>& tex, const ref<Buffer>& buf, const uint2& size) {
     auto var = mpConvertTexToBuf->getRootVar();
     var["GlobalCB"]["gStride"] = size.x;
@@ -146,7 +144,6 @@ void OptixDenoiser_::convertNormalsToBuf(RenderContext* pRenderContext, const re
     mpConvertNormalsToBuf->execute(pRenderContext, size.x, size.y);
 }
 
-// DirectX/CUDA interop
 void OptixDenoiser_::allocateStagingBuffer(RenderContext* pRenderContext, Interop& interop, OptixImage2D& image, OptixPixelFormat format) {
     uint32_t elemSize = 4 * sizeof(float);
     ResourceFormat falcorFormat = ResourceFormat::RGBA32Float;
@@ -178,10 +175,7 @@ void OptixDenoiser_::allocateStagingBuffer(RenderContext* pRenderContext, Intero
     interop.buffer = mpDevice->createTypedBuffer(
         falcorFormat,
         mBufferSize.x * mBufferSize.y,
-        ResourceBindFlags::ShaderResource |
-        ResourceBindFlags::UnorderedAccess |
-        ResourceBindFlags::RenderTarget |
-        ResourceBindFlags::Shared
+        ResourceBindFlags::ShaderResource | ResourceBindFlags::UnorderedAccess | ResourceBindFlags::RenderTarget | ResourceBindFlags::Shared
     );
 
     interop.devicePtr = (CUdeviceptr)exportBufferToCudaDevice(interop.buffer);
@@ -210,9 +204,5 @@ void* OptixDenoiser_::exportBufferToCudaDevice(ref<Buffer>& buf) {
         return nullptr;
     }
 
-    return cuda_utils::getSharedDevicePtr(
-        buf->getDevice()->getType(),
-        buf->getSharedApiHandle(),
-        (uint32_t)buf->getSize()
-    );
+    return cuda_utils::getSharedDevicePtr(buf->getDevice()->getType(), buf->getSharedApiHandle(), (uint32_t)buf->getSize());
 }

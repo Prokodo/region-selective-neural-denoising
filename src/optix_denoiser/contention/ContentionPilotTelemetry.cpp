@@ -21,7 +21,10 @@ void Session::writeCompleted(
 
     slot.mainReadback->unmap();
     slot.graphicsReadback->unmap();
-    // Convert timestamps to microseconds within their respective queue clock domains.
+    // The main queue measures frame start to decision [0,1], decision to
+    // output ready [1,6], and the remaining work [6,3]. Auxiliary work can overlap the
+    // main queue after release. Measure it on its own clock and keep its
+    // elapsed time out of the sum of main-queue intervals.
     const double ctUs = mainTicks[6] >= mainTicks[1]
         ? (mainTicks[6] - mainTicks[1]) * 1.0e6 / static_cast<double>(mMainFrequency)
         : 0.0;
@@ -66,6 +69,9 @@ void Session::writeCompleted(
         mainTicks[2] <= mainTicks[6] &&
         mainTicks[6] <= mainTicks[3];
 
+    // These events time the full-frame branch. Spatial REUSE records its
+    // own invocation samples, so "not_executed" here says nothing about
+    // whether individual regions were denoised.
     const bool cudaValid = didRun
         ? cudaStatus == "ok" && neuralCudaBranchDuration && neuralInvokeDuration
         : cudaStatus == "not_executed";
@@ -77,17 +83,11 @@ void Session::writeCompleted(
             ? "cuda_event_invalid"
             : "valid";
 
-    const uint64_t harvestDelay = mNextFrameIndex >= slot.frameIndex
-        ? mNextFrameIndex - slot.frameIndex
-        : 0;
-
+    const uint64_t harvestDelay = mNextFrameIndex >= slot.frameIndex ? mNextFrameIndex - slot.frameIndex : 0;
     const uint64_t drawCount = static_cast<uint64_t>(slot.loadScale) * mDrawsPerScale;
     // The deadline applies to decision-to-output-ready latency, not presentation time.
-    const std::string missIndicator = mDeadlineBudgetUs
-        ? (ctUs > *mDeadlineBudgetUs ? "true" : "false")
-        : "";
+    const std::string missIndicator = mDeadlineBudgetUs ? (ctUs > *mDeadlineBudgetUs ? "true" : "false") : "";
 
-    // Publish only validated measurements to the online observation history.
     if (mShadowEnabled && outputReady) {
         online_shadow::Observation observation;
         observation.sourceFrameIndex = slot.frameIndex;
@@ -107,9 +107,9 @@ void Session::writeCompleted(
         }
     }
 
-    // Field order must match the CSV header defined in openCsv().
+    // Keep this row and the missing-sample row aligned with openCsv(). Empty
+    // timing fields distinguish unavailable samples from measured zero durations.
     std::vector<std::string> fields = {
-        // Frame identity and workload
         number(static_cast<uint64_t>(mSchemaVersion)),
         csvQuote(mRunId),
         csvQuote(mConfigHash),
@@ -120,14 +120,12 @@ void Session::writeCompleted(
         "true",
         number(static_cast<uint64_t>(slot.loadScale)),
 
-        // Scheduler decision and history state
         csvQuote(actionName(slot.requestedAction)),
         csvQuote(actionName(slot.actualAction)),
         csvQuote(slot.decisionReason),
         slot.historyValidBefore ? "true" : "false",
         number(static_cast<uint64_t>(slot.historyAgeBefore)),
 
-        // Main-queue timestamps and derived durations
         number(mainTicks[0]),
         number(mainTicks[1]),
         number(mainTicks[2]),
@@ -138,27 +136,23 @@ void Session::writeCompleted(
         number(ctUs),
         number(fullFrameUs),
 
-        // Input conversion and output production
         didRun ? number(mainTicks[4]) : "",
         didRun ? number(mainTicks[5]) : "",
         neuralInputConversionDuration ? number(*neuralInputConversionDuration) : "",
         didRun && outputPathDuration ? number(*outputPathDuration) : "",
         !didRun && outputPathDuration ? number(*outputPathDuration) : "",
 
-        // CUDA timing
         neuralCudaBranchDuration ? number(*neuralCudaBranchDuration) : "",
         cudaHdrPreprocessDuration ? number(*cudaHdrPreprocessDuration) : "",
         neuralInvokeDuration ? number(*neuralInvokeDuration) : "",
         "cuda_event_default_stream",
 
-        // Auxiliary graphics timing
         number(graphicsTicks[0]),
         number(graphicsTicks[1]),
         number(graphicsUs),
         "d3d12_aux_direct_queue",
         number(mGraphicsFrequency),
 
-        // Deadline and query collection
         mDeadlineBudgetUs ? number(*mDeadlineBudgetUs) : "",
         missIndicator,
         outputReady ? "true" : "false",
@@ -168,7 +162,6 @@ void Session::writeCompleted(
         "",
         "",
 
-        // Workload dimensions and validation status
         number(drawCount),
         number(static_cast<uint64_t>(mWorkloadWidth)),
         number(static_cast<uint64_t>(mWorkloadHeight)),
@@ -184,18 +177,12 @@ void Session::writeCompleted(
 }
 
 void Session::writeDropped(
-    uint64_t frameIndex,
-    uint64_t measuredFrameIndex,
-    uint32_t segment,
-    uint32_t loadScale,
-    const std::string& status
+    uint64_t frameIndex, uint64_t measuredFrameIndex, uint32_t segment, uint32_t loadScale, const std::string& status
 ) {
     const uint64_t drawCount = static_cast<uint64_t>(loadScale) * mDrawsPerScale;
 
     // Retain frame identity and workload metadata even when timing is unavailable.
-    // Missing measurements remain empty rather than being represented as zero.
     std::vector<std::string> fields = {
-        // Frame identity and workload
         number(static_cast<uint64_t>(mSchemaVersion)),
         csvQuote(mRunId),
         csvQuote(mConfigHash),
@@ -206,32 +193,39 @@ void Session::writeDropped(
         "true",
         number(static_cast<uint64_t>(loadScale)),
 
-        // Scheduler decision and history state
         csvQuote(actionName(mCurrentRequestedAction)),
         "",
         csvQuote(status),
         "",
         "",
 
-        // Main-queue timestamps and derived durations
-        "", "", "", "", "",
+        "",
+        "",
+        "",
+        "",
+        "",
         "d3d12_main_direct_queue",
         number(mMainFrequency),
-        "", "",
+        "",
+        "",
 
-        // Input conversion and output production
-        "", "", "", "", "",
+        "",
+        "",
+        "",
+        "",
+        "",
 
-        // CUDA timing
-        "", "", "",
+        "",
+        "",
+        "",
         "cuda_event_default_stream",
 
-        // Auxiliary graphics timing
-        "", "", "",
+        "",
+        "",
+        "",
         "d3d12_aux_direct_queue",
         number(mGraphicsFrequency),
 
-        // Deadline and query collection
         mDeadlineBudgetUs ? number(*mDeadlineBudgetUs) : "",
         "",
         "false",
@@ -241,7 +235,6 @@ void Session::writeDropped(
         "",
         "",
 
-        // Workload dimensions and validation status
         number(drawCount),
         number(static_cast<uint64_t>(mWorkloadWidth)),
         number(static_cast<uint64_t>(mWorkloadHeight)),
@@ -258,13 +251,7 @@ void Session::writeDropped(
 
 void Session::writeIncomplete(const FrameSlot& slot) {
     mCurrentRequestedAction = slot.requestedAction;
-    writeDropped(
-        slot.frameIndex,
-        slot.measuredFrameIndex,
-        slot.segment,
-        slot.loadScale,
-        "incomplete_no_block"
-    );
+    writeDropped(slot.frameIndex, slot.measuredFrameIndex, slot.segment, slot.loadScale, "incomplete_no_block");
 }
 
 void Session::writeShadowDecision(
@@ -282,10 +269,7 @@ void Session::writeShadowDecision(
     }
 
     const auto recordStart = std::chrono::steady_clock::now();
-    mShadowCsv
-        << csvQuote(mRunId) << ','
-        << mCurrentFrameIndex << ','
-        << (mCurrentMeasured ? "true" : "false") << ',';
+    mShadowCsv << csvQuote(mRunId) << ',' << mCurrentFrameIndex << ',' << (mCurrentMeasured ? "true" : "false") << ',';
 
     if (mCurrentMeasured) {
         mShadowCsv << mCurrentMeasuredFrame;
@@ -321,7 +305,6 @@ void Session::writeShadowDecision(
         mShadowCsv << result.newestObservationQueryLagFrames << ',';
     }
 
-    // Leave invalid budget and prediction values empty.
     if (result.budget.valid) {
         mShadowCsv << number(result.budget.expectedPreDecisionUs);
     }
@@ -365,9 +348,7 @@ void Session::writeShadowDecision(
         << csvQuote(mShadowPredictor.name()) << '\n';
 
     mShadowLogRecordCpuSamplesUs.push_back(
-        std::chrono::duration<double, std::micro>(
-            std::chrono::steady_clock::now() - recordStart
-        ).count()
+        std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - recordStart).count()
     );
 }
 
@@ -377,12 +358,8 @@ void Session::writeQueueAudit(const FrameSlot& slot) {
     }
 
     const auto writeStart = std::chrono::steady_clock::now();
-    mQueueAuditCsv
-        << csvQuote(mRunId) << ','
-        << slot.frameIndex << ','
-        << slot.measuredFrameIndex << ','
-        << slot.mainFenceValue << ','
-        << slot.graphicsFenceValue << ',';
+    mQueueAuditCsv << csvQuote(mRunId) << ',' << slot.frameIndex << ',' << slot.measuredFrameIndex << ','
+                   << slot.mainFenceValue << ',' << slot.graphicsFenceValue << ',';
 
     // Completion timestamps represent the first CPU observation of a signaled fence.
     if (slot.mainCompletionObserved) {
@@ -416,14 +393,10 @@ void Session::writeQueueAudit(const FrameSlot& slot) {
         mQueueAuditCsv << (second - first);
     }
 
-    mQueueAuditCsv
-        << ','
-        << (mNextFrameIndex >= slot.frameIndex ? mNextFrameIndex - slot.frameIndex : 0) << '\n';
+    mQueueAuditCsv << ',' << (mNextFrameIndex >= slot.frameIndex ? mNextFrameIndex - slot.frameIndex : 0) << '\n';
 
     mQueueAuditWriteCpuSamplesUs.push_back(
-        std::chrono::duration<double, std::micro>(
-            std::chrono::steady_clock::now() - writeStart
-        ).count()
+        std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - writeStart).count()
     );
 }
 
@@ -432,7 +405,8 @@ void Session::writeInstrumentationOverhead() const {
         return;
     }
 
-    const std::filesystem::path outputPath = std::filesystem::path(mCsvPath).replace_extension(".instrumentation_overhead.json");
+    const std::filesystem::path outputPath =
+        std::filesystem::path(mCsvPath).replace_extension(".instrumentation_overhead.json");
     std::ofstream output(outputPath, std::ios::out | std::ios::trunc);
     if (!output.is_open()) {
         return;
@@ -442,7 +416,6 @@ void Session::writeInstrumentationOverhead() const {
         {"record_type", "instrumentation_cpu_overhead"},
         {"run_id", mRunId},
 
-        // Measurement definitions
         {
             "signal_sample_cpu_us_definition",
             "time to read nonblocking application fence values and construct scalar signal values; "
@@ -484,19 +457,16 @@ void Session::writeInstrumentationOverhead() const {
             "excludes filesystem flush/close"
         },
 
-        // Decision signal and audit overhead
         {"signal_sample_cpu_us", summarizeCpuSamples(mSignalSampleCpuSamplesUs)},
         {"signal_sidecar_record_cpu_us", summarizeCpuSamples(mDecisionSignalRecordCpuSamplesUs)},
         {"queue_audit_record_cpu_us", summarizeCpuSamples(mQueueAuditWriteCpuSamplesUs)},
 
-        // Online prediction and strategy overhead
         {"feature_collection_cpu_us", summarizeCpuSamples(mFeatureCollectionCpuSamplesUs)},
         {"shadow_feature_build_cpu_us", summarizeCpuSamples(mShadowFeatureBuildCpuSamplesUs)},
         {"shadow_prediction_cpu_us", summarizeCpuSamples(mShadowPredictionCpuSamplesUs)},
         {"strategy_selection_cpu_us", summarizeCpuSamples(mStrategySelectionCpuSamplesUs)},
         {"shadow_log_record_cpu_us", summarizeCpuSamples(mShadowLogRecordCpuSamplesUs)},
 
-        // Asynchronous probe overhead
         {"probe_submission_cpu_us", summarizeCpuSamples(mProbeSubmitCpuSamplesUs)},
         {"probe_event_query_cpu_us", summarizeCpuSamples(mProbeQueryCpuSamplesUs)},
         {"probe_dropped_submissions", mProbeDroppedSubmissions},

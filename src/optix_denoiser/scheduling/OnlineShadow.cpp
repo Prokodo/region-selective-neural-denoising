@@ -134,20 +134,17 @@ Prediction RollingEmpiricalRiskPredictor::predict(const std::vector<double>& run
     std::sort(sorted.begin(), sorted.end());
     result.predictedRunP95Us = linearQ95(sorted);
 
-    // Estimate the probability of exceeding the budget from observed RUN costs.
+    // Compare every sample with the current budget, even if its original frame
+    // had more headroom. With eight samples, one miss gives 12.5% risk and
+    // already exceeds the 10% threshold for requesting REUSE.
     const std::size_t misses = static_cast<std::size_t>(
-        std::count_if(
-            runCostsUs.begin(),
-            runCostsUs.end(),
-            [budgetUs](double value) {
-                return value > budgetUs;
-            }
-        )
+        std::count_if(runCostsUs.begin(), runCostsUs.end(), [budgetUs](double value) { return value > budgetUs; })
     );
 
     result.predictedRisk = static_cast<double>(misses) / static_cast<double>(runCostsUs.size());
     result.runObservationCount = runCostsUs.size();
-    result.valid = std::isfinite(result.predictedRunP95Us) && std::isfinite(result.predictedRisk) && result.predictedRisk >= 0.0 && result.predictedRisk <= 1.0;
+    result.valid = std::isfinite(result.predictedRunP95Us) && std::isfinite(result.predictedRisk) &&
+                   result.predictedRisk >= 0.0 && result.predictedRisk <= 1.0;
     if (!result.valid) {
         result.error = "nonfinite_prediction";
     }
@@ -270,12 +267,8 @@ Budget estimateBudget(const std::vector<const Observation*>& visible) {
 
     for (std::size_t i = begin; i < visible.size(); ++i) {
         const Observation& observation = *visible[i];
-        if (
-            !std::isfinite(observation.preDecisionGpuUs) ||
-            !std::isfinite(observation.postReadyTailUs) ||
-            observation.preDecisionGpuUs < 0.0 ||
-            observation.postReadyTailUs < 0.0
-        ) {
+        if (!std::isfinite(observation.preDecisionGpuUs) || !std::isfinite(observation.postReadyTailUs) ||
+            observation.preDecisionGpuUs < 0.0 || observation.postReadyTailUs < 0.0) {
             return budget;
         }
 
@@ -308,18 +301,15 @@ std::vector<const Observation*> visibleObservations(const Snapshot& snapshot) {
     }
 
     // History windows are defined by source frame order, not query completion order.
-    std::sort(
-        visible.begin(),
-        visible.end(),
-        [](const Observation* left, const Observation* right) {
-            return left->sourceFrameIndex < right->sourceFrameIndex;
-        }
-    );
+    std::sort(visible.begin(), visible.end(), [](const Observation* left, const Observation* right) {
+        return left->sourceFrameIndex < right->sourceFrameIndex;
+    });
     return visible;
 }
 
 bool isVisible(const Observation& observation, uint64_t decisionFrameIndex) {
-    // Exclude observations that were not yet available at the decision frame.
+    // Both the recorded availability and the query delay must allow this sample.
+    // Otherwise an earlier decision could use information from a later frame.
     if (!observation.valid || observation.availableFrameIndex > decisionFrameIndex || observation.sourceFrameIndex > decisionFrameIndex) {
         return false;
     }
@@ -334,7 +324,6 @@ bool isVisible(const Observation& observation, uint64_t decisionFrameIndex) {
 namespace {
 
 double linearQ95(const std::vector<double>& sorted) {
-    // Linear interpolation between adjacent order statistics.
     const double position = 0.95 * static_cast<double>(sorted.size() - 1);
     const std::size_t lower = static_cast<std::size_t>(position);
     const std::size_t upper = std::min(lower + 1, sorted.size() - 1);
